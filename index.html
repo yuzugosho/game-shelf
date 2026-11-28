@@ -160,7 +160,7 @@ function detail(){const g=GAMES[st.sel];if(!g){$("detail").innerHTML="";return}
  <div class="dbody"><div class="tags"><span class="tag">${g.tag}</span><span class="st ${g.full?"full":"lite"}">${g.full?"作り込み済み":"簡易版"}</span></div><p>${esc(g.d)}</p><ul class="feat">${g.f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
  <div class="acts"><a class="play" href="${g.u}" data-open="${g.k}">▶ 遊ぶ</a><button class="sub${st.pins[g.k]?" pinned":""}" id="pinBtn" aria-pressed="${!!st.pins[g.k]}">${st.pins[g.k]?"◆ ピン留め中":"◇ ピン留めする"}</button><button class="sub" id="copy">Claudeへの頼み方を写す</button></div>
  <div class="rate" role="group" aria-label="自分の評価"><span>自分の評価</span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" class="${(st.rate[g.k]||0)>=n?"on":""}" aria-label="★${n}">★</button>`).join("")}<span class="rmeta">${ptime(g.k)?"プレイ時間 "+fmtT(ptime(g.k))+"・":""}${ago(st.last[g.k])}${st.opens[g.k]?`・棚から${st.opens[g.k]}回開いた`:""}</span></div>
- <div class="memo"><small>棚のメモ（遊びながらのメモは、各ゲームの左下「✎ メモ」へ）</small><textarea id="note" placeholder="例：次はドット絵とBGMをつけたい" aria-label="${esc(g.n)}のメモ">${esc(st.notes[st.sel]||"")}</textarea></div></div>`}
+ <div class="memo"><small>棚のメモ（遊びながらのメモは、各ゲームの右上「✎ メモ」へ）</small><textarea id="note" placeholder="例：次はドット絵とBGMをつけたい" aria-label="${esc(g.n)}のメモ">${esc(st.notes[st.sel]||"")}</textarea></div></div>`}
 function render(){chips();$("sort").innerHTML=Object.entries(SORTS).map(([k,n])=>`<option value="${k}" ${st.sort===k?"selected":""}>${n}</option>`).join("");list();detail()}
 $("sort").addEventListener("change",e=>{st.sort=e.target.value;save();list();detail()});
 /* 好みの傾向：棚から開いた回数と自分の評価を、種類ごとにまとめる */
@@ -197,7 +197,7 @@ render();
  <h3>選ぶ・遊ぶ</h3><p>一覧を押すと右に詳しく出ます。<span class="kbd">↑</span><span class="kbd">↓</span>で選んで<span class="kbd">Enter</span>でも遊べます。</p>
  <h3>ピン留め・評価・並べかえ</h3><p>「ピン留めする」（<span class="kbd">P</span>キー）を押すと、そのゲームがいつも一覧の上に来ます。★で自分の評価をつけられます。「並べかえ」で、最近開いた順・よく開く順・評価の高い順などに切りかえられます。</p>
  <h3>好みの傾向</h3><p>棚から開いた回数と評価を、種類ごとにまとめて見られます。ゲームの中で遊んだ時間は、各ゲームのタイトル画面に出ます。</p>
- <h3>遊びながらメモ</h3><p>各ゲームの左下「✎ メモ」に、気づいたことをその場で書けます。動きのあるゲームはメモを開くと一時停止します。</p>
+ <h3>遊びながらメモ</h3><p>各ゲームの右上「✎ メモ」に、気づいたことをその場で書けます。動きのあるゲームはメモを開くと一時停止します。</p>
  <h3>直してもらう</h3><p>メモ画面の「Claudeへの頼み方を写す」を押して、新しい会話に貼り付けて送ってください。メモは各ゲームのページに、このブラウザでだけ保存されます。</p>
 </template>
 <!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
