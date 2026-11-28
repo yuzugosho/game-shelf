@@ -101,6 +101,9 @@ h2{font-size:16px;font-weight:400;margin:8px 0 4px;color:var(--mute)}
 .ov .box p{margin:4px 0}.ov .good{color:var(--ok)}.ov .bad{color:var(--bad)}.ov .d{color:var(--mute)}
 .ret{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin:6px 0;position:relative;overflow:hidden;animation:slide .4s backwards}
 .ret .ps{display:flex}.ret .ps img{width:48px;height:48px;image-rendering:pixelated;margin-right:-8px}
+img[src^="sprites/"]{object-fit:contain;object-position:50% 100%;image-rendering:auto}
+.face{width:112px;height:112px;float:left;margin:0 14px 6px 0;border-radius:12px;border:2px solid var(--line,#5a4a3a);background:#1d1b2b}
+@media(max-width:480px) and (pointer:coarse),(max-width:480px) and (pointer:none){.face{width:84px;height:84px;margin-right:10px}}
 .ret .stamp{margin-left:auto;font-size:20px;border:3px solid;border-radius:8px;padding:0 8px;transform:rotate(-8deg);animation:stamp .35s backwards;white-space:nowrap}
 .ret.ok .stamp{color:var(--ok)}.ret.ng .stamp{color:var(--bad)}
 @keyframes slide{from{transform:translateX(-20px);opacity:0}}@keyframes stamp{from{transform:rotate(-8deg) scale(2.2);opacity:0}}
@@ -228,7 +231,10 @@ function advGrid32(a){const p=advSpec(a);const M=[];for(let y=0;y<P32;y++)M.push
 function advPal32(p){const metal=p.metal||"#c8d0d8";return{S:p.skin,H:p.hc,E:"#2a1a2a",W:"#ffffff",I:p.eye,R:"#f4a0a8",N:"#b05a4a",C:p.c,T:p.trim||gshade(p.c,-.3),Q:p.c2,B:"#4a3226",L:"#8a5a2a",G:"#e8b830",M:metal,K:p.k||p.c,A:p.a||"#d9a53a",Z:p.band||p.a||"#d9a53a",D:p.beard||p.hc}}
 const SHADE_DARK={Z:1,H:1,C:1,Q:1,M:1,K:1,S:1,D:1,L:1,T:1,A:1},SHADE_LIGHT={H:1,M:1,A:1,C:1};
 const GCACHE={};
-function advURL(a,k){k=2;const L=a.look||{};const key=[a.cls,a.promo?1:0,L.p||"",L.s||0,L.h||0,k].join("|");if(GCACHE[key])return GCACHE[key];
+/* 主要8人は sprites/ の画像を使う（それ以外の冒険者はこれまでどおりドット絵を組み立てる） */
+const SPR={allen:1,mira:1,noel:1,kai:1,sera:1,gald:1,yuna:1,borg:1};
+Object.keys(SPR).forEach(n=>{const i=new Image();i.src="sprites/"+n+".png"});
+function advURL(a,k){const sp=(a.look||{}).p;if(sp&&SPR[sp])return "sprites/"+sp+".png";k=2;const L=a.look||{};const key=[a.cls,a.promo?1:0,L.p||"",L.s||0,L.h||0,k].join("|");if(GCACHE[key])return GCACHE[key];
  const{M,p}=advGrid32(a),P=advPal32(p);const cv=document.createElement("canvas");cv.width=cv.height=P32*k;const c=cv.getContext("2d");
  const at=(x,y)=>x<0||y<0||x>=P32||y>=P32?null:M[y][x];
  for(let y=0;y<P32;y++)for(let x=0;x<P32;x++){const m=M[y][x];
@@ -268,15 +274,15 @@ const CH=[
  {k:"borg",name:"ボルグ",cls:"cle",tr:"tough",look:{p:"borg"},join:5,bio:"封印の神殿を守ってきた一族の、ドワーフの司祭。",lines:["「神殿の灯を見守るのが、一族の務めじゃった」","「人間の作る酒も、なかなかうまいのう」"],pq:{name:"ボルグの物語：神殿の灯",ty:"explore",end:"消えかけていた神殿の灯を、ふたたびともした。「封印の力が、少し戻ったぞ」"}}];
 const CHK=Object.fromEntries(CH.map((c,i)=>[c.k,i]));
 const SCENES={
- pro:{t:"序章　残された灯",l:[[null,"先代ギルドマスターのオルドが「北の封印を見てくる」と言い残して姿を消してから、半年。"],[null,"かつてにぎわったギルド「暁の灯」に残ったのは、たった3人の冒険者だけだった。"],["allen","マスター、来てくれてありがとう。オルドさんが帰ってくるまで、このギルドの灯は消させない。"],["mira","帳簿はぼろぼろですけど……みんなで少しずつ、立て直しましょうね。"],["noel","……依頼、もう掲示板に貼ってある。行こう。"]]},
- c1:{t:"第一章　裏通りの少年",l:[[null,"昇格を果たした翌朝、ギルドの戸口に少年が座りこんでいた。"],["kai","あんたたち、街道の盗賊団を追い払ったんだろ？ おれ、あそこで使い走りしてたんだ。"],["kai","鍵開けと逃げ足なら誰にも負けない。……ここで、まっとうに働かせてくれよ。"],["mira","ごはんはちゃんと食べること。それが条件です。"],["sys","盗賊のカイが仲間になった！"]]},
- c2:{t:"第二章　北から来る乱れ",l:[[null,"王立学院から、奇妙な依頼が届いた。各地で魔力が乱れているという。"],["sera","調査に来たのが、こんな小さなギルドとはね。……でも、あなたたちの報告書は悪くなかったわ。"],["sera","乱れの源は北。あの方角には、古い封印があるはずよ。"],["allen","北の封印……オルドさんが向かった場所だ。"],["sera","決めた。学院の机に戻るより、ここのほうが真実に近そうだもの。"],["sys","魔法使いのセラが仲間になった！"]]},
- c3:{t:"第三章　古い戦友",l:[[null,"昇格の知らせを聞いて、ひげ面の大男がギルドを訪ねてきた。"],["gald","オルドの灯を守っているのは、お前たちか。"],["gald","あいつとは若いころ、背中を預けあった仲だ。封印が弱っていると知って、ひとりで行きやがった。"],["gald","あいつが帰る場所を、おれにも守らせてくれ。"],["sys","戦士のガルドが仲間になった！"]]},
- c4:{t:"第四章　影の少女",l:[[null,"夜の街道で、黒いマントの少女が魔物に追われていた。"],["yuna","……助けてくれて、ありがとう。わたしの影の魔法は、魔物を呼び寄せてしまうの。"],["yuna","北の城から逃げてきたの。あそこで、白いひげのおじいさんが封印を必死に支えてる。"],["noel","……オルドさんだ。"],["sys","魔法使いのユナが仲間になった！"]]},
- c5:{t:"第五章　神殿の守り手",l:[[null,"山の向こうから、重い足音とともにドワーフの司祭がやってきた。"],["borg","封印の神殿を守ってきた一族のボルグだ。神殿の灯が、日に日に弱まっておる。"],["borg","魔王の城への抜け道を知っておるのは、もうわしだけじゃ。力を貸そう。"],["sys","司祭のボルグが仲間になった！"]]},
- c6:{t:"第六章　オルドの手紙",l:[[null,"ギルドがSランクになった日、一羽の伝書鳩が窓をたたいた。"],[null,"――オルドの字だった。「封印はもう持たない。魔王の城で待つ。灯を絶やすな」"],["gald","あの頑固者め。……行くぞ、マスター。"],["sys","王様から、最後の依頼が届いた。"]]},
- end:{t:"終章　暁",l:[[null,"魔王が倒れ、北の空にゆっくりと夜明けが広がっていった。"],[null,"城の奥で、封印を支え続けた老人が、静かに笑った。「よく灯を守ってくれた。……ただいま、暁の灯」"],["allen","おかえりなさい、オルドさん。"],["mira","今夜はごちそうにしましょうね。"],["sys","「暁の灯」は、伝説のギルドとして語り継がれることになりました。"]]},
- roster:{t:"名簿の整理",l:[[null,"ギルドの名簿を整理しました。多くの冒険者はそれぞれの道へ旅立ち、「暁の灯」には信頼できる仲間たちが残りました。"],["allen","これからは、この顔ぶれでやっていこう。オルドさんを迎えに行く、その日まで。"]]}};
+ pro:{t:"序章　残された灯",l:[[null,"先代ギルドマスターのオルドが「北の封印を見てくる」と言い残して姿を消してから、半年。"],[null,"かつてにぎわったギルド「暁の灯」に残ったのは、たった3人の冒険者だけだった。"],["allen","マスター、来てくれてありがとう。オルドさんが帰ってくるまで、このギルドの灯は消させない。","smile"],["mira","帳簿はぼろぼろですけど……みんなで少しずつ、立て直しましょうね。","worry"],["noel","……依頼、もう掲示板に貼ってある。行こう。","normal"]]},
+ c1:{t:"第一章　裏通りの少年",l:[[null,"昇格を果たした翌朝、ギルドの戸口に少年が座りこんでいた。"],["kai","あんたたち、街道の盗賊団を追い払ったんだろ？ おれ、あそこで使い走りしてたんだ。","normal"],["kai","鍵開けと逃げ足なら誰にも負けない。……ここで、まっとうに働かせてくれよ。","shy"],["mira","ごはんはちゃんと食べること。それが条件です。","smile"],["sys","盗賊のカイが仲間になった！"]]},
+ c2:{t:"第二章　北から来る乱れ",l:[[null,"王立学院から、奇妙な依頼が届いた。各地で魔力が乱れているという。"],["sera","調査に来たのが、こんな小さなギルドとはね。……でも、あなたたちの報告書は悪くなかったわ。","smile"],["sera","乱れの源は北。あの方角には、古い封印があるはずよ。","normal"],["allen","北の封印……オルドさんが向かった場所だ。","surprise"],["sera","決めた。学院の机に戻るより、ここのほうが真実に近そうだもの。","smile"],["sys","魔法使いのセラが仲間になった！"]]},
+ c3:{t:"第三章　古い戦友",l:[[null,"昇格の知らせを聞いて、ひげ面の大男がギルドを訪ねてきた。"],["gald","オルドの灯を守っているのは、お前たちか。","normal"],["gald","あいつとは若いころ、背中を預けあった仲だ。封印が弱っていると知って、ひとりで行きやがった。","sad"],["gald","あいつが帰る場所を、おれにも守らせてくれ。","smile"],["sys","戦士のガルドが仲間になった！"]]},
+ c4:{t:"第四章　影の少女",l:[[null,"夜の街道で、黒いマントの少女が魔物に追われていた。"],["yuna","……助けてくれて、ありがとう。わたしの影の魔法は、魔物を呼び寄せてしまうの。","sad"],["yuna","北の城から逃げてきたの。あそこで、白いひげのおじいさんが封印を必死に支えてる。","worry"],["noel","……オルドさんだ。","surprise"],["sys","魔法使いのユナが仲間になった！"]]},
+ c5:{t:"第五章　神殿の守り手",l:[[null,"山の向こうから、重い足音とともにドワーフの司祭がやってきた。"],["borg","封印の神殿を守ってきた一族のボルグだ。神殿の灯が、日に日に弱まっておる。","worry"],["borg","魔王の城への抜け道を知っておるのは、もうわしだけじゃ。力を貸そう。","smile"],["sys","司祭のボルグが仲間になった！"]]},
+ c6:{t:"第六章　オルドの手紙",l:[[null,"ギルドがSランクになった日、一羽の伝書鳩が窓をたたいた。"],[null,"――オルドの字だった。「封印はもう持たない。魔王の城で待つ。灯を絶やすな」"],["gald","あの頑固者め。……行くぞ、マスター。","normal"],["sys","王様から、最後の依頼が届いた。"]]},
+ end:{t:"終章　暁",l:[[null,"魔王が倒れ、北の空にゆっくりと夜明けが広がっていった。"],[null,"城の奥で、封印を支え続けた老人が、静かに笑った。「よく灯を守ってくれた。……ただいま、暁の灯」"],["allen","おかえりなさい、オルドさん。","smile"],["mira","今夜はごちそうにしましょうね。","smile"],["sys","「暁の灯」は、伝説のギルドとして語り継がれることになりました。"]]},
+ roster:{t:"名簿の整理",l:[[null,"ギルドの名簿を整理しました。多くの冒険者はそれぞれの道へ旅立ち、「暁の灯」には信頼できる仲間たちが残りました。"],["allen","これからは、この顔ぶれでやっていこう。オルドさんを迎えに行く、その日まで。","normal"]]}};
 const FAC={train:{n:"訓練場",d:"待機中の冒険者が毎日経験を積む"},inf:{n:"医務室",d:"けがの治りが早くなる"},inn:{n:"宿屋",d:"休んでいる冒険者の疲れがよく取れる"},smith:{n:"鍛冶屋",d:"装備の強化が安くなり、上限も上がる"},tav:{n:"酒場",d:"うわさが集まり、報酬の多い緊急の依頼が届きやすくなる"},board:{n:"掲示板",d:"依頼が増え、報酬も上がる"}};
 const FACC={train:250,inf:200,inn:220,smith:300,tav:280,board:320};
 const KEY="guild-akatsuki-v1";
@@ -394,9 +400,11 @@ function render(){$("day").textContent=S.day+"日目";$("gold").textContent=S.go
  if(tab==="log")M.innerHTML=`<p class="note">成功 ${S.stats.ok}回・失敗 ${S.stats.ng}回・見つけたお宝 ${S.stats.treasure}個</p><div class="log">${S.log.slice(-120).reverse().map(l=>`<p class="${l.k||""}">${esc(l.t)}</p>`).join("")||"<p>まだ記録はありません。</p>"}</div>`}
 function addLog(t,k){S.log.push({t,k});if(S.log.length>300)S.log.splice(0,S.log.length-300)}
 let scene=null;
+/* 会話の表情。SCENES の行を ["kai","せりふ","smile"] のように書くと、faces/kai_smile.png が出る（省略すると normal） */
+const FACE={normal:"ふつう",smile:"笑顔",sad:"かなしい",surprise:"おどろき",worry:"こまり",shy:"てれ"};
 function playScene(id){const sc=SCENES[id];if(!sc)return false;scene={id,i:0};if(!S.story.seen.includes(id))S.story.seen.push(id);sceneStep();return true}
-function sceneStep(){const sc=SCENES[scene.id],ln=sc.l[scene.i];const[who,t]=ln;let face="";
- if(who&&who!=="sys"){const c=CH[CHK[who]];face=`<img src="${advURL({cls:c.cls,look:c.look,promo:false},6)}" alt="" style="width:96px;height:96px;image-rendering:pixelated;float:left;margin:0 12px 6px 0">`}
+function sceneStep(){const sc=SCENES[scene.id],ln=sc.l[scene.i];const[who,t,ex]=ln;let face="";
+ if(who&&who!=="sys"){const c=CH[CHK[who]];face=`<img class="face" src="faces/${who}_${FACE[ex]?ex:"normal"}.png" alt="${c.name}（${FACE[FACE[ex]?ex:"normal"]}）">`}
  $("ovBox").innerHTML=`<div class="note" style="margin:0 0 6px">${sc.t}　${scene.i+1} / ${sc.l.length}</div><div style="min-height:100px">${face}${who&&who!=="sys"?`<b style="font-weight:400;color:var(--accent)">${CH[CHK[who]].name}</b><br>`:""}<p style="font-size:17px;margin-top:4px;${who==="sys"?"color:var(--ok)":who?"":"color:var(--mute)"}">${esc(t)}</p></div><div style="clear:both;text-align:right"><button class="btn main" data-next>${scene.i<sc.l.length-1?"つぎへ ▶":"とじる"}</button></div>`;
  $("ov").classList.add("on");$("ovBox").querySelector("button").focus()}
 function nextPending(){const id=S.story.pending.shift();save();if(id)playScene(id)}
