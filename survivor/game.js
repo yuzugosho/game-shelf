@@ -3,8 +3,8 @@ const cv=document.getElementById("cv"),ctx=cv.getContext("2d"),scr=document.getE
 const LC=document.createElement("canvas"),lctx=LC.getContext("2d");
 const $=id=>document.getElementById(id);
 let VW=800,VH=600,dpr=1;
-function resize(){dpr=Math.min(2,window.devicePixelRatio||1);VW=scr.clientWidth;VH=scr.clientHeight;cv.width=VW*dpr;cv.height=VH*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);LC.width=Math.ceil(VW/2);LC.height=Math.ceil(VH/2);ctx.imageSmoothingEnabled=false}
-const ro=new ResizeObserver(resize);ro.observe(scr);resize();
+function resize(){const k=(scr.getBoundingClientRect().width/(scr.clientWidth||1))||1;dpr=Math.min(2,(window.devicePixelRatio||1)*k);VW=scr.clientWidth;VH=scr.clientHeight;cv.width=VW*dpr;cv.height=VH*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);LC.width=Math.ceil(VW/2);LC.height=Math.ceil(VH/2);ctx.imageSmoothingEnabled=false}
+const ro=new ResizeObserver(resize);ro.observe(scr);addEventListener("resize",resize);resize();
 ETYPE.lantern={n:"灯籠",hp:1,sp:0,dmg:0,r:13,xp:0,col:"#c9a060",shape:"lantern",prop:true};
 /* ---------- 保存 ---------- */
 let SAVE={gold:0,up:{},evo:{},unlock:{},best:0,seen:{},vol:{bgm:.5,se:.7,on:true},clear:{},ach:{},stats:{kills:0,gold:0,lanterns:0,maxLv:0}};
@@ -326,8 +326,8 @@ $("pauseBtn").addEventListener("click",()=>{if(G&&(G.state==="play"||G.state==="
 addEventListener("keydown",e=>{if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)&&G&&G.state==="play")e.preventDefault();keys[e.code]=true;
  if((e.code==="KeyP"||e.code==="Escape")&&G&&(G.state==="play"||G.state==="pause"))pause();if(G&&G.state==="lv"&&["Digit1","Digit2","Digit3"].includes(e.code))pickOpt(+e.code.slice(-1)-1)});
 addEventListener("keyup",e=>{keys[e.code]=false});addEventListener("blur",()=>{keys={};if(G&&G.state==="play")pause()});
-scr.addEventListener("pointerdown",e=>{if(e.target.closest("button,.modal"))return;const r=scr.getBoundingClientRect();joy={on:true,ox:e.clientX-r.left,oy:e.clientY-r.top,x:e.clientX-r.left,y:e.clientY-r.top};try{scr.setPointerCapture(e.pointerId)}catch(err){}});
-scr.addEventListener("pointermove",e=>{if(!joy||!joy.on)return;const r=scr.getBoundingClientRect();joy.x=e.clientX-r.left;joy.y=e.clientY-r.top});
+scr.addEventListener("pointerdown",e=>{if(e.target.closest("button,.modal"))return;const r=scr.getBoundingClientRect();const px=(e.clientX-r.left)*VW/r.width,py=(e.clientY-r.top)*VH/r.height;joy={on:true,ox:px,oy:py,x:px,y:py};try{scr.setPointerCapture(e.pointerId)}catch(err){}});
+scr.addEventListener("pointermove",e=>{if(!joy||!joy.on)return;const r=scr.getBoundingClientRect();joy.x=(e.clientX-r.left)*VW/r.width;joy.y=(e.clientY-r.top)*VH/r.height});
 const pup=()=>{if(joy)joy.on=false};scr.addEventListener("pointerup",pup);scr.addEventListener("pointercancel",pup);
 /* ---------- HUD ---------- */
 let slotSig="";

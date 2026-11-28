@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>魔法都市の領主</title>
+<style id="gm-fit-css">
+/* パソコン（マウス操作）では、1280×720 の画面を窓の大きさに合わせて拡大・縮小する。余った所は帯になる */
+:root{--gm-vw:1vw;--gm-vh:1dvh}
+html.gm-fit{height:100%;overflow:hidden;background:#111}
+html.gm-fit body{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;--gm-vw:12.8px;--gm-vh:7.2px}
+</style>
+<script id="gm-fit">
+(()=>{const W=1280,H=720,d=document.documentElement;if(!matchMedia("(pointer:fine)").matches)return;d.classList.add("gm-fit");
+const fit=()=>{const b=document.body;if(!b)return;const vw=innerWidth,vh=innerHeight,s=Math.min(vw/W,vh/H);b.style.transform="translate("+(vw-W*s)/2+"px,"+(vh-H*s)/2+"px) scale("+s+")"};
+addEventListener("resize",fit);document.addEventListener("DOMContentLoaded",fit)})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -17,9 +28,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif}
-.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(1.5vw,8px);margin:auto;width:100%;max-width:1400px}
+.app{height:calc(100*var(--gm-vh));display:flex;flex-direction:column;gap:6px;padding:8px max(calc(1.5*var(--gm-vw)),8px);margin:auto;width:100%;max-width:1400px}
 .topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
-.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:700}
+.topbar h1{font-size:clamp(18px,calc(2.4*var(--gm-vw)),24px);line-height:1.1;margin:0;font-weight:700}
 #gm-tools{margin-left:auto;display:flex;gap:6px}
 button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -45,11 +56,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 .info{font-size:13px}.info .k{color:var(--mute)}
 .tax{display:flex;gap:6px;align-items:center;font-size:13px;flex-wrap:wrap}.tax button{min-height:34px;min-width:36px;border-radius:8px;border:1px solid var(--line);background:transparent}
 .log{font-size:13px;max-height:170px;overflow:auto}.log p{margin:2px 0}.log .good{color:var(--ok)}.log .bad{color:var(--bad)}.log .req{color:var(--accent)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#241c34;color:#fff;border-radius:12px;padding:10px 18px;z-index:9;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#241c34;color:#fff;border-radius:12px;padding:10px 18px;z-index:9;max-width:calc(90*var(--gm-vw));text-align:center}
 .ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:8;padding:16px}.ov.on{display:grid}
 .ov .box2{background:var(--card);border-radius:16px;padding:18px;max-width:440px;width:100%;text-align:center}
 .btn{min-height:42px;padding:6px 16px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff}
-@media(max-width:820px){.main{flex-direction:column}.mapw{flex:none;height:42dvh}.side{width:auto;flex:1}.ctrl{margin-left:0}}
+@media(max-width:820px) and (pointer:coarse),(max-width:820px) and (pointer:none){.main{flex-direction:column}.mapw{flex:none;height:calc(42*var(--gm-vh))}.side{width:auto;flex:1}.ctrl{margin-left:0}}
 .snd{min-height:40px;min-width:44px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.snd.off{opacity:.5;text-decoration:line-through}
 </style>
 </head>
@@ -190,7 +201,7 @@ function raid(){const p=raidPow(),d=stat.def;S.raidN++;S.nextRaid=7;const who=pi
 /* ---------- 描画 ---------- */
 const cv=$("cv"),cx=cv.getContext("2d");let VW,VH,TS,OX,OY,DPR;
 function resize(){const r=$("mapw").getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);VW=r.width;VH=r.height;cv.width=VW*DPR;cv.height=VH*DPR;TS=Math.floor(Math.min(VW/GW,VH/GH));OX=Math.floor((VW-TS*GW)/2);OY=Math.floor((VH-TS*GH)/2)}
-new ResizeObserver(resize).observe($("mapw"));
+new ResizeObserver(resize).observe($("mapw"));addEventListener("resize",resize);
 let hover=null;
 function draw(){if(!TS)return;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#2a3a24";cx.fillRect(0,0,VW,VH);const now=performance.now(),blink=(now/500|0)%2;
  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const px=OX+x*TS,py=OY+y*TS,t=at(x,y);cx.fillStyle=(x+y)%2?"#5a8a48":"#548444";cx.fillRect(px,py,TS,TS);if(!t)continue;
@@ -233,7 +244,7 @@ let speedBefore=1;function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.ad
 $("ov").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const cv=b.dataset.cv;
  if(cv==="food"&&S.gold>=60){S.gold-=60;S.food+=30;log("旅の商人から食料を買った。","req")}if(cv==="ore"&&S.ore>=10){S.ore-=10;S.gold+=120;log("旅の商人に鉱石を売った。","req")}if(cv==="book"&&S.gold>=150){S.gold-=150;S.res+=15;log("旅の商人から魔法書を買った。","req")}
  if(cv&&cv!=="none")SE.unlock();$("ov").classList.remove("on");evalLand();hud();renderSide();save()});
-function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left-OX)/TS),y=Math.floor((e.clientY-r.top-OY)/TS);return x>=0&&y>=0&&x<GW&&y<GH?[x,y]:null}
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor(((e.clientX-r.left)*VW/r.width-OX)/TS),y=Math.floor(((e.clientY-r.top)*VH/r.height-OY)/TS);return x>=0&&y>=0&&x<GW&&y<GH?[x,y]:null}
 function apply(c){const[x,y]=c,i=y*GW+x,t=S.grid[i];
  if(tool==="info"){sel=c;renderSide();return}
  if(tool==="bulldoze"){if(t&&(t.t==="ruin"||t.t==="road"||B[t.t])){S.grid[i]=null;S.gold-=5;SE.crush();evalLand();hud();renderSide()}return}
@@ -274,7 +285,7 @@ window.__mc={get S(){return S},day,apply,setTool:t=>{tool=t},stat:()=>stat};
 .gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
 .gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
-#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(calc(100*var(--gm-vw)) - 24px));max-height:calc(calc(100*var(--gm-vh)) - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
 #gm-panel.on{display:flex}
 #gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
 #gm-panel header span{font-size:13px;color:#b8b2c4}
@@ -290,7 +301,7 @@ window.__mc={get S(){return S},day,apply,setTool:t=>{tool=t},stat:()=>stat};
 #gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
 #gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
 #gm-help.on{display:grid}
-#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(calc(100*var(--gm-vh)) - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
 #gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
 #gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
 #gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
@@ -333,8 +344,8 @@ window.__mc={get S(){return S},day,apply,setTool:t=>{tool=t},stat:()=>stat};
 <style>
 .gs-ov{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:16px;background:#0b0a10e6;color:#f2eee6;font-family:inherit}
 .gs-ov.on{display:grid}
-.gs-box{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
-.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,6vw,34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
+.gs-box{width:min(460px,100%);max-height:calc(calc(100*var(--gm-vh)) - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
+.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,calc(6*var(--gm-vw)),34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
 .gs-title p{color:#b8b0c8;margin:0 0 16px;font-size:14px}
 .gs-box button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border-radius:12px;border:2px solid #4a4260;background:#2a2538;width:100%;margin:5px 0;padding:6px 14px;text-align:center}
 .gs-box button.main{background:#e08a3a;border-color:#e08a3a;color:#1b1206;font-weight:700}
