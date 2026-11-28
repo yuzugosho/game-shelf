@@ -16,7 +16,7 @@ const fit=()=>{const b=document.body;if(!b)return;const vw=innerWidth,vh=innerHe
 addEventListener("resize",fit);document.addEventListener("DOMContentLoaded",fit)})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Kaisei+Decol:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 帳簿とにらめっこしながら冒険者を送り出す、ギルドマスターの手応え
    IDEA: 木の掲示板に貼られた依頼書と、ドット絵の冒険者名簿。遠征の道のりを旅する小さな一行
@@ -122,6 +122,112 @@ img.por[src^="data:"]{object-fit:none;object-position:50% 100%}
 @media(prefers-reduced-motion:reduce){.ret,.ret .stamp,.trip .pt img{animation:none}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#3a2a1a;color:#fff;border-radius:12px;padding:10px 18px;z-index:9;max-width:calc(90*var(--gm-vw));text-align:center}
 @media(max-width:700px) and (pointer:coarse),(max-width:700px) and (pointer:none){.next{margin-left:0}}
+
+/* ===== デザイン A2：木の掲示板と羊皮紙＋RPGの窓（見出しは Kaisei Decol、数字と本文は DotGothic16） ===== */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light;--ink:#2a1a0c;--mute:#6a5030;--card:#f6e8c6;--line:#b8925a;--accent:#b4382a;--ok:#3f7a2a;--bad:#b03020;--gold:#c8901a;
+ --wood:#2e1c0f;--brass:#d4a84a;--brass2:#8a6a24;--parch:#f6e8c6;--parch2:#e6cf9c;--crim:#b4382a;--crim2:#7a1e14;--gold2:#ffd66a;--cream:#f8ecd0}
+body{color:var(--ink);background:repeating-linear-gradient(90deg,#0000 0 6px,#0000001f 6px 8px,#0000 8px 21px,#ffffff0a 21px 22px),repeating-linear-gradient(0deg,#0000 0 118px,#00000040 118px 121px),linear-gradient(#5a3820,#3a2312)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,#0000 45%,#000000a0 100%)}
+.app{position:relative;gap:8px}
+.topbar h1{font-family:"Kaisei Decol",serif;font-weight:700;font-size:clamp(20px,calc(2.4*var(--gm-vw)),27px);color:var(--gold2);letter-spacing:2px;text-shadow:3px 3px 0 var(--crim2),0 0 14px #000}
+#gm-tools .gm-tb{min-height:34px;padding:2px 10px;font-size:13px;color:var(--ink);background:linear-gradient(#e9c97a,#b98a36);border:2px solid #000;border-radius:5px;box-shadow:inset 0 1px #fff8,0 2px 0 #000}
+/* RPGの窓（濃い木＋真ちゅうの縁） */
+.top,.tabs,.bd-side .mem,.toast,.ov .box.scene{background:linear-gradient(#3a2414,#26170b);border:3px solid var(--brass);border-radius:8px;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000,inset 0 0 0 3px #ffffff14,0 8px 18px #0008;color:var(--cream)}
+.top{padding:6px 14px;gap:4px 24px;background-image:linear-gradient(#3a2414,#26170b)}
+.top small{color:#d9c39a}.top b{color:var(--gold2);font-size:22px;text-shadow:2px 2px 0 #000}
+.rank{border-radius:50%;width:38px;height:38px;border:2px solid #000;box-shadow:0 0 0 2px var(--brass),0 3px 0 #000;text-shadow:1px 1px 0 #0008}
+.rp{width:140px;height:11px;background:#120a04;border:2px solid var(--brass2);border-radius:3px}.rp i{background:repeating-linear-gradient(90deg,#7fc24a 0 6px,#5e9a34 6px 8px)}
+.snd{border-color:var(--brass);color:var(--gold2);background:#0003}
+.btn{border-color:var(--ink);background:#fff6;color:var(--ink)}
+.btn.main{color:#fff3d0;background:linear-gradient(#d24a36,var(--crim2));border:3px solid var(--gold2);border-radius:8px;box-shadow:0 0 0 2px #000,0 3px 0 #000,inset 0 1px #fff5;text-shadow:1px 1px 0 #000}
+#nextBtn{font-size:18px;padding:6px 20px}
+.tabs{flex-wrap:nowrap;overflow-x:auto;gap:4px;padding:4px 6px;scrollbar-width:thin}
+.tabs button{flex:none;min-height:36px;padding:3px 13px;border:2px solid transparent;border-radius:5px;background:transparent;color:#e8d3a6;white-space:nowrap}
+.tabs button.on{background:var(--parch);color:var(--crim2);border-color:#000}
+.tabs button.on::before{content:"▶";margin-right:6px;animation:blink .9s steps(2) infinite}
+.tabs .dot{background:var(--gold2);box-shadow:0 0 0 1px #000}
+@keyframes blink{50%{opacity:0}}
+/* 見出しはリボン */
+#main h2{position:relative;display:table;margin:12px 0 10px 14px;padding:2px 20px;font-family:"Kaisei Decol",serif;font-weight:700;font-size:16px;color:#fff3d0;background:var(--crim);border:2px solid #000;text-shadow:1px 1px 0 #000;box-shadow:0 3px 0 #000}
+#main h2::before,#main h2::after{content:"";position:absolute;top:5px;width:13px;height:100%;background:var(--crim2);border:2px solid #000;z-index:-1}
+#main h2::before{left:-12px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,40% 50%)}#main h2::after{right:-12px;clip-path:polygon(0 0,100% 0,60% 50%,100% 100%,0 100%)}
+#main h2 .note{color:#f8dcb0;font-family:"DotGothic16",monospace;font-size:12px;margin-left:6px}
+#main>.note,#main>p,.bd-main>.note,.bd-main>p{color:#f1dfb8;text-shadow:1px 1px 0 #000}
+/* 羊皮紙（内容） */
+.q,.adv,.fac,.item,.goals,.form,.log,.ov .box{background:radial-gradient(ellipse at 25% 15%,#fff6dd,var(--parch) 45%,var(--parch2));border:2px solid var(--ink);border-radius:4px;box-shadow:inset 0 0 0 2px #fff8e0aa,0 4px 0 #0000004d,0 8px 16px #0006;color:var(--ink)}
+.grid{gap:14px}
+.q{padding:12px 14px 12px}
+.q::before{top:-8px;width:14px;height:14px;background:radial-gradient(circle at 35% 30%,#ff9a86,var(--crim) 60%,var(--crim2));border:2px solid #000;box-shadow:none}
+.q .hd b{font-family:"Kaisei Decol",serif;font-weight:700;font-size:16px}
+.q .rw b{font-size:18px}.q .rw span:first-child b{color:#8a5a00}
+.want span{border:2px solid #000;border-radius:4px;padding:0 6px}
+.rankb{border-radius:50%;border:2px solid #000;font-size:14px;text-shadow:1px 1px 0 #0008}
+.q.exam,.q.final{background:radial-gradient(ellipse at 25% 15%,#fff8dc,#f6dc8e 50%,#e2b95a);border-color:#000;box-shadow:0 0 0 3px var(--gold2),0 0 0 5px #000,0 10px 22px #000a}
+.q.final{background:radial-gradient(ellipse at 25% 15%,#f8ecff,#e0c6f0 50%,#c69ade)}
+.q.urgent{border-color:var(--crim)}
+.q .tagx{position:absolute;right:-6px;top:8px;padding:0 10px;font-size:12px;color:#fff3d0;background:var(--crim);border:2px solid #000;box-shadow:0 2px 0 #000}
+.q.final .tagx{background:#6a2a8a}.q.urgent .tagx{background:#c0602a}
+.q.sel{box-shadow:0 0 0 3px var(--crim),0 0 0 5px #000,0 8px 16px #0006}
+.sm{min-height:34px;padding:2px 11px;font-size:13px;color:var(--cream);background:linear-gradient(#5a3a1e,var(--wood));border:2px solid #000;border-radius:5px;box-shadow:inset 0 0 0 1px var(--brass2),0 2px 0 #000}
+.sm:disabled{opacity:.45}
+.q .sm[data-q]::before{content:"▶ ";color:var(--gold2)}
+/* 遠征の道 */
+.road{background:repeating-linear-gradient(90deg,#76a644 0 10px,#6c9a3e 10px 20px);border:3px solid var(--brass);border-radius:8px;box-shadow:0 0 0 2px #000,inset 0 0 0 2px #000}
+.trip::before{border-top:none;height:6px;top:calc(50% - 3px);background:repeating-linear-gradient(90deg,#d9b878 0 10px,#0000 10px 16px)}
+.trip .home{background:var(--wood);color:var(--gold2);border:2px solid #000;border-radius:4px}.trip .goal{background:#fff8e0;border:2px solid #000;border-radius:4px}
+.trip .pt img[src^="faces/"]{box-shadow:0 0 0 2px var(--gold2),0 0 0 4px #000}
+.trip .lab,.trip .ch{color:#fff;text-shadow:1px 1px 0 #000,-1px 1px 0 #000,1px -1px 0 #000,-1px -1px 0 #000}
+/* 今週の目標 */
+.goals{margin:2px 0 4px}.goals b{font-family:"Kaisei Decol",serif;font-weight:700;color:var(--crim2)}.goals li.done{color:var(--ok)}
+/* 冒険者・仲間 */
+.adv b{font-family:"Kaisei Decol",serif;font-weight:700}
+.por{background:linear-gradient(#5a3a1e,#2a180b);border:2px solid var(--brass2);border-radius:4px;box-shadow:inset 0 0 0 1px #000}
+.tag{background:#d8bf8a;border:1px solid #8a6a3a}.ctag{border:2px solid #000;border-radius:4px}
+.bar{background:#d2b886;border:1px solid #8a6a3a;border-radius:2px;height:8px}
+.adv.on{box-shadow:0 0 0 3px var(--ok),0 0 0 5px #000}
+.form{border-color:#000;box-shadow:0 0 0 3px var(--crim),0 0 0 5px #000,0 10px 20px #0008}
+.form>b:first-child{font-family:"Kaisei Decol",serif;font-weight:700}
+.cbar{background:#120a04;border:2px solid var(--brass2);border-radius:3px}
+.bonds span{border:1px solid #a0305a}
+.fac b,.item b{font-family:"Kaisei Decol",serif;font-weight:700}
+.pips i{border:1px solid #000;border-radius:1px;height:8px}.pips i.on{background:var(--gold2)}
+.give select{background:#fff8e6;border:2px solid var(--ink);border-radius:4px;padding:2px 4px;color:var(--ink)}
+.hearts{color:#c0304e}
+/* 掲示板と、横の「仲間のようす」 */
+.bd{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:16px;align-items:start}
+.bd-side{display:grid;gap:8px}.bd-side h2{margin-top:12px!important}
+.bd-side .mem{display:flex;gap:10px;align-items:center;padding:6px 10px}
+.bd-side .mem.off{opacity:.55}
+.bd-side .pic{width:50px;height:58px;flex:none;display:grid;place-items:end center;background:linear-gradient(#5a3a1e,#2a180b);border:2px solid var(--brass2);border-radius:4px}
+.bd-side .pic img{width:46px;height:56px}
+.bd-side .mem b{font-family:"Kaisei Decol",serif;font-weight:700;color:var(--gold2);font-size:15px}
+.bd-side .mem small{display:block;font-size:12px;color:#d9c39a}.bd-side .ms{color:#f1dfb8}.bd-side .hearts{color:#ff8aa4}
+@media(max-width:820px) and (pointer:coarse),(max-width:820px) and (pointer:none){.bd{grid-template-columns:1fr}.bd-side{display:none}}
+/* 重なる画面 */
+.ov{background:#0a0502b0}
+.ov .box{border-width:3px;box-shadow:0 0 0 3px var(--brass),0 0 0 5px #000,0 20px 40px #000c}
+.ov .box h2{font-family:"Kaisei Decol",serif;font-weight:700}
+.ov .good{color:var(--ok)}.ov .bad{color:var(--bad)}.ov .d{color:var(--mute)}
+.ret{background:#fff8e4aa;border:2px solid #8a6a3a;border-radius:4px}
+.chd h3{font-family:"Kaisei Decol",serif;font-weight:700;color:var(--crim2)}.chd-hd b{font-family:"Kaisei Decol",serif;font-weight:700}
+.face{border:3px solid var(--brass);box-shadow:0 0 0 2px #000;border-radius:6px}
+.btn.fk{background:#fff8e4;border:2px solid #000;border-radius:6px;box-shadow:0 0 0 2px var(--brass2),0 3px 0 #000;color:var(--ink)}
+.btn.fk b{font-family:"Kaisei Decol",serif;font-weight:700}
+/* 会話：画面の下に出るRPGの窓 */
+.ov.scn{place-items:end center;padding:0 16px 22px}
+.ov .box.scene{position:relative;max-width:900px;padding:18px 22px 14px;overflow:visible;margin-top:30px}
+.scn-step{position:absolute;top:-24px;right:8px;font-size:13px;color:#f1dfb8;text-shadow:1px 1px 0 #000}
+.scn-nm{position:absolute;top:-20px;left:160px;padding:0 16px;font-family:"Kaisei Decol",serif;font-weight:700;font-size:17px;color:var(--crim2);background:var(--parch);border:2px solid #000;border-radius:5px;box-shadow:0 0 0 2px var(--brass),0 3px 0 #000}
+.scn-body{display:flex;gap:18px;align-items:flex-start;min-height:120px}
+.scn-body .face{float:none;margin:0;width:120px;height:120px;flex:none}
+.scn-body p{margin:6px 0 0;font-family:"Kaisei Decol",serif;font-weight:700;font-size:19px;line-height:1.8;color:var(--cream)}
+.scn-body p.narr{color:#e8d3a6}.scn-body p.sys{color:#a8e08a}
+.scn-foot{text-align:right;margin-top:6px}.scn-foot .btn{min-height:36px;padding:3px 16px}
+.toast{color:var(--cream)}
+@media(max-width:480px) and (pointer:coarse),(max-width:480px) and (pointer:none){
+ .ov.scn{padding:0 8px 14px}.ov .box.scene{padding:16px 12px 10px}.scn-nm{left:12px}.scn-step{right:4px}
+ .scn-body{gap:10px;min-height:90px}.scn-body .face{width:76px;height:76px}.scn-body p{font-size:16px;line-height:1.7}
+ #nextBtn{font-size:16px;padding:4px 14px}.top b{font-size:19px}}
 </style>
 </head>
 <body>
@@ -410,7 +516,8 @@ function advCard(a,mode){const busy=a.st==="away"||a.hurt>0;const on=party.inclu
  ${a.it&&ITEMS[a.it]?`<div class="row" style="font-size:12px"><span class="tag" title="${ITEMS[a.it].d}">持ち物</span>${ITEMS[a.it].n}</div>`:""}${friends.length?`<div class="row bonds"><span>♥ なかよし：${friends.slice(0,3).map(esc).join("・")}${friends.length>3?" ほか"+(friends.length-3)+"人":""}</span></div>`:""}
  <div class="row">${acts}</div></div>`}
 function questCard(q){const cls=q.final?" final":q.exam||q.pq?" exam":q.urgent?" urgent":"";
- return `<div class="q${q.id===selQ?" sel":""}${cls}"><div class="hd">${rankB(q.r)}<img src="${qiconURL(q.ty,q.final?"#8a3ab0":"#c0552a")}" alt=""><b>${esc(q.name)}</b></div><div class="meta">${QT[q.ty].n}・${q.days}日かかる${q.final?"":"・掲示はあと"+q.exp+"日"}</div>
+ const tg=q.final?"最後の戦い":q.exam?"昇格試験":q.pq?"物語の依頼":q.urgent?"緊急":"";
+ return `<div class="q${q.id===selQ?" sel":""}${cls}">${tg?`<span class="tagx">${tg}</span>`:""}<div class="hd">${rankB(q.r)}<img src="${qiconURL(q.ty,q.final?"#8a3ab0":"#c0552a")}" alt=""><b>${esc(q.name)}</b></div><div class="meta">${QT[q.ty].n}・${q.days}日かかる${q.final?"":"・掲示はあと"+q.exp+"日"}</div>
  <div class="rw"><span>報酬 <b>${q.gold}G</b></span>${q.rep?`<span>評判 <b>+${q.rep}</b></span>`:""}<span>必要な力 <b>${q.req}</b></span></div><div class="want">${QT[q.ty].w.map(c=>`<span style="background:${CLS[c].c}">${CLS[c].n}</span>`).join("")}</div>
  ${q.exam?`<div class="note" style="color:var(--gold)">合格すると、ギルドが${RANKS[q.r][0]}ランクに上がります。</div>`:""}${q.final?`<div class="note" style="color:#8a3ab0">ギルドの最後の大仕事です。</div>`:""}${q.pq?`<div class="note" style="color:var(--gold)">${CH[CHK[q.pq]].name}を連れていくこと。成功すると上級職になれます。</div>`:""}
  <div style="margin-top:6px"><button class="sm" data-q="${q.id}">パーティを組む</button></div></div>`}
@@ -421,6 +528,8 @@ function itemsHTML(){const keys=Object.keys(ITEMS),got=keys.filter(k=>S.items[k]
   const hs=S.advs.filter(a=>a.it===k);
   return `<div class="item"><b>${I.n}</b> <span class="note">×${n}</span><small>${I.d}</small><div class="give">${Array.from({length:n},(_,i)=>{const h=hs[i];const lock=h&&h.st==="away";
    return `<label>持たせる <select data-give="${k}" data-slot="${i}" ${lock?"disabled":""}><option value="">だれも持たない</option>${S.advs.map(a=>`<option value="${a.id}" ${h&&h.id===a.id?"selected":""} ${a.st==="away"&&!(h&&h.id===a.id)?"disabled":""}>${esc(a.name)}${a.it&&a.it!==k?"（いまは"+ITEMS[a.it].n+"）":""}</option>`).join("")}</select></label>`}).join("")}</div></div>`}).join("")}</div>`}
+function sideHTML(){const st=a=>a.st==="away"?"遠征中":a.hurt>0?`けが（あと${a.hurt}日）`:a.fat>=50?"お疲れ":"待機中";
+ return `<aside class="bd-side"><h2>仲間のようす</h2>${S.advs.slice().sort((x,y)=>(x.st==="away")-(y.st==="away")||(x.hurt>0)-(y.hurt>0)).map(a=>`<div class="mem${a.st==="away"||a.hurt>0?" off":""}"><span class="pic"><img src="${advURL(a,4)}" alt=""></span><div><b>${esc(a.name)}</b><small>${clsName(a)}・Lv${a.lv}・力 ${powOf(a)}</small><small class="ms">${st(a)}${a.ck?`　<span class="hearts">${hearts(affLv(a),4)}</span>`:""}</small></div></div>`).join("")}</aside>`}
 function roadHTML(){if(!S.missions.length)return"";return `<h2>遠征中のパーティ</h2><div class="road">${S.missions.map(m=>{const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const f=(m.q.days-m.left+.5)/m.q.days;
  return `<div class="trip"><span class="home">灯</span><span class="pt" style="left:calc(30px + (100% - 90px) * ${f.toFixed(3)})">${ms.map(a=>`<img src="${advURL(a,2)}" alt="${esc(a.name)}">`).join("")}</span><span class="goal"><img src="${qiconURL(m.q.ty,"#c0552a")}" alt=""></span><span class="lab">${esc(m.q.name)}・帰還まであと${m.left}日</span><span class="ch">目安 ${Math.round(m.ch*100)}%</span></div>`}).join("")}</div>`}
 let memoReady=false;
@@ -428,13 +537,13 @@ function render(){if(!memoReady){MEMO_REG();memoReady=true}ensureWeek();$("day")
  const ri=S.rank;$("rank").textContent=RANKS[ri][0];$("rank").style.background=RANKS[ri][2];$("repL").textContent="評判 "+S.rep+(ri<6?" / 次の試験 "+RANKS[ri+1][1]:"");$("rpb").style.width=(ri<6?Math.min(100,(S.rep-RANKS[ri][1])/(RANKS[ri+1][1]-RANKS[ri][1])*100):100)+"%";
  const canHire=S.recruits.some(a=>S.gold>=a.sal*5),tired=S.advs.some(a=>a.st!=="away"&&a.fat>=80);
  $("tabs").innerHTML=[["board","依頼掲示板",S.quests.some(q=>q.exam||q.final)],["advs","冒険者",tired],["tavern","仲間と物語",false],["fac","施設",false],["items","お宝図鑑",false],["log","記録",false]].map(([k,n,d])=>`<button data-t="${k}" class="${tab===k?"on":""}">${n}${d?'<span class="dot"></span>':""}</button>`).join("");
- $("nextBtn").disabled=S.over;const M=$("main");
+ {const on=$("tabs").querySelector(".on");if(on){const T=$("tabs");T.scrollLeft=Math.max(0,on.offsetLeft-T.clientWidth/2+on.offsetWidth/2)}}$("nextBtn").disabled=S.over;const M=$("main");
  if(tab==="board"){const q=S.quests.find(x=>x.id===selQ);const idle=S.advs.filter(a=>a.st!=="away"&&!a.hurt);
-  M.innerHTML=`${q?`<div class="form"><b style="font-size:17px">${esc(q.name)}</b> にパーティを送る<div class="chance"><span>成功の目安</span><span class="cbar"><i style="width:${chanceOf(party,q)*100}%;background:${cLabel(chanceOf(party,q))[1]}"></i></span><b style="color:${cLabel(chanceOf(party,q))[1]}">${party.length?Math.round(chanceOf(party,q)*100)+"%・"+cLabel(chanceOf(party,q))[0]:"メンバーを選んでください"}</b></div>
+  M.innerHTML=`<div class="bd"><div class="bd-main">${q?`<div class="form"><b style="font-size:17px">${esc(q.name)}</b> にパーティを送る<div class="chance"><span>成功の目安</span><span class="cbar"><i style="width:${chanceOf(party,q)*100}%;background:${cLabel(chanceOf(party,q))[1]}"></i></span><b style="color:${cLabel(chanceOf(party,q))[1]}">${party.length?Math.round(chanceOf(party,q)*100)+"%・"+cLabel(chanceOf(party,q))[0]:"メンバーを選んでください"}</b></div>
    <p class="note">必要な力 ${q.req}／パーティの力 ${partyPower(party,q)}。おすすめの職業（${QT[q.ty].w.map(c=>CLS[c].n).join("・")}）や、なかよしの組み合わせで力が上がります。疲れていると力が落ちます。最大4人。</p>
    ${bondPairs(party).length?`<div class="bonds" style="margin-bottom:6px">${bondPairs(party).map(([x,y])=>`<span>♥ ${esc(S.advs.find(a=>a.id===x).name)}と${esc(S.advs.find(a=>a.id===y).name)}はなかよし（力＋5%）</span>`).join("")}</div>`:""}
    <div class="grid">${S.advs.map(a=>advCard(a,"pick")).join("")}</div>${q.pq&&!party.includes(CHK[q.pq]+1)?`<p class="note" style="color:var(--accent)">この依頼には${CH[CHK[q.pq]].name}が必要です。</p>`:""}<div style="margin-top:8px;display:flex;gap:8px"><button class="btn main" id="send" ${party.length&&!(q.pq&&!party.includes(CHK[q.pq]+1))?"":"disabled"}>送り出す</button><button class="btn" id="cancel">やめる</button></div></div>`:""}
-  ${weekHTML()}${roadHTML()}<h2>依頼掲示板 <span class="note">（待機中の冒険者 ${idle.length}人）</span></h2><div class="grid">${S.quests.slice().sort((a,b)=>(b.final?2:b.exam||b.pq?1:0)-(a.final?2:a.exam||a.pq?1:0)).map(questCard).join("")||"<p class='note'>今は依頼がありません。次の日を待ちましょう。</p>"}</div>`}
+  ${weekHTML()}${roadHTML()}<h2>依頼掲示板 <span class="note">（待機中の冒険者 ${idle.length}人）</span></h2><div class="grid">${S.quests.slice().sort((a,b)=>(b.final?2:b.exam||b.pq?1:0)-(a.final?2:a.exam||a.pq?1:0)).map(questCard).join("")||"<p class='note'>今は依頼がありません。次の日を待ちましょう。</p>"}</div></div>${sideHTML()}</div>`}
  if(tab==="advs")M.innerHTML=`<p class="note">仲間 ${S.advs.length}人。依頼から戻ると経験を積み、疲れがたまります。休ませると疲れが取れます。Lv8で依頼を6回成功させると、その仲間の物語の依頼が届き、成功すると上級職になれます。いっしょに3回以上依頼を成功させると「なかよし」になります。</p><div class="grid">${S.advs.map(a=>advCard(a,"list")).join("")}</div>`;
  if(tab==="tavern"){const chs=["pro","c1","c2","c3","c4","c5","c6","end"];
   M.innerHTML=`<h2>これまでの物語</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chs.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
@@ -493,7 +602,7 @@ function weekProg(k,out,cond){const W=S.week;if(!W)return;W.g.forEach(x=>{if(x.d
 const FORK={safe:{n:"安全な回り道",d:.1,ex:"疲れ +15"},fast:{n:"近道を抜ける",d:-.1,ex:"報酬 +25%"},cave:{n:"気になる洞窟に寄る",d:-.05,ex:"お宝の見つかりやすさ +25%"}};
 const FORK_ASK={allen:["マスター、どっちに進もう？","normal"],mira:["マスター、どの道にしましょうか。","normal"],noel:["……道が分かれてる。どうする。","normal"],kai:["お、分かれ道だ。マスター、どうする？","smile"],sera:["選択肢は三つね。あなたの判断を聞かせて。","normal"],gald:["……分かれ道だ。決めてくれ。","normal"],yuna:["あ、あの……どっちに行けばいい？","worry"],borg:["ふむ、分かれ道じゃな。どうするかの。","normal"]};
 const clampC=c=>Math.max(.05,Math.min(.97,c));
-function showFork(){const m=S.missions.find(x=>x.fk==="ask");if(!m)return false;const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const L=ms.find(a=>a.ck)||ms[0];if(!L){m.fk="none";return false}
+function showFork(){const m=S.missions.find(x=>x.fk==="ask");if(!m)return false;$("ov").classList.remove("scn");$("ovBox").classList.remove("scene");const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const L=ms.find(a=>a.ck)||ms[0];if(!L){m.fk="none";return false}
  const [line,ex]=L.ck?FORK_ASK[L.ck]:["どうする、マスター？","normal"];const face=L.ck?`<img class="face" src="faces/${L.ck}_${ex}.png" alt="">`:`<img class="face" src="${advURL(L,4)}" alt="">`;
  $("ovBox").innerHTML=`<div class="note" style="margin:0 0 6px">分かれ道　「${esc(m.q.name)}」・帰還まであと${m.left}日</div><div style="min-height:100px">${face}<b style="font-weight:400;color:var(--accent)">${esc(L.name)}</b><p style="font-size:17px;margin-top:4px">${esc(line)}</p></div>
  <p class="d" style="clear:both">${ms.map(a=>esc(a.name)).join("・")}の一行が、分かれ道に着いた。いまの成功の目安は ${Math.round(m.ch*100)}%。</p><div class="forks">${Object.entries(FORK).map(([k,o])=>`<button class="btn fk" data-fork="${m.q.id}:${k}"><b>${o.n}</b><small>成功の目安 ${Math.round(clampC(m.ch+o.d)*100)}%（${o.d>0?"+":"−"}${Math.round(Math.abs(o.d)*100)}%）・${o.ex}</small></button>`).join("")}</div>`;
@@ -567,10 +676,11 @@ const FACE={normal:"ふつう",smile:"笑顔",sad:"かなしい",surprise:"お�
 function playScene(id){const sc=SCENES[id];if(!sc)return false;scene={id,i:0};if(!S.story.seen.includes(id))S.story.seen.push(id);sceneStep();return true}
 function sceneStep(){const sc=SCENES[scene.id],ln=sc.l[scene.i];const[who,t,ex]=ln;let face="";
  if(who&&who!=="sys"){const c=CH[CHK[who]];face=`<img class="face" src="faces/${who}_${FACE[ex]?ex:"normal"}.png" alt="${c.name}（${FACE[FACE[ex]?ex:"normal"]}）">`}
- $("ovBox").innerHTML=`<div class="note" style="margin:0 0 6px">${sc.t}　${scene.i+1} / ${sc.l.length}</div><div style="min-height:100px">${face}${who&&who!=="sys"?`<b style="font-weight:400;color:var(--accent)">${CH[CHK[who]].name}</b><br>`:""}<p style="font-size:17px;margin-top:4px;${who==="sys"?"color:var(--ok)":who?"":"color:var(--mute)"}">${esc(t)}</p></div><div style="clear:both;text-align:right"><button class="btn main" data-next>${scene.i<sc.l.length-1?"つぎへ ▶":"とじる"}</button></div>`;
- $("ov").classList.add("on");$("ovBox").querySelector("button").focus()}
+ const nm=who&&who!=="sys"?CH[CHK[who]].name:"";
+ $("ovBox").innerHTML=`<div class="scn-step">${sc.t}　${scene.i+1} / ${sc.l.length}</div>${nm?`<span class="scn-nm">${nm}</span>`:""}<div class="scn-body">${face}<p class="${who==="sys"?"sys":who?"":"narr"}">${esc(t)}</p></div><div class="scn-foot"><button class="btn main" data-next>${scene.i<sc.l.length-1?"つぎへ ▼":"とじる"}</button></div>`;
+ $("ov").classList.add("scn");$("ovBox").classList.add("scene");$("ov").classList.add("on");$("ovBox").querySelector("button").focus()}
 function nextPending(){const id=S.story.pending.shift();save();if(id)playScene(id)}
-function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.add("on");const b=$("ovBox").querySelector("button:last-of-type");if(b)b.focus()}
+function showOv(h){$("ov").classList.remove("scn");$("ovBox").classList.remove("scene");$("ovBox").innerHTML=h;$("ov").classList.add("on");const b=$("ovBox").querySelector("button:last-of-type");if(b)b.focus()}
 $("ov").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.replay){playScene(b.dataset.replay);return}
  if(b.dataset.next!==undefined&&scene){scene.i++;if(scene.i<SCENES[scene.id].l.length){SE.page();sceneStep();return}scene=null;$("ov").classList.remove("on");render();if(S.story.pending.length)nextPending();return}
