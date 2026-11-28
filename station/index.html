@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>小さな駅の運行係</title>
+<style id="gm-fit-css">
+/* パソコン（マウス操作）では、1280×720 の画面を窓の大きさに合わせて拡大・縮小する。余った所は帯になる */
+:root{--gm-vw:1vw;--gm-vh:1dvh}
+html.gm-fit{height:100%;overflow:hidden;background:#111}
+html.gm-fit body{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;--gm-vw:12.8px;--gm-vh:7.2px}
+</style>
+<script id="gm-fit">
+(()=>{const W=1280,H=720,d=document.documentElement;if(!matchMedia("(pointer:fine)").matches)return;d.classList.add("gm-fit");
+const fit=()=>{const b=document.body;if(!b)return;const vw=innerWidth,vh=innerHeight,s=Math.min(vw/W,vh/H);b.style.transform="translate("+(vw-W*s)/2+"px,"+(vh-H*s)/2+"px) scale("+s+")"};
+addEventListener("resize",fit);document.addEventListener("DOMContentLoaded",fit)})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -17,9 +28,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "BIZ UDPGothic",system-ui,sans-serif}
-.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(1.5vw,8px);margin:auto;width:100%;max-width:1400px}
+.app{height:calc(100*var(--gm-vh));display:flex;flex-direction:column;gap:6px;padding:8px max(calc(1.5*var(--gm-vw)),8px);margin:auto;width:100%;max-width:1400px}
 .topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
-.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+.topbar h1{font-size:clamp(18px,calc(2.4*var(--gm-vw)),24px);line-height:1.1;margin:0;font-weight:400}
 #gm-tools{margin-left:auto;display:flex;gap:6px}
 button{font:inherit;color:inherit;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
@@ -65,16 +76,16 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
 .up{display:grid;gap:4px}.up button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:transparent;text-align:left;padding:2px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .up button small{color:var(--mute)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
-.toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:6px;z-index:20;max-width:min(340px,90vw);pointer-events:none}
+.toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:6px;z-index:20;max-width:min(340px,calc(90*var(--gm-vw)));pointer-events:none}
 .toast{background:#0f1b27;color:#e6edf3;border-left:5px solid #8ea6ba;border-radius:10px;padding:8px 12px;box-shadow:0 10px 24px -10px #000;font-size:14px;animation:tin .25s}
 .toast.bad{border-color:var(--red)}.toast.good{border-color:var(--green)}.toast.info{border-color:var(--accent)}
 @keyframes tin{from{transform:translateY(10px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
 .ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}.ov.on{display:grid}
-.rep{background:var(--card);border-radius:16px;padding:18px 20px;max-width:460px;width:100%;max-height:calc(100dvh - 32px);overflow:auto}
+.rep{background:var(--card);border-radius:16px;padding:18px 20px;max-width:460px;width:100%;max-height:calc(calc(100*var(--gm-vh)) - 32px);overflow:auto}
 .rep h2{margin:0}.rep table{width:100%;border-collapse:collapse;margin:8px 0 12px}.rep td{padding:4px 0;border-bottom:1px solid var(--line)}.rep td+td{text-align:right;font-variant-numeric:tabular-nums}
 .rep .btn{width:100%;text-align:center}
-@media(max-width:820px){.main{flex-direction:column}.mapw{flex:none;height:46dvh}.side{width:auto;flex:1}.ctrl{margin-left:0}}
+@media(max-width:820px) and (pointer:coarse),(max-width:820px) and (pointer:none){.main{flex-direction:column}.mapw{flex:none;height:calc(46*var(--gm-vh))}.side{width:auto;flex:1}.ctrl{margin-left:0}}
 </style>
 </head>
 <body>
@@ -246,7 +257,7 @@ function toast(s,kind){const t=document.createElement("div");t.className="toast 
 /* ---------- 描画（キャンバス、毎フレームなめらかに） ---------- */
 const cv=$("cv"),cx=cv.getContext("2d");let VW=0,VH=0,SC=1,OX=0,OY=0,DPR=1;
 function resize(){const r=$("mapw").getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);VW=r.width;VH=r.height;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);SC=Math.min(VW/W,VH/H);OX=(VW-W*SC)/2;OY=(VH-H*SC)/2}
-new ResizeObserver(resize).observe($("mapw"));resize();
+new ResizeObserver(resize).observe($("mapw"));addEventListener("resize",resize);resize();
 const toScr=(x,y)=>[OX+x*SC,OY+y*SC];const toMap=(x,y)=>[(x-OX)/SC,(y-OY)/SC];
 let UI={mode:null,path:[],line:null,sel:null};
 function lineOffsets(){const use={};S.lines.forEach((L,li)=>{for(let k=0;k<L.st.length-1;k++){const key=skey(L.st[k],L.st[k+1]);(use[key]=use[key]||[]).push(li)}});return use}
@@ -339,7 +350,7 @@ function commitBuild(){const c=pathCost();if(UI.path.length<2||S.money<c||(UI.ex
  UI={mode:null,path:[],sel:null};modeBar();save();markSide()}
 /* ---------- タップ ---------- */
 function distPS(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
-cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect(),[mx,my]=toMap(e.clientX-r.left,e.clientY-r.top),tol=Math.max(20,26/SC);
+cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect(),[mx,my]=toMap((e.clientX-r.left)*VW/r.width,(e.clientY-r.top)*VH/r.height),tol=Math.max(20,26/SC);
  let best=-1,bd=1e9;ST.forEach((s,i)=>{if(!visible(i))return;const d=Math.hypot(s.x-mx,s.y-my);if(d<bd){bd=d;best=i}});
  if(best>=0&&bd<tol){tapStation(best);return}
  if(UI.mode==="build")return;
@@ -400,7 +411,7 @@ window.__eki={get S(){return S},R,UI:()=>UI,startBuild,tapStation,commitBuild,st
 .gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
 .gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
-#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(calc(100*var(--gm-vw)) - 24px));max-height:calc(calc(100*var(--gm-vh)) - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
 #gm-panel.on{display:flex}
 #gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
 #gm-panel header span{font-size:13px;color:#b8b2c4}
@@ -416,7 +427,7 @@ window.__eki={get S(){return S},R,UI:()=>UI,startBuild,tapStation,commitBuild,st
 #gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
 #gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
 #gm-help.on{display:grid}
-#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(calc(100*var(--gm-vh)) - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
 #gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
 #gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
 #gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
@@ -459,8 +470,8 @@ window.__eki={get S(){return S},R,UI:()=>UI,startBuild,tapStation,commitBuild,st
 <style>
 .gs-ov{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:16px;background:#0b0a10e6;color:#f2eee6;font-family:inherit}
 .gs-ov.on{display:grid}
-.gs-box{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
-.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,6vw,34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
+.gs-box{width:min(460px,100%);max-height:calc(calc(100*var(--gm-vh)) - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
+.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,calc(6*var(--gm-vw)),34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
 .gs-title p{color:#b8b0c8;margin:0 0 16px;font-size:14px}
 .gs-box button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border-radius:12px;border:2px solid #4a4260;background:#2a2538;width:100%;margin:5px 0;padding:6px 14px;text-align:center}
 .gs-box button.main{background:#e08a3a;border-color:#e08a3a;color:#1b1206;font-weight:700}
