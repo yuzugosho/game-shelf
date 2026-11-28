@@ -101,7 +101,9 @@ h2{font-size:16px;font-weight:400;margin:8px 0 4px;color:var(--mute)}
 .ov .box p{margin:4px 0}.ov .good{color:var(--ok)}.ov .bad{color:var(--bad)}.ov .d{color:var(--mute)}
 .ret{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 10px;margin:6px 0;position:relative;overflow:hidden;animation:slide .4s backwards}
 .ret .ps{display:flex}.ret .ps img{width:48px;height:48px;image-rendering:pixelated;margin-right:-8px}
-img[src^="sprites/"]{object-fit:contain;object-position:50% 100%;image-rendering:auto}
+img[src^="sprites/"]{object-fit:contain;object-position:50% 100%;image-rendering:pixelated}
+img[src^="faces/"]:not(.face){object-fit:cover;border-radius:50%;background:#1d1b2b;box-shadow:0 0 0 2px var(--line);image-rendering:auto}
+.sil{overflow:hidden}.sil img{display:block;width:100%;height:100%;filter:brightness(0);opacity:.35}
 .face{width:112px;height:112px;float:left;margin:0 14px 6px 0;border-radius:12px;border:2px solid var(--line,#5a4a3a);background:#1d1b2b}
 @media(max-width:480px) and (pointer:coarse),(max-width:480px) and (pointer:none){.face{width:84px;height:84px;margin-right:10px}}
 .ret .stamp{margin-left:auto;font-size:20px;border:3px solid;border-radius:8px;padding:0 8px;transform:rotate(-8deg);animation:stamp .35s backwards;white-space:nowrap}
@@ -231,10 +233,11 @@ function advGrid32(a){const p=advSpec(a);const M=[];for(let y=0;y<P32;y++)M.push
 function advPal32(p){const metal=p.metal||"#c8d0d8";return{S:p.skin,H:p.hc,E:"#2a1a2a",W:"#ffffff",I:p.eye,R:"#f4a0a8",N:"#b05a4a",C:p.c,T:p.trim||gshade(p.c,-.3),Q:p.c2,B:"#4a3226",L:"#8a5a2a",G:"#e8b830",M:metal,K:p.k||p.c,A:p.a||"#d9a53a",Z:p.band||p.a||"#d9a53a",D:p.beard||p.hc}}
 const SHADE_DARK={Z:1,H:1,C:1,Q:1,M:1,K:1,S:1,D:1,L:1,T:1,A:1},SHADE_LIGHT={H:1,M:1,A:1,C:1};
 const GCACHE={};
-/* 主要8人は sprites/ の画像を使う（それ以外の冒険者はこれまでどおりドット絵を組み立てる） */
+/* 主要8人は画像を使う（それ以外の冒険者はこれまでどおりドット絵を組み立てる）。
+   k が 3 以下（24〜48px の小さな場所）は faces/<名前>_normal.png、それより大きい所は全身 sprites/<名前>.png（転職後は _promo） */
 const SPR={allen:1,mira:1,noel:1,kai:1,sera:1,gald:1,yuna:1,borg:1};
-Object.keys(SPR).forEach(n=>{const i=new Image();i.src="sprites/"+n+".png"});
-function advURL(a,k){const sp=(a.look||{}).p;if(sp&&SPR[sp])return "sprites/"+sp+".png";k=2;const L=a.look||{};const key=[a.cls,a.promo?1:0,L.p||"",L.s||0,L.h||0,k].join("|");if(GCACHE[key])return GCACHE[key];
+Object.keys(SPR).forEach(n=>["sprites/"+n+".png","sprites/"+n+"_promo.png","faces/"+n+"_normal.png"].forEach(u=>{const i=new Image();i.src=u}));
+function advURL(a,k){const sp=(a.look||{}).p;if(sp&&SPR[sp])return (k||4)<=3?"faces/"+sp+"_normal.png":"sprites/"+sp+(a.promo?"_promo":"")+".png";k=2;const L=a.look||{};const key=[a.cls,a.promo?1:0,L.p||"",L.s||0,L.h||0,k].join("|");if(GCACHE[key])return GCACHE[key];
  const{M,p}=advGrid32(a),P=advPal32(p);const cv=document.createElement("canvas");cv.width=cv.height=P32*k;const c=cv.getContext("2d");
  const at=(x,y)=>x<0||y<0||x>=P32||y>=P32?null:M[y][x];
  for(let y=0;y<P32;y++)for(let x=0;x<P32;x++){const m=M[y][x];
@@ -394,7 +397,7 @@ function render(){$("day").textContent=S.day+"日目";$("gold").textContent=S.go
  if(tab==="advs")M.innerHTML=`<p class="note">仲間 ${S.advs.length}人。依頼から戻ると経験を積み、疲れがたまります。休ませると疲れが取れます。Lv8で依頼を6回成功させると、その仲間の物語の依頼が届き、成功すると上級職になれます。いっしょに3回以上依頼を成功させると「なかよし」になります。</p><div class="grid">${S.advs.map(a=>advCard(a,"list")).join("")}</div>`;
  if(tab==="tavern"){const chs=["pro","c1","c2","c3","c4","c5","c6","end"];
   M.innerHTML=`<h2>これまでの物語</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chs.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
-  <h2>仲間たち</h2><div class="grid">${CH.map(c=>{const a=S.advs.find(x=>x.ck===c.k);if(!a)return `<div class="adv"><img class="por" src="${advURL({cls:c.cls,look:c.look},4)}" alt="" style="filter:brightness(0) opacity(.35)"><div><b>？？？</b><small>${RANKS[c.join][0]}ランクに上がると出会える</small></div></div>`;
+  <h2>仲間たち</h2><div class="grid">${CH.map(c=>{const a=S.advs.find(x=>x.ck===c.k);if(!a)return `<div class="adv"><div class="por sil"><img src="${advURL({cls:c.cls,look:c.look},4)}" alt=""></div><div><b>？？？</b><small>${RANKS[c.join][0]}ランクに上がると出会える</small></div></div>`;
    return `<div class="adv">${por(a)}<div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><small>${c.bio}</small></div><div class="row" style="display:block;font-size:13px">${c.lines.slice(0,a.story||0).map(l=>`<div>${esc(l)}</div>`).join("")||`<span class="note">まだ多くを語らない。（いっしょに依頼を成功させると、少しずつ話してくれる）</span>`}${a.pq===2?`<div style="color:var(--gold)">${esc(c.pq.name)}：${esc(c.pq.end)}</div>`:""}</div></div>`}).join("")}</div>`}
  if(tab==="fac")M.innerHTML=`<p class="note">施設が増えると、1日の支出も少し増えます。</p><div class="grid">${Object.entries(FAC).map(([k,f])=>{const l=S.fac[k],max=l>=3;return `<div class="fac"><b>${f.n}</b><span class="pips">${[0,1,2].map(i=>`<i class="${i<l?"on":""}"></i>`).join("")}</span><p class="note">${f.d}</p><button class="sm" data-fac="${k}" ${max||S.gold<facCost(k)?"disabled":""}>${max?"最大":"増築する "+facCost(k)+"G"}</button></div>`}).join("")}</div>`;
  if(tab==="log")M.innerHTML=`<p class="note">成功 ${S.stats.ok}回・失敗 ${S.stats.ng}回・見つけたお宝 ${S.stats.treasure}個</p><div class="log">${S.log.slice(-120).reverse().map(l=>`<p class="${l.k||""}">${esc(l.t)}</p>`).join("")||"<p>まだ記録はありません。</p>"}</div>`}
