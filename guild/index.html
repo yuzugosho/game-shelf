@@ -224,6 +224,10 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:ra
 .scn-body p.narr{color:#e8d3a6}.scn-body p.sys{color:#a8e08a}
 .scn-foot{text-align:right;margin-top:6px}.scn-foot .btn{min-height:36px;padding:3px 16px}
 .toast{color:var(--cream)}
+.pinfo{margin:4px 0 8px;display:grid;gap:4px;font-size:13px}.pinfo b{font-weight:400;color:var(--crim2);margin-right:6px}
+.pairs{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}.pr{display:inline-block;font-size:12px;padding:0 6px;border-radius:4px;border:1px solid #8a6a3a;background:#efe0bc;color:#6a5030}
+.pr.l1{background:#ffe2ec;border-color:#c0304e;color:#a0305a}.pr.l2{background:#c0304e;border-color:#000;color:#fff3d0}
+.rel{gap:4px}.hold select{font:inherit;font-size:12px;max-width:100%;flex:1;background:#fff8e6;border:2px solid var(--ink);border-radius:4px;padding:1px 4px;color:var(--ink)}.itd{font-size:12px;color:var(--mute)}
 @media(max-width:480px) and (pointer:coarse),(max-width:480px) and (pointer:none){
  .ov.scn{padding:0 8px 14px}.ov .box.scene{padding:16px 12px 10px}.scn-nm{left:12px}.scn-step{right:4px}
  .scn-body{gap:10px;min-height:90px}.scn-body .face{width:76px;height:76px}.scn-body p{font-size:16px;line-height:1.7}
@@ -393,7 +397,7 @@ const CH=[
  {k:"borg",name:"ボルグ",cls:"cle",tr:"tough",look:{p:"borg"},join:5,bio:"封印の神殿を守ってきた一族の、ドワーフの司祭。",lines:["「神殿の灯を見守るのが、一族の務めじゃった」","「人間の作る酒も、なかなかうまいのう」"],pq:{name:"ボルグの物語：神殿の灯",ty:"explore",end:"消えかけていた神殿の灯を、ふたたびともした。「封印の力が、少し戻ったぞ」"}}];
 const CHK=Object.fromEntries(CH.map((c,i)=>[c.k,i]));
 const SCENES={
- pro:{t:"序章　残された灯",l:[[null,"先代ギルドマスターのオルドが「北の封印を見てくる」と言い残して姿を消してから、半年。"],[null,"かつてにぎわったギルド「暁の灯」に残ったのは、たった3人の冒険者だけだった。"],["allen","マスター、来てくれてありがとう。オルドさんが帰ってくるまで、このギルドの灯は消させない。","smile"],["mira","帳簿はぼろぼろですけど……みんなで少しずつ、立て直しましょうね。","worry"],["noel","……依頼、もう掲示板に貼ってある。行こう。","normal"]]},
+ pro:{t:"序章　残された灯",l:[[null,"先代ギルドマスターのオルドが「北の封印を見てくる」と言い残して姿を消してから、半年。"],[null,"かつてにぎわったギルド「暁の灯」に残ったのは、たった3人の冒険者だけだった。"],["allen","……あなたが、新しいマスターですか。オルドさんが帰ってくるまで、このギルドの灯は消させません。","normal"],["mira","帳簿はぼろぼろですけど……。お手並み、拝見させてくださいね。","worry"],["noel","……依頼、もう掲示板に貼ってある。……指示、待ってる。","normal"]]},
  c1:{t:"第一章　裏通りの少年",l:[[null,"昇格を果たした翌朝、ギルドの戸口に少年が座りこんでいた。"],["kai","あんたたち、街道の盗賊団を追い払ったんだろ？ おれ、あそこで使い走りしてたんだ。","normal"],["kai","鍵開けと逃げ足なら誰にも負けない。……ここで、まっとうに働かせてくれよ。","shy"],["mira","ごはんはちゃんと食べること。それが条件です。","smile"],["sys","盗賊のカイが仲間になった！"]]},
  c2:{t:"第二章　北から来る乱れ",l:[[null,"王立学院から、奇妙な依頼が届いた。各地で魔力が乱れているという。"],["sera","調査に来たのが、こんな小さなギルドとはね。……でも、あなたたちの報告書は悪くなかったわ。","smile"],["sera","乱れの源は北。あの方角には、古い封印があるはずよ。","normal"],["allen","北の封印……オルドさんが向かった場所だ。","surprise"],["sera","決めた。学院の机に戻るより、ここのほうが真実に近そうだもの。","smile"],["sys","魔法使いのセラが仲間になった！"]]},
  c3:{t:"第三章　古い戦友",l:[[null,"昇格の知らせを聞いて、ひげ面の大男がギルドを訪ねてきた。"],["gald","オルドの灯を守っているのは、お前たちか。","normal"],["gald","あいつとは若いころ、背中を預けあった仲だ。封印が弱っていると知って、ひとりで行きやがった。","sad"],["gald","あいつが帰る場所を、おれにも守らせてくれ。","smile"],["sys","戦士のガルドが仲間になった！"]]},
@@ -402,7 +406,9 @@ const SCENES={
  c6:{t:"第六章　オルドの手紙",l:[[null,"ギルドがSランクになった日、一羽の伝書鳩が窓をたたいた。"],[null,"――オルドの字だった。「封印はもう持たない。魔王の城で待つ。灯を絶やすな」"],["gald","あの頑固者め。……行くぞ、マスター。","normal"],["sys","王様から、最後の依頼が届いた。"]]},
  end:{t:"終章　暁",l:[[null,"魔王が倒れ、北の空にゆっくりと夜明けが広がっていった。"],[null,"城の奥で、封印を支え続けた老人が、静かに笑った。「よく灯を守ってくれた。……ただいま、暁の灯」"],["allen","おかえりなさい、オルドさん。","smile"],["mira","今夜はごちそうにしましょうね。","smile"],["sys","「暁の灯」は、伝説のギルドとして語り継がれることになりました。"]]},
  roster:{t:"名簿の整理",l:[[null,"ギルドの名簿を整理しました。多くの冒険者はそれぞれの道へ旅立ち、「暁の灯」には信頼できる仲間たちが残りました。"],["allen","これからは、この顔ぶれでやっていこう。オルドさんを迎えに行く、その日まで。","normal"]]}};
-const MEMO_REG=()=>{Object.keys(MEMO).forEach(k=>MEMO[k].forEach((l,i)=>{SCENES["m_"+k+"_"+(i+1)]={t:CH[CHK[k]].name+"の思い出（"+["一","二"][i]+"）",l}}))};
+const MEMO_REG=()=>{Object.keys(MEMO).forEach(k=>MEMO[k].forEach((l,i)=>{SCENES["m_"+k+"_"+(i+1)]={t:CH[CHK[k]].name+"の思い出（"+["一","二"][i]+"）",l}}));
+ Object.keys(PQS).forEach(k=>{SCENES["q_"+k+"_a"]={t:CH[CHK[k]].pq.name+"（相談）",l:PQS[k].a};SCENES["q_"+k+"_b"]={t:CH[CHK[k]].pq.name+"（結末）",l:PQS[k].b}});
+ Object.keys(PAIRS).forEach(pk=>{const [x,y]=pk.split("+");PAIRS[pk].forEach((l,i)=>{SCENES["p_"+pk+"_"+(i+1)]={t:CH[CHK[x]].name+"と"+CH[CHK[y]].name+"（"+["なかよし","相棒"][i]+"）",l}})})};
 const FAC={train:{n:"訓練場",d:"待機中の冒険者が毎日経験を積む"},inf:{n:"医務室",d:"けがの治りが早くなる"},inn:{n:"宿屋",d:"休んでいる冒険者の疲れがよく取れる"},smith:{n:"鍛冶屋",d:"装備の強化が安くなり、上限も上がる"},tav:{n:"酒場",d:"うわさが集まり、報酬の多い緊急の依頼が届きやすくなる"},board:{n:"掲示板",d:"依頼が増え、報酬も上がる"}};
 const FACC={train:250,inf:200,inn:220,smith:300,tav:280,board:320};
 const KEY="guild-akatsuki-v1";
@@ -442,7 +448,7 @@ const daily=()=>S.advs.reduce((s,a)=>s+a.sal,0)+5+S.rank*5+Object.values(S.fac).
 const bkey=(a,b)=>a<b?a+"-"+b:b+"-"+a;
 function bondPairs(ids){const out=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const v=S.bond[bkey(ids[i],ids[j])]||0;if(v>=3)out.push([ids[i],ids[j],v])}return out}
 function partyPower(ids,q){const ms=ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);let p=ms.reduce((s,a)=>s+powOf(a),0);const want=QT[q.ty].w;let m=0;want.forEach(c=>{if(ms.some(a=>a.cls===c))m++});
- const variety=new Set(ms.map(a=>a.cls)).size;const bonds=Math.min(4,bondPairs(ids).length);const itb=(ms.some(a=>a.it&&ITEMS[a.it]&&ITEMS[a.it].ty===q.ty)?.08:0)+(hasIt(ms,"watch")?.1:0);p*=1+.18*m+.04*Math.max(0,variety-1)+.05*bonds+itb;return Math.round(p)}
+ const variety=new Set(ms.map(a=>a.cls)).size;const bonds=Math.min(.25,bondPairs(ids).reduce((t,p)=>t+(p[2]>=6?.1:.05),0));const itb=(ms.some(a=>a.it&&ITEMS[a.it]&&ITEMS[a.it].ty===q.ty)?.08:0)+(hasIt(ms,"watch")?.1:0);p*=1+.18*m+.04*Math.max(0,variety-1)+bonds+itb;return Math.round(p)}
 function chanceOf(ids,q){if(!ids.length)return 0;const p=partyPower(ids,q);const tb=hasIt(ids.map(id=>S.advs.find(a=>a.id===id)),"torch")?.05:0;return Math.max(.05,Math.min(.97,.5+(p-q.req)/q.req*.9+tb))}
 function cLabel(c){return c>=.85?["安全","var(--ok)"]:c>=.6?["見込みあり","#7a9a3a"]:c>=.35?["危険","var(--gold)"]:["無謀","var(--bad)"]}
 const rankB=i=>`<span class="rankb" style="background:${RANKS[i][2]}">${RANKS[i][0]}</span>`;
@@ -513,7 +519,7 @@ function advCard(a,mode){const busy=a.st==="away"||a.hurt>0;const on=party.inclu
  <div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}${a.promo?"★":""}</span><small>Lv${a.lv}・力 ${powOf(a)}・装備+${a.eq}・給料 ${a.sal}G/日</small></div>
  ${mode==="list"&&CH[CHK[a.ck]]?`<div class="row note" style="margin:0">${CH[CHK[a.ck]].bio}</div>`:""}<div class="row"><span class="tag" title="${TRAIT[a.tr].d}">${TRAIT[a.tr].n}</span>${mode!=="hire"?`<span style="font-size:12px;color:var(--mute)">疲れ</span><span class="bar"><i style="width:${a.fat}%;background:${fatC}"></i></span>`:`<span class="note" style="margin:0">${TRAIT[a.tr].d}</span>`}</div>
  ${mode!=="hire"?`<div class="row"><span style="font-size:12px;color:var(--mute)">経験</span><span class="bar"><i style="width:${a.xp/needXp(a)*100}%;background:#59b8e0"></i></span></div>`:""}
- ${a.it&&ITEMS[a.it]?`<div class="row" style="font-size:12px"><span class="tag" title="${ITEMS[a.it].d}">持ち物</span>${ITEMS[a.it].n}</div>`:""}${friends.length?`<div class="row bonds"><span>♥ なかよし：${friends.slice(0,3).map(esc).join("・")}${friends.length>3?" ほか"+(friends.length-3)+"人":""}</span></div>`:""}
+ ${mode==="pick"&&party.some(id=>id!==a.id)?`<div class="row rel"><span class="tag">仲</span>${party.filter(id=>id!==a.id).map(id=>{const b=S.advs.find(x=>x.id===id),v=S.bond[bkey(a.id,id)]||0;return `<span class="pr l${v>=6?2:v>=3?1:0}">${v>=6?"♥♥":v>=3?"♥":"・"}${esc(b.name)}</span>`}).join("")}</div>`:""}${(mode==="pick"||mode==="list")&&Object.keys(S.items||{}).some(k=>S.items[k])?`<div class="row hold"><span class="tag">持ち物</span><select data-hold="${a.id}" aria-label="${esc(a.name)}の持ち物" ${a.st==="away"?"disabled":""}><option value="">なし</option>${Object.keys(ITEMS).filter(k=>S.items[k]).map(k=>{const free=S.items[k]-S.advs.filter(x=>x.it===k&&x!==a).length;return `<option value="${k}" ${a.it===k?"selected":""} ${free<=0&&a.it!==k?"disabled":""}>${ITEMS[k].n}${free<=0&&a.it!==k?"（使用中）":""}</option>`}).join("")}</select></div>${a.it&&ITEMS[a.it]?`<div class="row itd">${ITEMS[a.it].d}</div>`:""}`:""}${friends.length?`<div class="row bonds"><span>♥ なかよし：${friends.slice(0,3).map(esc).join("・")}${friends.length>3?" ほか"+(friends.length-3)+"人":""}</span></div>`:""}
  <div class="row">${acts}</div></div>`}
 function questCard(q){const cls=q.final?" final":q.exam||q.pq?" exam":q.urgent?" urgent":"";
  const tg=q.final?"最後の戦い":q.exam?"昇格試験":q.pq?"物語の依頼":q.urgent?"緊急":"";
@@ -528,6 +534,12 @@ function itemsHTML(){const keys=Object.keys(ITEMS),got=keys.filter(k=>S.items[k]
   const hs=S.advs.filter(a=>a.it===k);
   return `<div class="item"><b>${I.n}</b> <span class="note">×${n}</span><small>${I.d}</small><div class="give">${Array.from({length:n},(_,i)=>{const h=hs[i];const lock=h&&h.st==="away";
    return `<label>持たせる <select data-give="${k}" data-slot="${i}" ${lock?"disabled":""}><option value="">だれも持たない</option>${S.advs.map(a=>`<option value="${a.id}" ${h&&h.id===a.id?"selected":""} ${a.st==="away"&&!(h&&h.id===a.id)?"disabled":""}>${esc(a.name)}${a.it&&a.it!==k?"（いまは"+ITEMS[a.it].n+"）":""}</option>`).join("")}</select></label>`}).join("")}</div></div>`}).join("")}</div>`}
+function partyInfoHTML(q){const ms=party.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);if(!ms.length)return "";
+ const m=QT[q.ty].w.filter(c=>ms.some(a=>a.cls===c)).length,variety=new Set(ms.map(a=>a.cls)).size;const prs=[];
+ for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++)prs.push([ms[i],ms[j],S.bond[bkey(ms[i].id,ms[j].id)]||0]);
+ const bb=Math.min(.25,prs.reduce((t,p)=>t+(p[2]>=6?.1:p[2]>=3?.05:0),0)),itb=(ms.some(a=>a.it&&ITEMS[a.it]&&ITEMS[a.it].ty===q.ty)?.08:0)+(hasIt(ms,"watch")?.1:0),ipw=ms.filter(a=>a.it&&ITEMS[a.it]&&ITEMS[a.it].pw);
+ const pc=x=>"+"+Math.round(x*100)+"%";const parts=[`職業の相性 ${pc(.18*m)}`,`職業のばらつき ${pc(.04*Math.max(0,variety-1))}`,`仲のよさ ${pc(bb)}`,`持ち物 ${pc(itb)}${ipw.length?"（ほかに持ち主の力アップ "+ipw.map(a=>esc(a.name)).join("・")+"）":""}`];if(hasIt(ms,"torch"))parts.push("暁の灯火：成功の目安 +5%");
+ return `<div class="pinfo"><div class="pw"><b>力の内訳</b>　${parts.join("・")}</div>${prs.length?`<div class="pairs"><b>パーティの仲</b>${prs.map(([a,b,v])=>`<span class="pr l${v>=6?2:v>=3?1:0}">${v>=6?"♥♥":v>=3?"♥":"・"} ${esc(a.name)}×${esc(b.name)}：${bondTxt(v)}${v>=6?"（力+10%）":v>=3?"（力+5%）":""}</span>`).join("")}</div>`:""}</div>`}
 function sideHTML(){const st=a=>a.st==="away"?"遠征中":a.hurt>0?`けが（あと${a.hurt}日）`:a.fat>=50?"お疲れ":"待機中";
  return `<aside class="bd-side"><h2>仲間のようす</h2>${S.advs.slice().sort((x,y)=>(x.st==="away")-(y.st==="away")||(x.hurt>0)-(y.hurt>0)).map(a=>`<div class="mem${a.st==="away"||a.hurt>0?" off":""}"><span class="pic"><img src="${advURL(a,4)}" alt=""></span><div><b>${esc(a.name)}</b><small>${clsName(a)}・Lv${a.lv}・力 ${powOf(a)}</small><small class="ms">${st(a)}${a.ck?`　<span class="hearts">${hearts(affLv(a),4)}</span>`:""}</small></div></div>`).join("")}</aside>`}
 function roadHTML(){if(!S.missions.length)return"";return `<h2>遠征中のパーティ</h2><div class="road">${S.missions.map(m=>{const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const f=(m.q.days-m.left+.5)/m.q.days;
@@ -541,7 +553,7 @@ function render(){if(!memoReady){MEMO_REG();memoReady=true}ensureWeek();$("day")
  if(tab==="board"){const q=S.quests.find(x=>x.id===selQ);const idle=S.advs.filter(a=>a.st!=="away"&&!a.hurt);
   M.innerHTML=`<div class="bd"><div class="bd-main">${q?`<div class="form"><b style="font-size:17px">${esc(q.name)}</b> にパーティを送る<div class="chance"><span>成功の目安</span><span class="cbar"><i style="width:${chanceOf(party,q)*100}%;background:${cLabel(chanceOf(party,q))[1]}"></i></span><b style="color:${cLabel(chanceOf(party,q))[1]}">${party.length?Math.round(chanceOf(party,q)*100)+"%・"+cLabel(chanceOf(party,q))[0]:"メンバーを選んでください"}</b></div>
    <p class="note">必要な力 ${q.req}／パーティの力 ${partyPower(party,q)}。おすすめの職業（${QT[q.ty].w.map(c=>CLS[c].n).join("・")}）や、なかよしの組み合わせで力が上がります。疲れていると力が落ちます。最大4人。</p>
-   ${bondPairs(party).length?`<div class="bonds" style="margin-bottom:6px">${bondPairs(party).map(([x,y])=>`<span>♥ ${esc(S.advs.find(a=>a.id===x).name)}と${esc(S.advs.find(a=>a.id===y).name)}はなかよし（力＋5%）</span>`).join("")}</div>`:""}
+   ${partyInfoHTML(q)}
    <div class="grid">${S.advs.map(a=>advCard(a,"pick")).join("")}</div>${q.pq&&!party.includes(CHK[q.pq]+1)?`<p class="note" style="color:var(--accent)">この依頼には${CH[CHK[q.pq]].name}が必要です。</p>`:""}<div style="margin-top:8px;display:flex;gap:8px"><button class="btn main" id="send" ${party.length&&!(q.pq&&!party.includes(CHK[q.pq]+1))?"":"disabled"}>送り出す</button><button class="btn" id="cancel">やめる</button></div></div>`:""}
   ${weekHTML()}${roadHTML()}<h2>依頼掲示板 <span class="note">（待機中の冒険者 ${idle.length}人）</span></h2><div class="grid">${S.quests.slice().sort((a,b)=>(b.final?2:b.exam||b.pq?1:0)-(a.final?2:a.exam||a.pq?1:0)).map(questCard).join("")||"<p class='note'>今は依頼がありません。次の日を待ちましょう。</p>"}</div></div>${sideHTML()}</div>`}
  if(tab==="advs")M.innerHTML=`<p class="note">仲間 ${S.advs.length}人。依頼から戻ると経験を積み、疲れがたまります。休ませると疲れが取れます。Lv8で依頼を6回成功させると、その仲間の物語の依頼が届き、成功すると上級職になれます。いっしょに3回以上依頼を成功させると「なかよし」になります。</p><div class="grid">${S.advs.map(a=>advCard(a,"list")).join("")}</div>`;
@@ -557,7 +569,7 @@ let scene=null;
 /* 物語の依頼で転職したキャラは、その日の結果を閉じたあとにお祝いの画面を出す（保存はしない） */
 let promoQ=[];
 /* 仲間の親密度：いっしょに成功した依頼の数と物語の進み方から決める（保存データは増やさない） */
-const AFF=["出会ったばかり","打ち解けてきた","信頼している","物語の依頼が届いた","物語が完結した"];
+const AFF=["様子見","打ち解けてきた","信頼している","頼りにされている","固い絆"];
 function affLv(a){return a.pq===2?4:a.pq===1?3:Math.min(2,a.story||0)}
 const hearts=(n,max)=>"♥".repeat(n)+"♡".repeat(max-n);
 function affNext(a,c){const q=a.quests||0,s=affLv(a);
@@ -601,9 +613,10 @@ function weekProg(k,out,cond){const W=S.week;if(!W)return;W.g.forEach(x=>{if(x.d
 /* ---------- 遠征中の分かれ道 ---------- */
 const FORK={safe:{n:"安全な回り道",d:.1,ex:"疲れ +15"},fast:{n:"近道を抜ける",d:-.1,ex:"報酬 +25%"},cave:{n:"気になる洞窟に寄る",d:-.05,ex:"お宝の見つかりやすさ +25%"}};
 const FORK_ASK={allen:["マスター、どっちに進もう？","normal"],mira:["マスター、どの道にしましょうか。","normal"],noel:["……道が分かれてる。どうする。","normal"],kai:["お、分かれ道だ。マスター、どうする？","smile"],sera:["選択肢は三つね。あなたの判断を聞かせて。","normal"],gald:["……分かれ道だ。決めてくれ。","normal"],yuna:["あ、あの……どっちに行けばいい？","worry"],borg:["ふむ、分かれ道じゃな。どうするかの。","normal"]};
+const FORK_LOW={allen:["マスター、道が分かれています。どうしますか。","normal"],mira:["分かれ道ですね。マスター、ご指示をお願いします。","normal"],noel:["……分かれ道。指示を。","normal"],kai:["分かれ道だ。……あんたが決めてくれよ。","normal"],sera:["選択肢は三つ。あなたの判断、見せてもらうわ。","normal"],gald:["……分かれ道だ。決めろ。","normal"],yuna:["あ、あの……どっちに……行けば……。","worry"],borg:["ふむ、分かれ道じゃ。お手並み拝見といこうかの。","normal"]};
 const clampC=c=>Math.max(.05,Math.min(.97,c));
 function showFork(){const m=S.missions.find(x=>x.fk==="ask");if(!m)return false;$("ov").classList.remove("scn");$("ovBox").classList.remove("scene");const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const L=ms.find(a=>a.ck)||ms[0];if(!L){m.fk="none";return false}
- const [line,ex]=L.ck?FORK_ASK[L.ck]:["どうする、マスター？","normal"];const face=L.ck?`<img class="face" src="faces/${L.ck}_${ex}.png" alt="">`:`<img class="face" src="${advURL(L,4)}" alt="">`;
+ const [line,ex]=L.ck?(affLv(L)>=2?FORK_ASK:FORK_LOW)[L.ck]:["どうする、マスター？","normal"];const face=L.ck?`<img class="face" src="faces/${L.ck}_${ex}.png" alt="">`:`<img class="face" src="${advURL(L,4)}" alt="">`;
  $("ovBox").innerHTML=`<div class="note" style="margin:0 0 6px">分かれ道　「${esc(m.q.name)}」・帰還まであと${m.left}日</div><div style="min-height:100px">${face}<b style="font-weight:400;color:var(--accent)">${esc(L.name)}</b><p style="font-size:17px;margin-top:4px">${esc(line)}</p></div>
  <p class="d" style="clear:both">${ms.map(a=>esc(a.name)).join("・")}の一行が、分かれ道に着いた。いまの成功の目安は ${Math.round(m.ch*100)}%。</p><div class="forks">${Object.entries(FORK).map(([k,o])=>`<button class="btn fk" data-fork="${m.q.id}:${k}"><b>${o.n}</b><small>成功の目安 ${Math.round(clampC(m.ch+o.d)*100)}%（${o.d>0?"+":"−"}${Math.round(Math.abs(o.d)*100)}%）・${o.ex}</small></button>`).join("")}</div>`;
  $("ov").classList.add("on");SE.page();return true}
@@ -657,23 +670,106 @@ const MEMO={
   [[null,"にぎやかな夕食の席で、ユナがくすくすと笑っていた。"],["yuna","ここなら、わたし、笑っていいんだね。","smile"],["yuna","……えへへ。","shy"]]],
  borg:[[[null,"ボルグが、ギルドの灯を見つめて祈っていた。"],["borg","神殿の灯を見守るのが、一族の務めじゃった。","normal"],["borg","この灯も、よい灯じゃのう。","smile"]],
   [[null,"酒場から、ボルグの豪快な笑い声が聞こえてきた。"],["borg","人間の作る酒も、なかなかうまいのう！","smile"],["borg","ほれ、マスターも一杯どうじゃ。がっはっは！","smile"]]]};
+
+/* ---------- 物語の依頼：届いたときの相談と、成功したときの結末（8人×2） ---------- */
+const PQS={
+ allen:{a:[[null,"夜、アレンが古びた剣を抱えて、マスターの部屋の戸をたたいた。"],["allen","マスター、少しいいですか。……これ、オルドさんがぼくに残していった剣なんです。","normal"],["allen","刃こぼれがひどくて、もう使えない。でも、山の向こうに伝説の鍛冶師がいると聞きました。","worry"],["allen","その人のところへ行く道には、魔物が出るそうです。……いっしょに来てくれませんか。","shy"],[null,"掲示板に「アレンの物語：先代の剣」の依頼が貼られた。"]],
+  b:[[null,"鍛冶師の工房で、鍛え直された剣が朝日を受けて光っていた。"],["allen","……オルドさんの剣が、また鳴ってる。","surprise"],["allen","マスター。ぼく、ずっとオルドさんの代わりにならなきゃって思ってた。","sad"],["allen","でも、ちがうんですね。ぼくは、ぼくの剣でこの灯を守ればいい。","smile"],["allen","この剣で、灯を守り抜く。……ついてきてくれて、ありがとう。","smile"]]},
+ mira:{a:[[null,"ミラが、一通の手紙を握りしめて立っていた。"],["mira","マスター……ふるさとの近くの村で、はやり病が広がっているそうなんです。","worry"],["mira","薬はあるのに、山道に魔物が出て、誰も届けられないって。","sad"],["mira","わたしの祈りが、どこまで届くかわかりません。でも……行かせてください。","normal"],[null,"掲示板に「ミラの物語：はやり病の村」の依頼が貼られた。"]],
+  b:[[null,"村の広場に、元気になった子どもたちの声が響いていた。"],["mira","よかった……本当に、よかった……。","sad"],["mira","わたし、ずっと思っていたんです。祈りって、ほんとうに届くのかなって。","worry"],["mira","祈りは、ちゃんと届くんですね。マスターが、ここまで連れてきてくれたから。","smile"]]},
+ noel:{a:[[null,"めずらしく、ノエルのほうから話しかけてきた。"],["noel","……マスター。星読みの森、知ってる？","normal"],["noel","……師匠が、最後に入った森。弓が、まだそこにあるかもしれない。","sad"],["noel","……ひとりじゃ、こわい。……いっしょに、来て。","shy"],[null,"掲示板に「ノエルの物語：星読みの森」の依頼が貼られた。"]],
+  b:[[null,"森の奥の古い木の根元に、苔むした弓が眠っていた。"],["noel","……師匠の弓。","surprise"],["noel","……迷子になったあの夜も、師匠は星を見て迎えに来てくれた。","sad"],["noel","……ただいま、師匠。……今は、帰る場所があるよ。","smile"]]},
+ kai:{a:[[null,"カイが、いつになく深刻な顔で戸口に立っていた。"],["kai","マスター……盗賊団に、まだ弟分たちが残ってるんだ。","worry"],["kai","おれだけ抜けて、まっとうに暮らして……あいつら、今も使い走りさせられてる。","sad"],["kai","頼む。あいつらを連れ出すのを、手伝ってくれ。","normal"],[null,"掲示板に「カイの物語：昔の仲間」の依頼が貼られた。"]],
+  b:[[null,"ギルドの台所に、小さな子どもたちが並んで座っていた。"],["kai","ほら、ミラ姉の飯はうまいだろ。腹いっぱい食えよ。","smile"],["kai","……マスター。おれ、あのとき一人で逃げたこと、ずっと引っかかってたんだ。","sad"],["kai","もう、誰も置いていかない。……ありがとな、マスター。","shy"]]},
+ sera:{a:[[null,"セラが、学院の紋章が入った手紙を机に置いた。"],["sera","学院の地下に、封印について書かれた禁書があるの。","normal"],["sera","わたしが学院を飛び出したのは、それを読ませてもらえなかったから。","worry"],["sera","……今なら、読む理由がある。マスター、力を貸してくれる？","shy"],[null,"掲示板に「セラの物語：禁書の謎」の依頼が貼られた。"]],
+  b:[[null,"学院の地下書庫で、セラは最後のページを閉じた。"],["sera","わかったわ。封印は、一人の力で支えるものじゃない。","surprise"],["sera","灯をともす人が多いほど、強くなる。……オルドは、ずっと一人で支えていたのね。","sad"],["sera","知識は、使ってこそね。今度は、わたしたちが灯をともす番よ。","smile"]]},
+ gald:{a:[[null,"ガルドが、古い地図を広げてじっと見つめていた。"],["gald","……マスター。この砦を知ってるか。","normal"],["gald","若いころ、オルドと二人で守りきれなかった砦だ。今も魔物の巣になってる。","sad"],["gald","……あいつが帰る前に、けりをつけておきたい。","normal"],[null,"掲示板に「ガルドの物語：古傷の砦」の依頼が貼られた。"]],
+  b:[[null,"取り戻した砦の上に、ギルドの旗がはためいていた。"],["gald","……あのとき、おれたちは二人きりだった。","sad"],["gald","今は、こんなに仲間がいる。","smile"],["gald","これで、あいつに顔向けできる。……礼を言う、マスター。","shy"]]},
+ yuna:{a:[[null,"ユナが、自分の影を押さえるようにしてうずくまっていた。"],["yuna","マスター……影の魔法に、呪いがかかってるの。だから、魔物を呼んでしまう。","worry"],["yuna","北の古い祭壇なら、呪いを解けるかもしれない。でも、わたしひとりじゃ……。","sad"],["yuna","……わたし、みんなといっしょにいたい。だから、行きたい。","normal"],[null,"掲示板に「ユナの物語：影の契約」の依頼が貼られた。"]],
+  b:[[null,"祭壇の光の中で、ユナの影がやわらかく揺れていた。"],["yuna","……影が、あたたかい。","surprise"],["yuna","こわかった力だけど……これは、わたしの力なんだね。","smile"],["yuna","この力で、みんなを守る。……マスターも、守るからね。","shy"]]},
+ borg:{a:[[null,"ボルグが、めずらしく笑わずに座っていた。"],["borg","マスター、封印の神殿の灯が、消えかけておる。","worry"],["borg","灯をともし直すには、神殿の奥まで行かねばならん。わしの足では、もう一人ではたどり着けんのじゃ。","sad"],["borg","……一族の務めを、手伝ってはくれんか。","normal"],[null,"掲示板に「ボルグの物語：神殿の灯」の依頼が貼られた。"]],
+  b:[[null,"神殿の奥で、大きな灯がふたたび燃えあがった。"],["borg","おお……封印の力が、少し戻ったぞ。","surprise"],["borg","一族の務めは、わし一人で背負うものと思っておった。","sad"],["borg","じゃが、灯は人から人へ渡すものじゃな。がっはっは、よい仲間を持ったものよ！","smile"]]}};
+
+/* ---------- 仲間どうしの場面（なかよし・相棒になったとき。28組×2） ---------- */
+const PAIRS={
+ "allen+mira":[[[null,"夜、台所でアレンとミラが皿を洗っていた。"],["allen","ミラ、帳簿のこと、いつも一人でやらせてごめん。","worry"],["mira","ふふ、じゃあ明日は数字の読み方から教えますね、アレンさん。","smile"],["allen","う……お手やわらかに。","shy"]],
+  [[null,"遠征の帰り道、アレンがミラの荷物を黙って持った。"],["mira","アレンさん、それ、わたしの……。","surprise"],["allen","ミラはいつも、みんなの分を背負ってるだろ。たまには、ぼくにも持たせて。","smile"],["mira","……はい。じゃあ、お言葉に甘えますね。","shy"]]],
+ "allen+noel":[[[null,"訓練場の的に、ノエルの矢が次々と刺さっていく。"],["allen","すごいな、ノエル。ぼくも弓、教わろうかな。","surprise"],["noel","……アレンは剣のほうがいい。背中は、こっちで守る。","normal"],["allen","……うん。前は任せて。","smile"]],
+  [[null,"霧の深い森を、二人は言葉も交わさずに進んでいた。"],["noel","……右。三つ。","normal"],["allen","了解！","normal"],[null,"アレンが斬りこみ、ノエルの矢が残りを射ぬいた。"],["noel","……アレンとなら、言葉はいらない。","smile"]]],
+ "allen+kai":[[[null,"カイが、アレンの剣の鞘を勝手に磨いていた。"],["kai","へへ、手入れの仕方なら盗賊団で覚えたんだ。","smile"],["allen","ありがとう、カイ。でも、次からは先に言ってね。","worry"],["kai","わかってるって、アニキ！","smile"]],
+  [[null,"夕暮れの裏通りで、カイが昔のねぐらを見上げていた。"],["kai","アレン。おれ、ここにいたころは、誰かの背中を追うなんて思わなかった。","sad"],["allen","今は？","normal"],["kai","……アニキの背中なら、追ってもいいかなって。","shy"]]],
+ "allen+sera":[[[null,"作戦会議の机で、セラとアレンの意見がぶつかっていた。"],["sera","正面から行くなんて、計算も何もないわ。","worry"],["allen","でも、守る人の前に立つのが、ぼくの役目なんだ。","normal"],["sera","……なら、あなたの盾ごと計算に入れてあげる。","smile"]],
+  [[null,"魔物の群れを前に、セラの詠唱が途切れかけた。"],["allen","セラ、ぼくが時間を稼ぐ！","normal"],["sera","……いつもそう。あなたが前にいると、失敗する気がしないのよ。","smile"],["allen","じゃあ、今日も勝とう。","smile"]]],
+ "allen+gald":[[[null,"訓練場で、ガルドがアレンの素振りを黙って見ていた。"],["gald","坊主、腰が浮いてる。……もう一度だ。","normal"],["allen","はい！ お願いします、ガルドさん！","smile"]],
+  [[null,"夜更けの酒場で、ガルドがアレンに古い剣帯を渡した。"],["gald","オルドが若いころ使ってたもんだ。お前が持ってろ。","normal"],["allen","こんな大事なもの……いいんですか。","surprise"],["gald","あいつも、そう言うさ。","smile"]]],
+ "allen+yuna":[[[null,"ユナが、アレンの後ろに隠れるようにして歩いていた。"],["allen","ユナ、こわかったら言ってね。","normal"],["yuna","……アレンさんの後ろだと、影がおとなしいの。","shy"]],
+  [[null,"暗い洞窟で、ユナの影が大きく揺らめいた。"],["yuna","アレンさん、離れて……！ 影が……！","worry"],["allen","離れないよ。ユナの影も、ぼくが守る仲間だ。","normal"],["yuna","……うん。もう、こわくない。","smile"]]],
+ "allen+borg":[[[null,"ボルグが、アレンの剣を指でなぞっていた。"],["borg","よい鋼じゃが、手入れが甘いのう。","normal"],["allen","ボルグさん、研ぎ方を教えてください！","smile"],["borg","がっはっは、素直な若いのは嫌いではないぞ。","smile"]],
+  [[null,"祈りの灯の前で、ボルグがアレンの額に手をかざした。"],["borg","神殿に伝わる守りの祈りじゃ。おぬしには、もう要らんかもしれんがのう。","smile"],["allen","いえ……ありがとうございます。この灯に恥じない剣士になります。","shy"]]],
+ "mira+noel":[[[null,"ミラが作った弁当を、ノエルが黙々と食べていた。"],["mira","ノエルさん、お味はどうですか？","normal"],["noel","……おいしい。おかわり、ある？","smile"],["mira","ふふ、ちゃんと取ってありますよ。","smile"]],
+  [[null,"けがをしたノエルの手当てを、ミラがしていた。"],["noel","……いつも、ありがとう。","shy"],["mira","ノエルさんにそう言ってもらえると、とってもうれしいです。","smile"],["noel","……これからも、言う。","smile"]]],
+ "mira+kai":[[[null,"カイが、つまみ食いを見つかって固まっていた。"],["mira","カイくん？ それは夕食の分ですよ。","worry"],["kai","ご、ごめんミラ姉！ でも、うますぎるのが悪い！","surprise"],["mira","……もう。一個だけですよ。","smile"]],
+  [[null,"カイが、ミラのために小さな花を摘んできた。"],["kai","ミラ姉、いつも飯ありがとな。これ、帳簿の上にでも飾っとけよ。","shy"],["mira","……カイくん。うれしい。大事にしますね。","smile"]]],
+ "mira+sera":[[[null,"書庫で、ミラとセラが帳簿をはさんで向き合っていた。"],["sera","この計算、三か所まちがってるわ。","normal"],["mira","わあ、助かります！ セラさん、帳簿係もやりませんか？","smile"],["sera","……やらないわよ。……たまになら、見てあげる。","shy"]],
+  [[null,"眠れない夜、セラが台所に来ると、ミラが温かいミルクを出してくれた。"],["sera","……学院では、誰もこんなことしてくれなかった。","sad"],["mira","じゃあ、ここでは毎晩でも。","smile"],["sera","……ありがとう、ミラ。","shy"]]],
+ "mira+gald":[[[null,"ガルドが、ミラの作ったシチューを三杯平らげた。"],["gald","……うまい。","normal"],["mira","ガルドさん、それ、いちばんのほめ言葉です。","smile"]],
+  [[null,"ミラが、ガルドの古傷に包帯を巻いていた。"],["mira","この傷、オルドさんをかばったときのものですよね。","worry"],["gald","……誰から聞いた。","surprise"],["mira","オルドさん本人からです。「あいつは不器用だが、いいやつだ」って。","smile"],["gald","……あの野郎。","shy"]]],
+ "mira+yuna":[[[null,"ユナが、台所の入り口からそっとのぞいていた。"],["mira","ユナちゃん、いっしょにクッキーを焼きませんか？","smile"],["yuna","……いいの？ わたしの手、影だらけだよ。","worry"],["mira","大丈夫。手を洗えば、みんな同じですよ。","smile"]],
+  [[null,"ユナが焼いたクッキーが、ギルドの机に並んでいた。"],["yuna","ミラさん、見て……ちゃんと焼けた！","smile"],["mira","上手ですね。もう、わたしより上手かも。","surprise"],["yuna","……えへへ。ミラさんのおかげ。","shy"]]],
+ "mira+borg":[[[null,"ボルグとミラが、並んで朝の祈りをささげていた。"],["borg","おぬしの祈りは、まっすぐでよい。","smile"],["mira","ボルグさんにそう言われると、心強いです。","shy"]],
+  [[null,"病に苦しむ村で、二人は夜通し祈り続けた。"],["borg","……嬢ちゃん、少し休め。あとはわしが見ておる。","normal"],["mira","いいえ。ボルグさんといっしょなら、朝まで祈れます。","normal"],["borg","……まったく、頑固な祈り仲間ができたものじゃ。","smile"]]],
+ "noel+kai":[[[null,"カイが、ノエルの矢筒をこっそりのぞいていた。"],["kai","なあノエル、それ一本くれよ。投げナイフより当たりそう。","smile"],["noel","……あげない。でも、撃ち方なら教える。","normal"],["kai","マジで！？","surprise"]],
+  [[null,"夜の見張りで、カイとノエルは並んで星を見ていた。"],["kai","……ノエル、星で道がわかるって本当か？","normal"],["noel","……本当。カイが迷ったら、迎えに行く。","smile"],["kai","へへ、じゃあ安心して迷えるな。","smile"]]],
+ "noel+sera":[[[null,"ノエルが、セラの読む星図を横からのぞいていた。"],["sera","あら、星読みに興味があるの？","normal"],["noel","……その星、名前、まちがってる。","normal"],["sera","……え。……本当だわ。","surprise"]],
+  [[null,"森の奥で、セラとノエルが古い星図を広げていた。"],["sera","あなたの目と、わたしの知識。合わせれば、読めない星はないわね。","smile"],["noel","……うん。セラの説明、わかりやすい。","smile"]]],
+ "noel+gald":[[[null,"ガルドとノエルが、無言で焚き火の番をしていた。"],[null,"しばらくして、ガルドが干し肉を半分に割って差し出した。"],["noel","……ありがとう。","shy"],["gald","……ああ。","normal"]],
+  [[null,"嵐の中、ノエルの矢が、ガルドに迫る魔物を射ぬいた。"],["gald","……いい腕だ。命拾いした。","normal"],["noel","……ガルドの背中、守るって決めてる。","normal"],["gald","……そうか。頼りにしてる。","smile"]]],
+ "noel+yuna":[[[null,"ユナが、屋根の上のノエルのとなりに座った。"],["yuna","ノエルさん、星、きれいだね。","smile"],["noel","……うん。あれが、帰り道の星。","normal"]],
+  [[null,"道に迷った夜、ユナは泣きそうになっていた。"],["noel","……ユナ。あの星を見て。","normal"],["yuna","……ノエルさんの星。……うん、もう大丈夫。","smile"],["noel","……どこにいても、見つける。","smile"]]],
+ "noel+borg":[[[null,"ボルグが、ノエルの弓の弦を張り直していた。"],["borg","ほれ、これでよう飛ぶぞ。","smile"],["noel","……すごい。前より軽い。","surprise"]],
+  [[null,"ボルグが、古い木の弓を見せてくれた。"],["borg","神殿の守り手が使っておった弓じゃ。おぬしの師匠も、こういう弓を使っておったかもしれんのう。","normal"],["noel","……師匠の弓に、似てる。","sad"],["borg","いつか、見つけられるといいのう。","smile"]]],
+ "kai+sera":[[[null,"カイが、セラの杖を勝手に振り回していた。"],["sera","ちょっと！ それは調整中なのよ！","surprise"],["kai","わ、わりい！ 光ったから、つい……。","worry"],["sera","……まったく。魔法なら教えてあげるから、二度と勝手に触らないこと。","normal"]],
+  [[null,"カイが、セラのなくした髪飾りを裏通りで見つけてきた。"],["kai","ほらよ。盗まれたもんの行き先なら、だいたいわかるんだ。","smile"],["sera","……ありがとう。母の形見なの。","shy"],["kai","へへ、じゃあ今度、魔法をひとつ教えてくれよな。","smile"]]],
+ "kai+gald":[[[null,"ガルドが、カイの首ねっこをつかんで持ち上げていた。"],["kai","はなせよ、おっさん！ 財布はちゃんと返しただろ！","worry"],["gald","……返したなら、いい。次は最初から盗るな。","normal"]],
+  [[null,"カイが、ガルドの古い盾の傷を数えていた。"],["kai","……おっさん、これ全部、誰かを守った傷なのか？","normal"],["gald","……ああ。","normal"],["kai","おれも、いつかそういう傷がほしいな。","smile"],["gald","……ほしがるもんじゃねえ。だが、お前ならつけられる。","smile"]]],
+ "kai+yuna":[[[null,"ユナの影が、カイの影にちょこんとくっついていた。"],["kai","うお、なんだこれ！ 影がじゃれてくる！","surprise"],["yuna","ご、ごめんね……カイくんの影、楽しそうだから……。","shy"]],
+  [[null,"カイが、ユナに裏通りの抜け道を教えていた。"],["kai","ここを通れば、魔物からも逃げられる。覚えとけよ。","smile"],["yuna","……カイくんは、どうして逃げ方を教えてくれるの？","worry"],["kai","逃げて、生きて、帰ってくりゃ勝ちだからさ。","smile"]]],
+ "kai+borg":[[[null,"カイが、ボルグの酒樽にこっそり近づいていた。"],["borg","小僧、それは十年ものじゃ。手を出したら、ひげを引っこ抜くぞ。","normal"],["kai","じいさんのひげなのに、引っこ抜かれるのはおれなのかよ！","surprise"]],
+  [[null,"ボルグが、カイに古い鍵開けの道具を渡した。"],["borg","神殿の隠し扉を開ける道具じゃ。おぬしの指なら使いこなせよう。","normal"],["kai","……じいさん、おれを信用していいのかよ。","worry"],["borg","がっはっは、とうに信用しておるわ。","smile"]]],
+ "sera+gald":[[[null,"セラの長い説明を、ガルドが最後まで黙って聞いていた。"],["sera","……つまり、右から回りこむのが最善よ。わかった？","normal"],["gald","ああ。……三行で言え。","normal"],["sera","……右から、回る。以上。","worry"]],
+  [[null,"魔法を外したセラの前に、ガルドが立ちはだかった。"],["gald","落ち着け。おれが立ってるうちに、もう一度だ。","normal"],["sera","……ガルドの背中、大きいわね。安心する。","shy"],["gald","……いいから撃て。","smile"]]],
+ "sera+yuna":[[[null,"セラが、ユナの影の魔法を熱心に書きとめていた。"],["sera","あなたの影の魔法、理屈を教えてくれない？","normal"],["yuna","え、えっと……感じるまま、です……。","shy"],["sera","……いいわ。それを言葉にするのが、わたしの仕事ね。","smile"]],
+  [[null,"セラとユナが、二人で新しい魔法を組み立てていた。"],["sera","影と光を結ぶ式……あなたがいなければ、思いつかなかったわ。","smile"],["yuna","セラさんがいなかったら、わたし、ずっとこわいままだった。","smile"],["sera","……じゃあ、二人の魔法ね。","shy"]]],
+ "sera+borg":[[[null,"ボルグの持つ神殿の古文書を、セラがのぞきこんでいた。"],["sera","その古文書、読ませてもらえる？","normal"],["borg","ふむ、学院の娘っ子に読めるかのう。","smile"],["sera","……読んでみせるわ。一晩で。","normal"]],
+  [[null,"翌朝、セラが古文書の写しを手に、ボルグのもとへ来た。"],["sera","読めたわ。封印の式に、三か所の書きまちがいがあった。","smile"],["borg","なんと……わしの一族が何百年も気づかなんだことを。","surprise"],["borg","おぬしは学院の娘っ子ではないのう。神殿の客人じゃ。","smile"]]],
+ "gald+yuna":[[[null,"大きなガルドを見上げて、ユナが少し後ずさった。"],["gald","……こわいか。","normal"],["yuna","……ちょ、ちょっとだけ。","worry"],["gald","そうか。……なら、おれが少しかがむ。","smile"]],
+  [[null,"ユナが、北の城で見たことをガルドに話していた。"],["yuna","白いひげのおじいさん……いつも、わたしにパンを分けてくれたの。","sad"],["gald","……オルドらしい。","normal"],["gald","あいつを迎えに行くときは、お前がおれたちを案内してくれ。","smile"],["yuna","……うん！","smile"]]],
+ "gald+borg":[[[null,"ガルドとボルグが、酒場で杯を交わしていた。"],["borg","若いの、腰が引けておったぞ。","smile"],["gald","……若いのは、やめてくれ。","worry"]],
+  [[null,"夜更け、二人はオルドの話をしていた。"],["borg","封印の神殿にオルドが来たのは、二十年前じゃった。おぬしもいっしょだったのう。","normal"],["gald","……覚えてたのか、じいさん。","surprise"],["borg","忘れるものか。あのときの若いのが、今は灯を守っておる。","smile"]]],
+ "yuna+borg":[[[null,"ボルグが、ユナの影にそっと祈りの灯を近づけた。"],["borg","ふむ、悪い影ではないのう。","normal"],["yuna","……ほんとう？","surprise"]],
+  [[null,"ボルグが、ユナのために小さな守り灯を作ってくれた。"],["borg","影が騒いだら、これを見よ。灯は影を消すのではない。影の形を見せてくれるのじゃ。","smile"],["yuna","……影の形。……わたしの影、ちゃんと見てくれる人がいるんだね。","shy"]]]};
+const BOND_N=["顔見知り","なかよし","相棒"];
+const bondLv=v=>v>=6?2:v>=3?1:0;
+const pairKey=(a,b)=>{const x=CHK[a],y=CHK[b];return x<y?a+"+"+b:b+"+"+a};
+function bondTxt(v){return v>=6?"相棒":v>=3?`なかよし（${v}/6）`:v>=1?`顔見知り（${v}/3）`:"初対面"}
+
 function charHTML(k){const c=CH[CHK[k]],a=S.advs.find(x=>x.ck===k);if(!c||!a)return "";
  const s=affLv(a),st=a.story||0;
  const lines=c.lines.map((l,i)=>i<st?`<li>${esc(l)}</li>`:`<li class="d">？？？（いっしょに${[3,6][i]}回成功すると聞ける）</li>`).join("");
  const pals=S.advs.filter(b=>b!==a).map(b=>[b,S.bond[bkey(a.id,b.id)]||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
- const sc=Object.keys(SCENES).filter(id=>!id.startsWith("m_")&&SCENES[id].l.some(l=>l[0]===k));
+ const sc=Object.keys(SCENES).filter(id=>!/^[mqp]_/.test(id)&&SCENES[id].l.some(l=>l[0]===k));
  return `<div class="chd"><div class="chd-hd"><img class="face" src="faces/${k}_${s>=2?"smile":"normal"}.png" alt="${esc(a.name)}"><div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><div class="d">Lv${a.lv}・いっしょに成功した依頼 ${a.quests||0}回</div><p>${c.bio}</p></div></div>
  <h3>親密度</h3><p><span class="hearts">${hearts(s,4)}</span>　${AFF[s]}</p>${s<4?`<p class="d">${affNext(a,c)}</p>`:""}
  <h3>打ち明け話</h3><ul>${lines}</ul>
- <h3>${esc(c.pq.name)}</h3><p${a.pq===2?' style="color:var(--gold)"':' class="d"'}>${a.pq===2?esc(c.pq.end):a.pq===1?"依頼が掲示板に届いている。":"まだ届いていない。"}</p>
- <h3>仲間との仲</h3>${pals.length?`<div class="bonds">${pals.map(([b,v])=>`<span>${v>=3?"♥ "+esc(b.name)+"（なかよし）":esc(b.name)+"（"+v+"/3）"}</span>`).join("")}</div>`:`<p class="d">まだ、いっしょに依頼をこなした仲間はいない。</p>`}
+ <h3>${esc(c.pq.name)}</h3><p${a.pq===2?' style="color:var(--gold)"':' class="d"'}>${a.pq===2?esc(c.pq.end):a.pq===1?"依頼が掲示板に届いている。":"まだ届いていない。"}</p>${a.pq>=1?`<div class="chd-sc"><button class="sm" data-replay="q_${k}_a">相談の場面</button>${a.pq===2?`<button class="sm" data-replay="q_${k}_b">結末の場面</button>`:""}</div>`:""}
+ <h3>仲間との仲</h3>${pals.length?`<div class="bonds">${pals.map(([b,v])=>`<span>${v>=3?"♥ ":""}${esc(b.name)}：${bondTxt(v)}</span>`).join("")}</div>${(()=>{const ids=[];S.advs.filter(b=>b!==a&&b.ck).forEach(b=>{const v=S.bond[bkey(a.id,b.id)]||0;[1,2].forEach(n=>{const id="p_"+pairKey(k,b.ck)+"_"+n;if(v>=[3,6][n-1]&&SCENES[id])ids.push(id)})});return ids.length?`<div class="chd-sc" style="margin-top:6px">${ids.map(id=>`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`).join("")}</div>`:""})()}`:`<p class="d">まだ、いっしょに依頼をこなした仲間はいない。</p>`}
  <h3>思い出</h3><div class="chd-sc">${[1,2].map(i=>{const id="m_"+k+"_"+i;return st>=i&&SCENES[id]?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？（${[3,6][i-1]}回成功）</button>`}).join("")}</div>
  <h3>登場する物語</h3><div class="chd-sc">${sc.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
  <div style="text-align:right;margin-top:12px"><button class="btn main">とじる</button></div></div>`}
-function promoHTML(a){const c=CH[CHK[a.ck]];return `<div style="text-align:center"><img class="promoimg" src="${advURL(a,7)}" alt="${esc(a.name)}（${CLS[a.cls].p}）"><h2 style="color:var(--ink);font-size:20px">${esc(a.name)}が${CLS[a.cls].p}になった！</h2><p>${c&&c.pq?esc(c.pq.end):"力が大きく上がりました。"}</p><button class="btn main">やったね</button></div>`}
+function promoHTML(a){const c=CH[CHK[a.ck]];return `<div style="text-align:center"><img class="promoimg" src="${advURL(a,7)}" alt="${esc(a.name)}（${CLS[a.cls].p}）"><h2 style="color:var(--ink);font-size:20px">${esc(a.name)}が${CLS[a.cls].p}になった！</h2><p>${c&&c.pq?"物語の依頼をなしとげ、上級職になりました。力が大きく上がります。":"力が大きく上がりました。"}</p><button class="btn main">やったね</button></div>`}
 /* 会話の表情。SCENES の行を ["kai","せりふ","smile"] のように書くと、faces/kai_smile.png が出る（省略すると normal） */
 const FACE={normal:"ふつう",smile:"笑顔",sad:"かなしい",surprise:"おどろき",worry:"こまり",shy:"てれ"};
-function playScene(id){const sc=SCENES[id];if(!sc)return false;scene={id,i:0};if(!S.story.seen.includes(id))S.story.seen.push(id);sceneStep();return true}
+function playScene(id,rp){const sc=SCENES[id];if(!sc)return false;scene={id,i:0,rp:!!rp};if(!S.story.seen.includes(id))S.story.seen.push(id);sceneStep();return true}
 function sceneStep(){const sc=SCENES[scene.id],ln=sc.l[scene.i];const[who,t,ex]=ln;let face="";
  if(who&&who!=="sys"){const c=CH[CHK[who]];face=`<img class="face" src="faces/${who}_${FACE[ex]?ex:"normal"}.png" alt="${c.name}（${FACE[FACE[ex]?ex:"normal"]}）">`}
  const nm=who&&who!=="sys"?CH[CHK[who]].name:"";
@@ -682,8 +778,8 @@ function sceneStep(){const sc=SCENES[scene.id],ln=sc.l[scene.i];const[who,t,ex]=
 function nextPending(){const id=S.story.pending.shift();save();if(id)playScene(id)}
 function showOv(h){$("ov").classList.remove("scn");$("ovBox").classList.remove("scene");$("ovBox").innerHTML=h;$("ov").classList.add("on");const b=$("ovBox").querySelector("button:last-of-type");if(b)b.focus()}
 $("ov").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
- if(b.dataset.replay){playScene(b.dataset.replay);return}
- if(b.dataset.next!==undefined&&scene){scene.i++;if(scene.i<SCENES[scene.id].l.length){SE.page();sceneStep();return}scene=null;$("ov").classList.remove("on");render();if(S.story.pending.length)nextPending();return}
+ if(b.dataset.replay){playScene(b.dataset.replay,true);return}
+ if(b.dataset.next!==undefined&&scene){scene.i++;if(scene.i<SCENES[scene.id].l.length){SE.page();sceneStep();return}const fin=scene;scene=null;const qm=!fin.rp&&/^q_(\w+)_b$/.exec(fin.id);const pa=qm&&S.advs.find(x=>x.ck===qm[1]);if(pa&&pa.promo){render();SE.fanfare();showOv(promoHTML(pa));return}$("ov").classList.remove("on");render();if(S.story.pending.length)nextPending();return}
  if(b.dataset.fork)applyFork(b.dataset.fork);
  if(b.id==="restart"){init();tab="board";selQ=null;party=[];promoQ=[]}
  if(showFork())return;
@@ -698,7 +794,7 @@ $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out
  for(const m of done){const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);ms.forEach(a=>{a.st="idle";a.fat=Math.min(100,a.fat+Math.round((a.tr==="tough"?12:20)*m.q.days*(a.it==="flask"?.7:1))+(m.fx||0))});
   const ok=Math.random()<m.ch;const notes=[];if(ok)ms.forEach(a=>a.quests++);
   if(ok)ms.forEach(a=>{const c=CH[CHK[a.ck]];if(!c)return;const th=[3,6][a.story||0];if(th&&a.quests>=th){notes.push(`${a.name}${c.lines[a.story]}`);a.story=(a.story||0)+1;const mid="m_"+a.ck+"_"+a.story;if(!S.story.seen.includes(mid)&&!S.story.pending.includes(mid))S.story.pending.push(mid)}});
-  if(ok)for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const k=bkey(ms[i].id,ms[j].id);const before=S.bond[k]||0;S.bond[k]=before+(ms[i].tr==="cheer"||ms[j].tr==="cheer"?2:1);if(before<3&&S.bond[k]>=3)notes.push(`♥ ${ms[i].name}と${ms[j].name}がなかよしになった`)}
+  if(ok)for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const k=bkey(ms[i].id,ms[j].id);const before=S.bond[k]||0;S.bond[k]=before+(ms[i].tr==="cheer"||ms[j].tr==="cheer"?2:1);[[3,1,"なかよし"],[6,2,"相棒"]].forEach(([th,st,nm])=>{if(before<th&&S.bond[k]>=th){notes.push(`♥ ${ms[i].name}と${ms[j].name}が${nm}になった`);if(ms[i].ck&&ms[j].ck){const id="p_"+pairKey(ms[i].ck,ms[j].ck)+"_"+st;if(SCENES[id]&&!S.story.seen.includes(id)&&!S.story.pending.includes(id))S.story.pending.push(id)}}})}
   if(ok){anyOk=true;S.stats.ok++;const luck=ms.some(a=>a.tr==="lucky");const g=Math.round(m.q.gold*(luck?1.15:1)*(m.gm||1)*(hasIt(ms,"scale")?1.15:1));S.gold+=g;S.rep+=m.q.rep;
    const ups=ms.map(a=>gainXp(a,m.q.xp)?a.name+"がLv"+a.lv+"に":null).filter(Boolean);if(ups.length){anyUp=true;notes.push(ups.join("、")+"上がった")}
    weekProg("ok",out);weekProg("ty",out,x=>x.ty===m.q.ty);weekProg("big",out,x=>g>=x.v);if(bondPairs(m.ids).length)weekProg("bond",out);
@@ -709,7 +805,7 @@ $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out
     else{const g2=150+S.rank*60;S.gold+=g2;notes.push(`古い地図を見つけて売った（+${g2}G）`)}}
    if(m.q.exam){S.rank++;rankUp=true;notes.push(`ギルドが${RANKS[S.rank][0]}ランクに昇格した！`);addLog(`${RANKS[S.rank][0]}ランクに昇格`,"good");
     const sid="c"+S.rank;CH.filter(c=>c.join===S.rank&&!S.advs.some(a=>a.ck===c.k)).forEach(c=>{const avg=Math.max(1,Math.round(S.advs.reduce((a,x)=>a+x.lv,0)/S.advs.length)-1);S.advs.push(mkChar(c.k,avg))});if(SCENES[sid]&&sid!=="c6"&&!S.story.seen.includes(sid))S.story.pending.push(sid)}
-   if(m.q.pq){const a=S.advs.find(x=>x.ck===m.q.pq);if(a){a.pq=2;a.promo=true;a.sal+=4;promoQ.push(a.id);const c=CH[CHK[a.ck]];notes.push(`${a.name}は${CLS[a.cls].p}になった！ ${c.pq.end}`);addLog(`${a.name}の物語が完結し、${CLS[a.cls].p}になった`,"good")}}
+   if(m.q.pq){const a=S.advs.find(x=>x.ck===m.q.pq);if(a){a.pq=2;a.promo=true;a.sal+=4;const c=CH[CHK[a.ck]];notes.push(`${a.name}の物語が完結し、${CLS[a.cls].p}になった！`);const qb="q_"+a.ck+"_b";if(!S.story.pending.includes(qb))S.story.pending.push(qb);addLog(`${a.name}の物語が完結し、${CLS[a.cls].p}になった`,"good")}}
    if(m.q.final){S.cleared=true;ending=true;S.story.pending.push("end")}
    const t=`「${m.q.name}」成功！ 報酬 ${g}G${m.q.rep?"、評判 +"+m.q.rep:""}`;addLog(t+(notes.length?"（"+notes.join("、")+"）":""),"good");
    rets.push(`<div class="ret ok" style="animation-delay:${rets.length*.25}s"><span class="ps">${ms.map(a=>`<img src="${advURL(a,3)}" alt="">`).join("")}</span><div><b style="font-weight:400">${esc(m.q.name)}</b><div class="good">報酬 ${g}G${m.q.rep?"・評判 +"+m.q.rep:""}</div>${notes.map(n=>`<div style="font-size:13px">${esc(n)}</div>`).join("")}${talkHTML(ms,true)}</div><span class="stamp" style="animation-delay:${rets.length*.25+.2}s">成功</span></div>`)}
@@ -723,7 +819,7 @@ $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out
  if(gone){S.rep=Math.max(0,S.rep-gone);out.push(`<p class="bad">期限切れの依頼が${gone}件（評判 −${gone}）</p>`)}if(exGone)out.push(`<p class="bad">昇格試験の期限が切れた。評判が足りていれば、また届きます。</p>`);
  const nq=2+Math.floor(S.fac.board/2);for(let i=0;i<nq&&S.quests.filter(q=>!q.exam&&!q.final).length<6+S.fac.board;i++)S.quests.push(mkQuest());
  if(S.rank<6&&S.rep>=RANKS[S.rank+1][1]&&!S.quests.some(q=>q.exam)&&!S.missions.some(m=>m.q.exam)){S.quests.push(mkExam());out.push(`<p class="good">${RANKS[S.rank+1][0]}ランクへの昇格試験の知らせが届いた！</p>`)}
- S.advs.forEach(a=>{const c=CH[CHK[a.ck]];if(c&&a.lv>=8&&a.quests>=6&&!a.pq&&!a.promo){a.pq=1;const r=Math.max(1,Math.min(6,S.rank));S.quests.push({id:S.nid++,ty:c.pq.ty,name:c.pq.name,r,req:Math.round((20+r*r*14+r*18)*.9),days:2,gold:120*r,rep:3*r,xp:20+r*15,exp:99,pq:a.ck});out.push(`<p class="good">${a.name}が、自分のことで相談に来た。「${c.pq.name}」の依頼が届いた。</p>`)}});
+ S.advs.forEach(a=>{const c=CH[CHK[a.ck]];if(c&&a.lv>=8&&a.quests>=6&&!a.pq&&!a.promo){a.pq=1;const r=Math.max(1,Math.min(6,S.rank));S.quests.push({id:S.nid++,ty:c.pq.ty,name:c.pq.name,r,req:Math.round((20+r*r*14+r*18)*.9),days:2,gold:120*r,rep:3*r,xp:20+r*15,exp:99,pq:a.ck});out.push(`<p class="good">${a.name}が、自分のことで相談に来た。「${c.pq.name}」の依頼が届いた。</p>`);const qa="q_"+a.ck+"_a";if(!S.story.seen.includes(qa)&&!S.story.pending.includes(qa))S.story.pending.push(qa)}});
  if(S.rank===6&&!S.cleared&&!S.quests.some(q=>q.final)&&!S.missions.some(m=>m.q.final)){S.quests.push(mkFinal());if(!S.story.seen.includes("c6")&&!S.story.pending.includes("c6"))S.story.pending.push("c6")}
  if(Math.random()<.1+.05*S.fac.tav){const q=mkQuest();q.name="【緊急】"+q.name;q.gold=Math.round(q.gold*1.8);q.rep=Math.round(q.rep*1.5);q.exp=2;q.urgent=true;S.quests.push(q);out.push(`<p class="good">緊急の依頼が届いた！ 報酬がいつもより多い。</p>`)}
  if(Math.random()<.07){const g=rnd(30,80)*(1+S.rank);S.gold+=g;out.push(`<p class="good">町の人から寄付が届いた（+${g}G）</p>`);addLog(`寄付 +${g}G`,"good")}
@@ -736,7 +832,7 @@ $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out
  else extra=`<button class="btn main">${S.day}日目の朝へ${S.story.pending.length?"（物語がすすむ）":""}</button>`;
  save();showOv(rets.join("")+out.join("")+extra);
  setTimeout(()=>{if(ending||rankUp)SE.fanfare();else if(anyOk)SE.ok();else if(anyNg)SE.ng();if(anyT)setTimeout(()=>SE.treasure(),500);if(anyUp)setTimeout(()=>SE.lvup(),900);if(anyOk)setTimeout(()=>SE.coin(),300)},500)});
-$("main").addEventListener("click",e=>{const rp=e.target.closest("[data-replay]");if(rp){playScene(rp.dataset.replay);return}const chb=e.target.closest("[data-ch]");if(chb){SE.pick();showOv(charHTML(chb.dataset.ch));return}const pk=e.target.closest("[data-pk]");if(pk){const id=+pk.dataset.pk;if(party.includes(id))party=party.filter(x=>x!==id);else if(party.length<4)party.push(id);SE.pick();const st=$("main").scrollTop;render();$("main").scrollTop=st;return}
+$("main").addEventListener("click",e=>{const rp=e.target.closest("[data-replay]");if(rp){playScene(rp.dataset.replay,true);return}const chb=e.target.closest("[data-ch]");if(chb){SE.pick();showOv(charHTML(chb.dataset.ch));return}if(e.target.closest("select,.hold"))return;const pk=e.target.closest("[data-pk]");if(pk){const id=+pk.dataset.pk;if(party.includes(id))party=party.filter(x=>x!==id);else if(party.length<4)party.push(id);SE.pick();const st=$("main").scrollTop;render();$("main").scrollTop=st;return}
  const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.dataset.q){selQ=+b.dataset.q;party=[];SE.page();render();$("main").scrollTop=0}
  if(b.id==="cancel"){selQ=null;party=[];render()}
@@ -748,7 +844,7 @@ $("main").addEventListener("click",e=>{const rp=e.target.closest("[data-replay]"
  if(b.dataset.promo){const a=S.advs.find(x=>x.id==b.dataset.promo);if(!a||a.promo||a.lv<10||S.gold<1000)return;S.gold-=1000;a.promo=true;a.sal+=4;SE.fanfare();addLog(`${a.name}が${CLS[a.cls].p}に転職した`,"good");
   showOv(`<div style="text-align:center"><img src="${advURL(a,7)}" alt="" style="width:128px;height:128px;image-rendering:pixelated"><h2 style="color:var(--ink);font-size:20px">${esc(a.name)}が${CLS[a.cls].p}になった！</h2><p>力が大きく上がりました。</p><button class="btn main">やったね</button></div>`);save()}
  if(b.dataset.fac){const k=b.dataset.fac,c=facCost(k);if(S.gold>=c&&S.fac[k]<3){S.gold-=c;S.fac[k]++;addLog(`${FAC[k].n}を増築した`,"good");SE.build();toast(FAC[k].n+"を増築した");save();render()}}});
-$("main").addEventListener("change",e=>{const sel=e.target.closest("select[data-give]");if(!sel)return;const k=sel.dataset.give,slot=+sel.dataset.slot;const hs=S.advs.filter(a=>a.it===k);const prev=hs[slot];const to=sel.value?S.advs.find(a=>a.id==sel.value):null;
+$("main").addEventListener("change",e=>{const hsel=e.target.closest("select[data-hold]");if(hsel){const a=S.advs.find(x=>x.id==hsel.dataset.hold);if(a&&a.st!=="away"){a.it=hsel.value||null;SE.pick();save();const st=$("main").scrollTop;render();$("main").scrollTop=st}return}const sel=e.target.closest("select[data-give]");if(!sel)return;const k=sel.dataset.give,slot=+sel.dataset.slot;const hs=S.advs.filter(a=>a.it===k);const prev=hs[slot];const to=sel.value?S.advs.find(a=>a.id==sel.value):null;
  if(prev&&prev.st==="away")return render();if(to&&to.st==="away")return render();if(prev)prev.it=null;if(to){to.it=k;toast(to.name+"に「"+ITEMS[k].n+"」を持たせた")}SE.pick();save();const st=$("main").scrollTop;render();$("main").scrollTop=st});
 $("main").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.pk){e.preventDefault();e.target.click()}});
 render();if(S.missions.some(m=>m.fk==="ask"))setTimeout(()=>{if(!$("ov").classList.contains("on"))showFork()},350);else if(S.story.pending.length)setTimeout(nextPending,300);
@@ -758,10 +854,10 @@ addEventListener("gm-save-request",()=>{try{save()}catch(e){}});
 </script>
 <template id="gm-help-tpl"><h2>冒険者ギルド「暁の灯」</h2><p>姿を消した先代マスター・オルドに代わって、小さなギルド「暁の灯」を立て直しましょう。仲間たちと依頼をこなして評判を集め、昇格試験に合格するたびに物語が進み、新しい仲間と出会います。オルドの行方を追い、最後の大仕事へ。</p>
 <h3>遊び方</h3><ul><li>「依頼掲示板」でパーティを組み（最大4人）、冒険者を送り出します。成功の目安が％で出ます。</li><li>「次の日へ」で日が進みます。遠征中のパーティは、掲示板の上の道を進んでいきます。帰ってくると、夜の報告で結果が出ます。</li><li>遠征の途中で、分かれ道に着くことがあります。「安全な回り道」（成功しやすいが疲れる）・「近道」（失敗しやすいが報酬が多い）・「洞窟に寄る」（少し失敗しやすいがお宝が見つかりやすい）から選びます。</li><li>掲示板の上に「今週の目標」が3つ出ます。達成するとお金がもらえ、7日のうちにすべて達成するとお宝も届きます。</li><li>毎日、給料と施設の維持費がかかります。3日続けて赤字になるとギルドはつぶれます。</li></ul>
-<h3>パーティの力</h3><ul><li>依頼ごとのおすすめの職業を入れると、力が上がります。職業がばらけているほど少し上がります。</li><li>いっしょに3回以上依頼を成功させた2人は「なかよし」になり、同じパーティだと力が5%上がります。</li><li>依頼から戻ると疲れがたまります。疲れていると力が落ちるので、休ませて回復させましょう（宿屋で回復が早くなります）。</li><li>「冒険者」タブで装備を強化できます。</li></ul>
-<h3>仲間と物語</h3><ul><li>仲間は8人です。最初の3人のほかは、ランクが上がるごとに物語の中で出会います。</li><li>いっしょに依頼を成功させるうちに、仲間は少しずつ自分のことを話してくれます（3回・6回で「思い出」の場面が見られます）。</li><li>仲間を2人以上いっしょに送り出すと、帰りに会話が聞けることがあります。</li><li>Lv8になって依頼を6回成功させると、その仲間の「物語の依頼」が届きます。本人を連れて成功すると、上級職（騎士・賢者・司祭・忍者・狩人）になれます。</li><li>「仲間と物語」タブで、これまでの物語を読み返せます。仲間の「くわしく」からは、親密度・打ち明け話・物語の依頼の進み具合・仲間どうしの仲と、その仲間が出てくる物語を見られます。</li></ul>
+<h3>パーティの力</h3><ul><li>依頼ごとのおすすめの職業を入れると、力が上がります。職業がばらけているほど少し上がります。</li><li>いっしょに依頼を成功させるほど、2人の仲が「顔見知り」→「なかよし」（3回・力+5%）→「相棒」（6回・力+10%）と深まります。なかよし・相棒になると、2人の場面が見られます。パーティを組む画面で、選んだ仲間どうしの仲と、力の内訳を確かめられます。</li><li>依頼から戻ると疲れがたまります。疲れていると力が落ちるので、休ませて回復させましょう（宿屋で回復が早くなります）。</li><li>「冒険者」タブで装備を強化できます。</li></ul>
+<h3>仲間と物語</h3><ul><li>仲間は8人です。最初の3人のほかは、ランクが上がるごとに物語の中で出会います。</li><li>いっしょに依頼を成功させるうちに、仲間は少しずつ自分のことを話してくれます（3回・6回で「思い出」の場面が見られます）。</li><li>仲間を2人以上いっしょに送り出すと、帰りに会話が聞けることがあります。</li><li>Lv8になって依頼を6回成功させると、その仲間が相談に来て「物語の依頼」が届きます。本人を連れて成功すると、物語の結末が見られ、上級職（騎士・賢者・司祭・忍者・狩人）になれます。</li><li>「仲間と物語」タブで、これまでの物語を読み返せます。仲間の「くわしく」からは、親密度・打ち明け話・物語の依頼の進み具合・仲間どうしの仲と、その仲間が出てくる物語を見られます。</li></ul>
 <h3>ランクと昇格試験</h3><ul><li>評判が次のランクの基準に届くと、昇格試験の依頼が届きます。合格するとランクが上がり、より難しくて報酬の多い依頼が来るようになります。</li><li>試験に失敗しても、評判は下がらず、また受けられます。</li><li>依頼の成功時に、お宝や伝説の装備が見つかることがあります。</li></ul>
-<h3>お宝図鑑</h3><ul><li>見つけたお宝は「お宝図鑑」タブに載ります（全16種類）。ランクの高い依頼ほど、めずらしいお宝が見つかります。</li><li>お宝は仲間に1つずつ持たせられ、力が上がる・けがをしにくい・報酬が増えるなどの効果があります。同じお宝を2つ以上持っていれば、別の仲間にも持たせられます。</li></ul>
+<h3>お宝図鑑</h3><ul><li>見つけたお宝は「お宝図鑑」タブに載ります（全16種類）。ランクの高い依頼ほど、めずらしいお宝が見つかります。</li><li>お宝は、パーティを組む画面や「冒険者」タブで、仲間に1つずつ持たせられます（「お宝図鑑」からも持たせられます）。力が上がる・けがをしにくい・報酬が増えるなどの効果があります。同じお宝を2つ以上持っていれば、別の仲間にも持たせられます。</li></ul>
 <h3>施設</h3><ul><li>訓練場：待機中の冒険者が経験を積む。医務室：けがが早く治る。宿屋：疲れがよく取れる。</li><li>鍛冶屋：装備の強化が安くなり、上限も上がる。酒場：報酬の多い緊急の依頼が届きやすくなる。掲示板：依頼が増え、報酬も上がる。</li></ul>
 </template>
 <!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
