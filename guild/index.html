@@ -104,6 +104,10 @@ h2{font-size:16px;font-weight:400;margin:8px 0 4px;color:var(--mute)}
 img[src^="sprites/"]{object-fit:contain;object-position:50% 100%;image-rendering:pixelated}
 img[src^="faces/"]:not(.face){object-fit:cover;border-radius:50%;background:#1d1b2b;box-shadow:0 0 0 2px var(--line);image-rendering:auto}
 .sil{overflow:hidden}
+.goals{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin:4px 0 8px}.goals b{font-weight:400}.goals ul{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 18px;font-size:14px}.goals li.done{color:var(--ok)}
+.talk{margin-top:6px;display:grid;gap:4px}.talk>div{display:flex;gap:8px;align-items:center;font-size:13px}.talk img{width:34px;height:34px;flex:none}.talk b{font-weight:400;color:var(--accent);margin-right:6px}
+.forks{display:grid;gap:8px;margin-top:8px}.btn.fk{display:block;text-align:left;width:100%}.btn.fk b{font-weight:400;font-size:16px;display:block}.btn.fk small{display:block;font-size:12px;opacity:.85}
+.item{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 12px}.item b{font-weight:400;font-size:16px}.item small{display:block;color:var(--mute);font-size:12px;margin:2px 0 6px}.item.none{opacity:.6}.give{display:grid;gap:4px;font-size:13px}.give select{font:inherit;max-width:100%}
 .hearts{color:#d0406a;letter-spacing:2px}
 .aff{font-size:12px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px}
 .chd-hd{display:flex;gap:12px;align-items:flex-start}.chd-hd .face{float:none;margin:0;flex:none}.chd-hd b{font-weight:400;font-size:20px}
@@ -292,6 +296,7 @@ const SCENES={
  c6:{t:"第六章　オルドの手紙",l:[[null,"ギルドがSランクになった日、一羽の伝書鳩が窓をたたいた。"],[null,"――オルドの字だった。「封印はもう持たない。魔王の城で待つ。灯を絶やすな」"],["gald","あの頑固者め。……行くぞ、マスター。","normal"],["sys","王様から、最後の依頼が届いた。"]]},
  end:{t:"終章　暁",l:[[null,"魔王が倒れ、北の空にゆっくりと夜明けが広がっていった。"],[null,"城の奥で、封印を支え続けた老人が、静かに笑った。「よく灯を守ってくれた。……ただいま、暁の灯」"],["allen","おかえりなさい、オルドさん。","smile"],["mira","今夜はごちそうにしましょうね。","smile"],["sys","「暁の灯」は、伝説のギルドとして語り継がれることになりました。"]]},
  roster:{t:"名簿の整理",l:[[null,"ギルドの名簿を整理しました。多くの冒険者はそれぞれの道へ旅立ち、「暁の灯」には信頼できる仲間たちが残りました。"],["allen","これからは、この顔ぶれでやっていこう。オルドさんを迎えに行く、その日まで。","normal"]]}};
+const MEMO_REG=()=>{Object.keys(MEMO).forEach(k=>MEMO[k].forEach((l,i)=>{SCENES["m_"+k+"_"+(i+1)]={t:CH[CHK[k]].name+"の思い出（"+["一","二"][i]+"）",l}}))};
 const FAC={train:{n:"訓練場",d:"待機中の冒険者が毎日経験を積む"},inf:{n:"医務室",d:"けがの治りが早くなる"},inn:{n:"宿屋",d:"休んでいる冒険者の疲れがよく取れる"},smith:{n:"鍛冶屋",d:"装備の強化が安くなり、上限も上がる"},tav:{n:"酒場",d:"うわさが集まり、報酬の多い緊急の依頼が届きやすくなる"},board:{n:"掲示板",d:"依頼が増え、報酬も上がる"}};
 const FACC={train:250,inf:200,inn:220,smith:300,tav:280,board:320};
 const KEY="guild-akatsuki-v1";
@@ -304,7 +309,7 @@ function mkAdv(lvBase){const cls=pick(Object.keys(CLS));const tr=Math.random()<.
  const used=new Set(S.advs.concat(S.recruits||[]).map(x=>x.name));const free=NAMES.filter(n=>!used.has(n));const a={id:S.nid++,name:pick(free.length?free:NAMES),cls,tr,lv,xp:0,st:"idle",hurt:0,fat:0,eq:0,promo:false,look:{s:rnd(0,3),h:rnd(0,7)},quests:0};a.sal=Math.round((6+lv*3)*(tr==="lazy"?.7:1)*(.9+Math.random()*.2));return a}
 function mkChar(k,lv){const c=CH[CHK[k]];const a={id:CHK[k]+1,ck:k,name:c.name,cls:c.cls,tr:c.tr,lv:lv||1,xp:0,st:"idle",hurt:0,fat:0,eq:0,promo:false,look:c.look,quests:0,story:0,pq:0};a.sal=Math.round(6+a.lv*3);return a}
 function fatMul(a){return a.fat>=80?.7:a.fat>=50?.85:1}
-const powOf=a=>Math.round((CLS[a.cls].b+(a.promo?8:0)+a.lv*4+a.eq*6)*(a.tr==="brave"?1.1:a.tr==="lazy"?.9:1)*(a.promo?1.15:1)*fatMul(a));
+const powOf=a=>Math.round((CLS[a.cls].b+(a.promo?8:0)+a.lv*4+a.eq*6)*(a.tr==="brave"?1.1:a.tr==="lazy"?.9:1)*(a.promo?1.15:1)*fatMul(a)*(1+(a.it&&ITEMS[a.it]&&ITEMS[a.it].pw||0)));
 const needXp=a=>20+a.lv*12;
 const eqMax=()=>3+S.fac.smith;const eqCost=a=>Math.round(70*Math.pow(a.eq+1,2)*(1-.1*S.fac.smith));
 const facCost=k=>FACC[k]*(S.fac[k]+1);
@@ -312,7 +317,7 @@ function mkQuest(){const r=Math.min(6,Math.max(0,S.rank+rnd(-1,1)));const ty=pic
  const req=Math.round((20+r*r*14+r*18)*(.85+Math.random()*.3));return{id:S.nid++,ty,name:T.names[r],r,req,days:rnd(1,2)+Math.floor(r/3),gold:Math.round((60+r*r*40+r*40)*(1+.1*bl)*(.9+Math.random()*.2)),rep:4+r*4,xp:15+r*18,exp:rnd(3,5)}}
 function mkExam(){const r=S.rank+1;const ty=pick(Object.keys(QT));return{id:S.nid++,ty,name:RANKS[r][0]+"ランク昇格試験："+QT[ty].names[r],r,req:Math.round(20+r*r*14+r*18),days:2,gold:150*r,rep:0,xp:15+r*14,exp:6,exam:true}}
 function mkFinal(){return{id:S.nid++,ty:"hunt",name:"暁を呼ぶ戦い：魔王の城",r:6,req:950,days:4,gold:20000,rep:0,xp:200,exp:99,final:true}}
-function init(){S={day:1,gold:300,rep:0,rank:0,nid:100,advs:[],quests:[],missions:[],recruits:[],fac:{train:0,inf:0,inn:0,smith:0,tav:0,board:0},bond:{},log:[],red:0,over:false,won:false,cleared:false,stats:{ok:0,ng:0,treasure:0},story:{seen:["pro"],pending:["pro"]}};
+function init(){S={day:1,gold:300,rep:0,rank:0,nid:100,advs:[],quests:[],missions:[],recruits:[],fac:{train:0,inf:0,inn:0,smith:0,tav:0,board:0},bond:{},log:[],red:0,over:false,won:false,cleared:false,stats:{ok:0,ng:0,treasure:0},story:{seen:["pro"],pending:["pro"]},items:{}};
  ["allen","mira","noel"].forEach(k=>S.advs.push(mkChar(k,1)));for(let i=0;i<4;i++)S.quests.push(mkQuest());S.quests.forEach(q=>{if(q.r>0){q.r=0;q.req=Math.round(q.req*.4)}});save()}
 function refreshRecruits(){S.recruits=[]}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -325,14 +330,14 @@ if(!S)init();
  if(!S.story){const top=S.advs.slice().sort((x,y)=>y.lv-x.lv).slice(0,4);const lv=Math.max(1,Math.round(top.reduce((a,x)=>a+x.lv,0)/Math.max(1,top.length)));const eq=Math.round(top.reduce((a,x)=>a+x.eq,0)/Math.max(1,top.length));
   S.advs=CH.filter(c=>c.join<=S.rank).map(c=>{const a=mkChar(c.k,lv);a.eq=Math.min(eq,3+S.fac.smith);return a});S.missions=[];S.recruits=[];S.bond={};S.nid=Math.max(S.nid,100);S.quests=S.quests.filter(q=>!q.pq);
   const seen=["pro"].concat(["c1","c2","c3","c4","c5","c6"].slice(0,S.rank));S.story={seen,pending:["roster"]}}
- S.story.pending=S.story.pending||[];S.advs.forEach(a=>{if(a.ck)a.look={p:a.ck}});save()})();
+ S.story.pending=S.story.pending||[];S.items=S.items||{};S.advs.forEach(a=>{if(a.ck)a.look={p:a.ck}});save()})();
 let tab="board",selQ=null,party=[];
 const daily=()=>S.advs.reduce((s,a)=>s+a.sal,0)+5+S.rank*5+Object.values(S.fac).reduce((a,b)=>a+b,0)*3;
 const bkey=(a,b)=>a<b?a+"-"+b:b+"-"+a;
 function bondPairs(ids){const out=[];for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const v=S.bond[bkey(ids[i],ids[j])]||0;if(v>=3)out.push([ids[i],ids[j],v])}return out}
 function partyPower(ids,q){const ms=ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);let p=ms.reduce((s,a)=>s+powOf(a),0);const want=QT[q.ty].w;let m=0;want.forEach(c=>{if(ms.some(a=>a.cls===c))m++});
- const variety=new Set(ms.map(a=>a.cls)).size;const bonds=Math.min(4,bondPairs(ids).length);p*=1+.18*m+.04*Math.max(0,variety-1)+.05*bonds;return Math.round(p)}
-function chanceOf(ids,q){if(!ids.length)return 0;const p=partyPower(ids,q);return Math.max(.05,Math.min(.97,.5+(p-q.req)/q.req*.9))}
+ const variety=new Set(ms.map(a=>a.cls)).size;const bonds=Math.min(4,bondPairs(ids).length);const itb=(ms.some(a=>a.it&&ITEMS[a.it]&&ITEMS[a.it].ty===q.ty)?.08:0)+(hasIt(ms,"watch")?.1:0);p*=1+.18*m+.04*Math.max(0,variety-1)+.05*bonds+itb;return Math.round(p)}
+function chanceOf(ids,q){if(!ids.length)return 0;const p=partyPower(ids,q);const tb=hasIt(ids.map(id=>S.advs.find(a=>a.id===id)),"torch")?.05:0;return Math.max(.05,Math.min(.97,.5+(p-q.req)/q.req*.9+tb))}
 function cLabel(c){return c>=.85?["安全","var(--ok)"]:c>=.6?["見込みあり","#7a9a3a"]:c>=.35?["危険","var(--gold)"]:["無謀","var(--bad)"]}
 const rankB=i=>`<span class="rankb" style="background:${RANKS[i][2]}">${RANKS[i][0]}</span>`;
 const clsName=a=>a.promo?CLS[a.cls].p:CLS[a.cls].n;
@@ -402,32 +407,41 @@ function advCard(a,mode){const busy=a.st==="away"||a.hurt>0;const on=party.inclu
  <div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}${a.promo?"★":""}</span><small>Lv${a.lv}・力 ${powOf(a)}・装備+${a.eq}・給料 ${a.sal}G/日</small></div>
  ${mode==="list"&&CH[CHK[a.ck]]?`<div class="row note" style="margin:0">${CH[CHK[a.ck]].bio}</div>`:""}<div class="row"><span class="tag" title="${TRAIT[a.tr].d}">${TRAIT[a.tr].n}</span>${mode!=="hire"?`<span style="font-size:12px;color:var(--mute)">疲れ</span><span class="bar"><i style="width:${a.fat}%;background:${fatC}"></i></span>`:`<span class="note" style="margin:0">${TRAIT[a.tr].d}</span>`}</div>
  ${mode!=="hire"?`<div class="row"><span style="font-size:12px;color:var(--mute)">経験</span><span class="bar"><i style="width:${a.xp/needXp(a)*100}%;background:#59b8e0"></i></span></div>`:""}
- ${friends.length?`<div class="row bonds"><span>♥ なかよし：${friends.slice(0,3).map(esc).join("・")}${friends.length>3?" ほか"+(friends.length-3)+"人":""}</span></div>`:""}
+ ${a.it&&ITEMS[a.it]?`<div class="row" style="font-size:12px"><span class="tag" title="${ITEMS[a.it].d}">持ち物</span>${ITEMS[a.it].n}</div>`:""}${friends.length?`<div class="row bonds"><span>♥ なかよし：${friends.slice(0,3).map(esc).join("・")}${friends.length>3?" ほか"+(friends.length-3)+"人":""}</span></div>`:""}
  <div class="row">${acts}</div></div>`}
 function questCard(q){const cls=q.final?" final":q.exam||q.pq?" exam":q.urgent?" urgent":"";
  return `<div class="q${q.id===selQ?" sel":""}${cls}"><div class="hd">${rankB(q.r)}<img src="${qiconURL(q.ty,q.final?"#8a3ab0":"#c0552a")}" alt=""><b>${esc(q.name)}</b></div><div class="meta">${QT[q.ty].n}・${q.days}日かかる${q.final?"":"・掲示はあと"+q.exp+"日"}</div>
  <div class="rw"><span>報酬 <b>${q.gold}G</b></span>${q.rep?`<span>評判 <b>+${q.rep}</b></span>`:""}<span>必要な力 <b>${q.req}</b></span></div><div class="want">${QT[q.ty].w.map(c=>`<span style="background:${CLS[c].c}">${CLS[c].n}</span>`).join("")}</div>
  ${q.exam?`<div class="note" style="color:var(--gold)">合格すると、ギルドが${RANKS[q.r][0]}ランクに上がります。</div>`:""}${q.final?`<div class="note" style="color:#8a3ab0">ギルドの最後の大仕事です。</div>`:""}${q.pq?`<div class="note" style="color:var(--gold)">${CH[CHK[q.pq]].name}を連れていくこと。成功すると上級職になれます。</div>`:""}
  <div style="margin-top:6px"><button class="sm" data-q="${q.id}">パーティを組む</button></div></div>`}
+function weekHTML(){const W=S.week;if(!W)return "";const left=W.end-S.day+1;return `<div class="goals"><b>今週の目標</b><span class="note">（あと${left}日・1つにつき ${W.rw}G${W.all?"・すべて達成！":"・すべて達成でお宝"}）</span><ul>${W.g.map(x=>`<li class="${x.d?"done":""}">${x.d?"✔":"□"} ${esc(x.txt)}${x.k==="safe"?(W.hurt?"（けが人が出た）":""):`（${Math.min(x.c,x.n)}/${x.n}）`}</li>`).join("")}</ul></div>`}
+function itemsHTML(){const keys=Object.keys(ITEMS),got=keys.filter(k=>S.items[k]).length;
+ return `<p class="note">見つけたお宝 ${got} / ${keys.length} 種類。依頼でお宝を見つけたり、週の目標をすべて達成したりすると増えます。仲間に1つずつ持たせると、効果が出ます（遠征中の仲間は入れかえられません）。</p><div class="grid">${keys.map(k=>{const I=ITEMS[k],n=S.items[k]||0;
+  if(!n)return `<div class="item none"><b>？？？</b><small>${I.t?RANKS[I.t][0]+"ランク以上の依頼で":"どの依頼でも"}見つかることがある</small></div>`;
+  const hs=S.advs.filter(a=>a.it===k);
+  return `<div class="item"><b>${I.n}</b> <span class="note">×${n}</span><small>${I.d}</small><div class="give">${Array.from({length:n},(_,i)=>{const h=hs[i];const lock=h&&h.st==="away";
+   return `<label>持たせる <select data-give="${k}" data-slot="${i}" ${lock?"disabled":""}><option value="">だれも持たない</option>${S.advs.map(a=>`<option value="${a.id}" ${h&&h.id===a.id?"selected":""} ${a.st==="away"&&!(h&&h.id===a.id)?"disabled":""}>${esc(a.name)}${a.it&&a.it!==k?"（いまは"+ITEMS[a.it].n+"）":""}</option>`).join("")}</select></label>`}).join("")}</div></div>`}).join("")}</div>`}
 function roadHTML(){if(!S.missions.length)return"";return `<h2>遠征中のパーティ</h2><div class="road">${S.missions.map(m=>{const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const f=(m.q.days-m.left+.5)/m.q.days;
  return `<div class="trip"><span class="home">灯</span><span class="pt" style="left:calc(30px + (100% - 90px) * ${f.toFixed(3)})">${ms.map(a=>`<img src="${advURL(a,2)}" alt="${esc(a.name)}">`).join("")}</span><span class="goal"><img src="${qiconURL(m.q.ty,"#c0552a")}" alt=""></span><span class="lab">${esc(m.q.name)}・帰還まであと${m.left}日</span><span class="ch">目安 ${Math.round(m.ch*100)}%</span></div>`}).join("")}</div>`}
-function render(){$("day").textContent=S.day+"日目";$("gold").textContent=S.gold+"G";$("gold").style.color=S.gold<0?"#ff8a7a":"";$("cost").textContent=daily()+"G";
+let memoReady=false;
+function render(){if(!memoReady){MEMO_REG();memoReady=true}ensureWeek();$("day").textContent=S.day+"日目";$("gold").textContent=S.gold+"G";$("gold").style.color=S.gold<0?"#ff8a7a":"";$("cost").textContent=daily()+"G";
  const ri=S.rank;$("rank").textContent=RANKS[ri][0];$("rank").style.background=RANKS[ri][2];$("repL").textContent="評判 "+S.rep+(ri<6?" / 次の試験 "+RANKS[ri+1][1]:"");$("rpb").style.width=(ri<6?Math.min(100,(S.rep-RANKS[ri][1])/(RANKS[ri+1][1]-RANKS[ri][1])*100):100)+"%";
  const canHire=S.recruits.some(a=>S.gold>=a.sal*5),tired=S.advs.some(a=>a.st!=="away"&&a.fat>=80);
- $("tabs").innerHTML=[["board","依頼掲示板",S.quests.some(q=>q.exam||q.final)],["advs","冒険者",tired],["tavern","仲間と物語",false],["fac","施設",false],["log","記録",false]].map(([k,n,d])=>`<button data-t="${k}" class="${tab===k?"on":""}">${n}${d?'<span class="dot"></span>':""}</button>`).join("");
+ $("tabs").innerHTML=[["board","依頼掲示板",S.quests.some(q=>q.exam||q.final)],["advs","冒険者",tired],["tavern","仲間と物語",false],["fac","施設",false],["items","お宝図鑑",false],["log","記録",false]].map(([k,n,d])=>`<button data-t="${k}" class="${tab===k?"on":""}">${n}${d?'<span class="dot"></span>':""}</button>`).join("");
  $("nextBtn").disabled=S.over;const M=$("main");
  if(tab==="board"){const q=S.quests.find(x=>x.id===selQ);const idle=S.advs.filter(a=>a.st!=="away"&&!a.hurt);
   M.innerHTML=`${q?`<div class="form"><b style="font-size:17px">${esc(q.name)}</b> にパーティを送る<div class="chance"><span>成功の目安</span><span class="cbar"><i style="width:${chanceOf(party,q)*100}%;background:${cLabel(chanceOf(party,q))[1]}"></i></span><b style="color:${cLabel(chanceOf(party,q))[1]}">${party.length?Math.round(chanceOf(party,q)*100)+"%・"+cLabel(chanceOf(party,q))[0]:"メンバーを選んでください"}</b></div>
    <p class="note">必要な力 ${q.req}／パーティの力 ${partyPower(party,q)}。おすすめの職業（${QT[q.ty].w.map(c=>CLS[c].n).join("・")}）や、なかよしの組み合わせで力が上がります。疲れていると力が落ちます。最大4人。</p>
    ${bondPairs(party).length?`<div class="bonds" style="margin-bottom:6px">${bondPairs(party).map(([x,y])=>`<span>♥ ${esc(S.advs.find(a=>a.id===x).name)}と${esc(S.advs.find(a=>a.id===y).name)}はなかよし（力＋5%）</span>`).join("")}</div>`:""}
    <div class="grid">${S.advs.map(a=>advCard(a,"pick")).join("")}</div>${q.pq&&!party.includes(CHK[q.pq]+1)?`<p class="note" style="color:var(--accent)">この依頼には${CH[CHK[q.pq]].name}が必要です。</p>`:""}<div style="margin-top:8px;display:flex;gap:8px"><button class="btn main" id="send" ${party.length&&!(q.pq&&!party.includes(CHK[q.pq]+1))?"":"disabled"}>送り出す</button><button class="btn" id="cancel">やめる</button></div></div>`:""}
-  ${roadHTML()}<h2>依頼掲示板 <span class="note">（待機中の冒険者 ${idle.length}人）</span></h2><div class="grid">${S.quests.slice().sort((a,b)=>(b.final?2:b.exam||b.pq?1:0)-(a.final?2:a.exam||a.pq?1:0)).map(questCard).join("")||"<p class='note'>今は依頼がありません。次の日を待ちましょう。</p>"}</div>`}
+  ${weekHTML()}${roadHTML()}<h2>依頼掲示板 <span class="note">（待機中の冒険者 ${idle.length}人）</span></h2><div class="grid">${S.quests.slice().sort((a,b)=>(b.final?2:b.exam||b.pq?1:0)-(a.final?2:a.exam||a.pq?1:0)).map(questCard).join("")||"<p class='note'>今は依頼がありません。次の日を待ちましょう。</p>"}</div>`}
  if(tab==="advs")M.innerHTML=`<p class="note">仲間 ${S.advs.length}人。依頼から戻ると経験を積み、疲れがたまります。休ませると疲れが取れます。Lv8で依頼を6回成功させると、その仲間の物語の依頼が届き、成功すると上級職になれます。いっしょに3回以上依頼を成功させると「なかよし」になります。</p><div class="grid">${S.advs.map(a=>advCard(a,"list")).join("")}</div>`;
  if(tab==="tavern"){const chs=["pro","c1","c2","c3","c4","c5","c6","end"];
   M.innerHTML=`<h2>これまでの物語</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chs.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
   <h2>仲間たち</h2><div class="grid">${CH.map(c=>{const a=S.advs.find(x=>x.ck===c.k);if(!a)return `<div class="adv"><div class="por sil"><img src="${advURL({cls:c.cls,look:c.look},4)}" alt=""></div><div><b>？？？</b><small>${RANKS[c.join][0]}ランクに上がると出会える</small></div></div>`;
    return `<div class="adv">${por(a)}<div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><small>${c.bio}</small></div><div class="aff"><span class="hearts" title="親密度">${hearts(affLv(a),4)}</span><span>${AFF[affLv(a)]}</span><button class="sm" data-ch="${c.k}">くわしく ▶</button></div><div class="row" style="display:block;font-size:13px">${c.lines.slice(0,a.story||0).map(l=>`<div>${esc(l)}</div>`).join("")||`<span class="note">まだ多くを語らない。（いっしょに依頼を成功させると、少しずつ話してくれる）</span>`}${a.pq===2?`<div style="color:var(--gold)">${esc(c.pq.name)}：${esc(c.pq.end)}</div>`:""}</div></div>`}).join("")}</div>`}
  if(tab==="fac")M.innerHTML=`<p class="note">施設が増えると、1日の支出も少し増えます。</p><div class="grid">${Object.entries(FAC).map(([k,f])=>{const l=S.fac[k],max=l>=3;return `<div class="fac"><b>${f.n}</b><span class="pips">${[0,1,2].map(i=>`<i class="${i<l?"on":""}"></i>`).join("")}</span><p class="note">${f.d}</p><button class="sm" data-fac="${k}" ${max||S.gold<facCost(k)?"disabled":""}>${max?"最大":"増築する "+facCost(k)+"G"}</button></div>`}).join("")}</div>`;
+ if(tab==="items")M.innerHTML=itemsHTML();
  if(tab==="log")M.innerHTML=`<p class="note">成功 ${S.stats.ok}回・失敗 ${S.stats.ng}回・見つけたお宝 ${S.stats.treasure}個</p><div class="log">${S.log.slice(-120).reverse().map(l=>`<p class="${l.k||""}">${esc(l.t)}</p>`).join("")||"<p>まだ記録はありません。</p>"}</div>`}
 function addLog(t,k){S.log.push({t,k});if(S.log.length>300)S.log.splice(0,S.log.length-300)}
 let scene=null;
@@ -443,16 +457,108 @@ function affNext(a,c){const q=a.quests||0,s=affLv(a);
  if(s===2)return a.lv>=8?"もうすぐ、物語の依頼が届く。":`Lv8になると、物語の依頼が届く（いま Lv${a.lv}）。`;
  if(s===3)return `掲示板の「${esc(c.pq.name)}」に${esc(a.name)}を連れていき、成功させよう。`;
  return ""}
+
+/* ---------- お宝図鑑：見つけたお宝は図鑑に載り、仲間に1つずつ持たせられる ---------- */
+const ITEMS={
+ acorn:{n:"幸運のどんぐり",t:0,d:"持ち主のいるパーティは、お宝が見つかりやすい（+5%）"},
+ flask:{n:"旅人の水筒",t:0,d:"持ち主の疲れがたまりにくい（−30%）"},
+ whet:{n:"ぴかぴかの砥石",t:0,pw:.05,d:"持ち主の力 +5%"},
+ herbs:{n:"薬草袋",t:0,d:"持ち主がけがをしにくい"},
+ horn:{n:"狩人の角笛",t:2,ty:"hunt",d:"討伐の依頼で、パーティの力 +8%"},
+ charm:{n:"旅の守り札",t:2,ty:"escort",d:"護衛の依頼で、パーティの力 +8%"},
+ sachet:{n:"森の香袋",t:2,ty:"gather",d:"採集の依頼で、パーティの力 +8%"},
+ keys:{n:"古い鍵束",t:2,ty:"explore",d:"探索の依頼で、パーティの力 +8%"},
+ chart:{n:"星図のかけら",t:2,ty:"study",d:"調査の依頼で、パーティの力 +8%"},
+ cape:{n:"勇者のマント",t:4,pw:.12,d:"持ち主の力 +12%"},
+ grail:{n:"聖なる杯",t:4,d:"失敗しても、パーティのだれもけがをしない"},
+ scale:{n:"金の天秤",t:4,d:"パーティの報酬 +15%"},
+ quill:{n:"賢者の羽ペン",t:4,d:"持ち主の経験 +30%"},
+ dscale:{n:"竜のうろこ",t:6,pw:.2,d:"持ち主の力 +20%"},
+ torch:{n:"暁の灯火",t:6,d:"パーティの成功の目安 +5%"},
+ watch:{n:"オルドの懐中時計",t:6,d:"パーティの力 +10%"}};
+const hasIt=(ms,k)=>ms.some(a=>a&&a.it===k);
+function findItem(r){const pool=Object.keys(ITEMS).filter(k=>ITEMS[k].t<=r);const fresh=pool.filter(k=>!S.items[k]);const k=fresh.length&&Math.random()<.6?pick(fresh):pick(pool);const first=!S.items[k];S.items[k]=(S.items[k]||0)+1;return {k,first}}
+function itemNote(it){return it.first?`お宝「${ITEMS[it.k].n}」を見つけた！（お宝図鑑に載った）`:`お宝「${ITEMS[it.k].n}」をもう1つ見つけた`}
+
+/* ---------- 週の目標（7日ごと。達成すると報酬） ---------- */
+function ensureWeek(){const w=Math.floor((S.day-1)/7);if(S.week&&S.week.w===w)return;const r=S.rank,ty=pick(Object.keys(QT)),big=Math.round((60+r*r*40+r*40)*1.1);
+ const pool=[{k:"ok",n:3+(r>=3?1:0),txt:n=>`依頼を${n}回成功させる`},{k:"ty",ty,n:2,txt:n=>`${QT[ty].n}の依頼を${n}回成功させる`},{k:"tre",n:1+(r>=4?1:0),txt:n=>`お宝を${n}個見つける`},
+  {k:"big",n:1,v:big,txt:()=>`報酬${big}G以上の依頼を成功させる`},{k:"safe",n:1,txt:()=>"けが人を出さずに1週間を終える"}];
+ if(S.advs.length>=2)pool.push({k:"bond",n:1,txt:()=>"なかよしの組み合わせで依頼を成功させる"});
+ const g=[];const p=pool.slice();while(g.length<3&&p.length){const x=p.splice(Math.floor(Math.random()*p.length),1)[0];g.push({k:x.k,ty:x.ty,v:x.v,n:x.n,c:0,d:false,txt:x.txt(x.n)})}
+ S.week={w,end:w*7+7,g,hurt:false,all:false,rw:Math.round(80+r*r*30+r*60)}}
+function weekProg(k,out,cond){const W=S.week;if(!W)return;W.g.forEach(x=>{if(x.d||x.k!==k||(cond&&!cond(x)))return;x.c++;if(x.c>=x.n){x.d=true;S.gold+=W.rw;out.push(`<p class="good">★ 今週の目標「${esc(x.txt)}」を達成！（+${W.rw}G）</p>`);addLog(`今週の目標「${x.txt}」を達成（+${W.rw}G）`,"good")}})}
+
+/* ---------- 遠征中の分かれ道 ---------- */
+const FORK={safe:{n:"安全な回り道",d:.1,ex:"疲れ +15"},fast:{n:"近道を抜ける",d:-.1,ex:"報酬 +25%"},cave:{n:"気になる洞窟に寄る",d:-.05,ex:"お宝の見つかりやすさ +25%"}};
+const FORK_ASK={allen:["マスター、どっちに進もう？","normal"],mira:["マスター、どの道にしましょうか。","normal"],noel:["……道が分かれてる。どうする。","normal"],kai:["お、分かれ道だ。マスター、どうする？","smile"],sera:["選択肢は三つね。あなたの判断を聞かせて。","normal"],gald:["……分かれ道だ。決めてくれ。","normal"],yuna:["あ、あの……どっちに行けばいい？","worry"],borg:["ふむ、分かれ道じゃな。どうするかの。","normal"]};
+const clampC=c=>Math.max(.05,Math.min(.97,c));
+function showFork(){const m=S.missions.find(x=>x.fk==="ask");if(!m)return false;const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);const L=ms.find(a=>a.ck)||ms[0];if(!L){m.fk="none";return false}
+ const [line,ex]=L.ck?FORK_ASK[L.ck]:["どうする、マスター？","normal"];const face=L.ck?`<img class="face" src="faces/${L.ck}_${ex}.png" alt="">`:`<img class="face" src="${advURL(L,4)}" alt="">`;
+ $("ovBox").innerHTML=`<div class="note" style="margin:0 0 6px">分かれ道　「${esc(m.q.name)}」・帰還まであと${m.left}日</div><div style="min-height:100px">${face}<b style="font-weight:400;color:var(--accent)">${esc(L.name)}</b><p style="font-size:17px;margin-top:4px">${esc(line)}</p></div>
+ <p class="d" style="clear:both">${ms.map(a=>esc(a.name)).join("・")}の一行が、分かれ道に着いた。いまの成功の目安は ${Math.round(m.ch*100)}%。</p><div class="forks">${Object.entries(FORK).map(([k,o])=>`<button class="btn fk" data-fork="${m.q.id}:${k}"><b>${o.n}</b><small>成功の目安 ${Math.round(clampC(m.ch+o.d)*100)}%（${o.d>0?"+":"−"}${Math.round(Math.abs(o.d)*100)}%）・${o.ex}</small></button>`).join("")}</div>`;
+ $("ov").classList.add("on");SE.page();return true}
+function applyFork(v){const [qid,k]=v.split(":");const m=S.missions.find(x=>x.q.id==qid);if(!m||!FORK[k])return;m.fk=k;m.ch=clampC(m.ch+FORK[k].d);if(k==="fast")m.gm=1.25;if(k==="cave")m.tb=.25;if(k==="safe")m.fx=15;addLog(`「${m.q.name}」の一行は、${FORK[k].n}を選んだ（目安 ${Math.round(m.ch*100)}%）`);save()}
+
+/* ---------- 遠征の帰りの掛け合い ---------- */
+const TALK_PAIR=[
+ [["allen","ミラ、帰ったら何か作ってくれる？","smile"],["mira","はい。今日はがんばったので、お肉にしましょうね。","smile"]],
+ [["gald","……剣の振りが、オルドに似てきたな。","normal"],["allen","ほ、本当ですか！","surprise"]],
+ [["noel","……アレン、さっき右から来てた。気づいてた？","normal"],["allen","ぜんぜん……。ノエルがいてくれてよかった。","worry"]],
+ [["kai","ミラ姉、腹へった……。","worry"],["mira","ふふ、ちゃんとお弁当、持ってきてありますよ。","smile"]],
+ [["kai","ノエル、どっちが先に宝箱を見つけるか勝負な！","smile"],["noel","……もう見つけた。","normal"]],
+ [["sera","あなたの影の魔法、理屈を教えてくれない？","normal"],["yuna","え、えっと……感じるまま、です……。","shy"]],
+ [["sera","今回の作戦、わたしの計算どおりだったわね。","smile"],["allen","うん、セラのおかげだよ。","smile"]],
+ [["borg","若いの、腰が引けておったぞ。","smile"],["gald","……若いのは、やめてくれ。","worry"]],
+ [["borg","おぬしの祈りは、まっすぐでよい。","smile"],["mira","ボルグさんに言われると、照れますね。","shy"]],
+ [["yuna","ノエルさん、星、きれいだね。","smile"],["noel","……うん。帰り道は、あの星。","normal"]],
+ [["kai","ガルドのおっさん、背中が広すぎて前が見えねえ。","smile"],["gald","なら、後ろを守ってろ。","normal"]],
+ [["sera","その神殿の古文書、読ませてもらえる？","normal"],["borg","ふむ、学院の娘っ子に読めるかのう。","smile"]],
+ [["mira","ユナちゃん、寒くない？ マフラー貸しましょうか。","normal"],["yuna","……ありがとう。あったかい。","shy"]],
+ [["kai","アレン、おれの鍵開け、見た？","smile"],["allen","見たよ。あれは本当にすごい。","smile"]]];
+const TALK={allen:{o:["やった！ みんな、おつかれさま。","smile"],r:["うん、いい連携だった。","smile"],f:["……ごめん、ぼくがもっと強ければ。","sad"],c:["次は、きっとうまくいく。帰ろう。","normal"]},
+ mira:{o:["みなさん、けがはありませんか？","normal"],r:["ふふ、帰ったらお茶にしましょう。","smile"],f:["けがの手当て、急ぎますね……。","worry"],c:["無事に帰れたなら、それで十分です。","smile"]},
+ noel:{o:["……終わった。帰ろう。","normal"],r:["……悪くなかった。","smile"],f:["……読み違えた。","sad"],c:["……次は、勝てる。","normal"]},
+ kai:{o:["楽勝楽勝！ 報酬で何食う？","smile"],r:["へへっ、さすがおれたち！","smile"],f:["くっそー、あと少しだったのに！","sad"],c:["落ちこむなって。生きてりゃ次がある。","smile"]},
+ sera:{o:["当然の結果ね。","smile"],r:["まあ、悪くない動きだったわ。","normal"],f:["……計算が甘かったわ。","worry"],c:["失敗から学べばいいのよ。","normal"]},
+ gald:{o:["……よくやった。","normal"],r:["ああ。上出来だ。","smile"],f:["……引き際を誤った。","sad"],c:["生きて帰った。それでいい。","normal"]},
+ yuna:{o:["よ、よかった……うまくいった。","smile"],r:["……うん。うれしい。","shy"],f:["わ、わたしのせいかも……。","sad"],c:["……だいじょうぶ。みんな、いる。","smile"]},
+ borg:{o:["がっはっは、見事じゃ！","smile"],r:["うむ、灯の加護じゃな。","smile"],f:["むう、年には勝てんのう。","worry"],c:["くよくよするでない。飯を食って寝ることじゃ。","smile"]}};
+let lastTalk="";
+function talkHTML(ms,ok){const mk=ms.filter(a=>a.ck).map(a=>a.ck);if(mk.length<2||Math.random()>(ok?.45:.35))return "";let ln=null;
+ if(ok){const ps=TALK_PAIR.filter(p=>p.every(l=>mk.includes(l[0]))&&JSON.stringify(p)!==lastTalk);if(ps.length&&Math.random()<.7)ln=pick(ps)}
+ if(!ln){const a=pick(mk),b=pick(mk.filter(x=>x!==a));ln=ok?[[a,...TALK[a].o],[b,...TALK[b].r]]:[[a,...TALK[a].f],[b,...TALK[b].c]]}
+ lastTalk=JSON.stringify(ln);return `<div class="talk">${ln.map(([k,t,ex])=>`<div><img src="faces/${k}_${ex}.png" alt=""><span><b>${CH[CHK[k]].name}</b>${esc(t)}</span></div>`).join("")}</div>`}
+
+/* ---------- 親密度の節目の思い出（3回・6回成功で見られる。読み返しは「くわしく」から） ---------- */
+const MEMO={
+ allen:[[[null,"依頼から戻った夜。ギルドの灯の下で、アレンが剣の手入れをしていた。"],["allen","オルドさんに拾われたとき、ぼくは剣の持ち方も知らなかった。","shy"],["allen","今は少しだけ、マスターの役に立てているかな。","smile"]],
+  [[null,"朝早く、裏庭からアレンの素振りの音が聞こえてくる。"],["allen","強くなりたいのは、守りたい場所ができたからなんだ。","normal"],["allen","このギルドと、マスターと、みんなのことだよ。","smile"]]],
+ mira:[[[null,"台所から、いいにおいがしてきた。"],["mira","実家は小さな食堂なの。だから台所に立つと落ち着くんです。","smile"],["mira","マスターも、味見していきませんか？","shy"]],
+  [[null,"遠征から戻ると、ミラが戸口で待っていた。"],["mira","みんなが無事に帰ってくるのが、いちばんのごちそうです。","smile"],["mira","……あ、本物のごちそうも、ちゃんとありますからね。","shy"]]],
+ noel:[[[null,"屋根の上で、ノエルが夜空を見上げていた。"],["noel","……昔、森で迷子になった。星を見て帰った。","normal"],["noel","……マスターにも、星の読み方、教えようか。","shy"]],
+  [[null,"遠征の帰り道、ノエルがいつもより少しだけ後ろを歩いていた。"],["noel","……みんなの背中を守るのは、きらいじゃない。","smile"],["noel","……今のは、内緒。","shy"]]],
+ kai:[[[null,"カイが、ギルドの階段に座って銅貨をはじいていた。"],["kai","盗賊団のころは、明日のことなんて考えなかったな。","sad"],["kai","でも今は、明日の依頼が楽しみなんだ。へへっ。","smile"]],
+  [[null,"夕食のあと、カイがめずらしくまじめな顔をしていた。"],["kai","マスター、おれ、ここに来てよかったよ。","shy"],["kai","……な、なんだよ、その顔。照れるだろ！","surprise"]]],
+ sera:[[[null,"書庫で、セラが分厚い本に囲まれていた。"],["sera","学院では、本ばかり読んで友だちがいなかったの。","sad"],["sera","……べつに、寂しかったわけじゃないわよ。","worry"]],
+  [[null,"作戦会議のあと、セラが小さく笑った。"],["sera","……あなたたちといると、計算どおりにいかなくて楽しいわ。","smile"],["sera","次の作戦も、ちゃんと計算するけどね。","normal"]]],
+ gald:[[[null,"酒場の片すみで、ガルドが古い杯を傾けていた。"],["gald","オルドとは、酒場で殴り合ったのが出会いだ。","normal"],["gald","……あいつの拳は、重かった。","smile"]],
+  [[null,"訓練場で、ガルドが仲間たちの稽古を見ていた。"],["gald","若いもんが育つのを見るのは、悪くねえな。","smile"],["gald","……マスター、お前も含めてだ。","normal"]]],
+ yuna:[[[null,"ユナが、自分の影をじっと見つめていた。"],["yuna","影の魔法、こわくないの……？","worry"],[null,"「こわくないよ」と答えると、ユナは少しだけ顔を上げた。"],["yuna","……そっか。ありがとう、マスター。","shy"]],
+  [[null,"にぎやかな夕食の席で、ユナがくすくすと笑っていた。"],["yuna","ここなら、わたし、笑っていいんだね。","smile"],["yuna","……えへへ。","shy"]]],
+ borg:[[[null,"ボルグが、ギルドの灯を見つめて祈っていた。"],["borg","神殿の灯を見守るのが、一族の務めじゃった。","normal"],["borg","この灯も、よい灯じゃのう。","smile"]],
+  [[null,"酒場から、ボルグの豪快な笑い声が聞こえてきた。"],["borg","人間の作る酒も、なかなかうまいのう！","smile"],["borg","ほれ、マスターも一杯どうじゃ。がっはっは！","smile"]]]};
 function charHTML(k){const c=CH[CHK[k]],a=S.advs.find(x=>x.ck===k);if(!c||!a)return "";
  const s=affLv(a),st=a.story||0;
  const lines=c.lines.map((l,i)=>i<st?`<li>${esc(l)}</li>`:`<li class="d">？？？（いっしょに${[3,6][i]}回成功すると聞ける）</li>`).join("");
  const pals=S.advs.filter(b=>b!==a).map(b=>[b,S.bond[bkey(a.id,b.id)]||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
- const sc=Object.keys(SCENES).filter(id=>SCENES[id].l.some(l=>l[0]===k));
+ const sc=Object.keys(SCENES).filter(id=>!id.startsWith("m_")&&SCENES[id].l.some(l=>l[0]===k));
  return `<div class="chd"><div class="chd-hd"><img class="face" src="faces/${k}_${s>=2?"smile":"normal"}.png" alt="${esc(a.name)}"><div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><div class="d">Lv${a.lv}・いっしょに成功した依頼 ${a.quests||0}回</div><p>${c.bio}</p></div></div>
  <h3>親密度</h3><p><span class="hearts">${hearts(s,4)}</span>　${AFF[s]}</p>${s<4?`<p class="d">${affNext(a,c)}</p>`:""}
  <h3>打ち明け話</h3><ul>${lines}</ul>
  <h3>${esc(c.pq.name)}</h3><p${a.pq===2?' style="color:var(--gold)"':' class="d"'}>${a.pq===2?esc(c.pq.end):a.pq===1?"依頼が掲示板に届いている。":"まだ届いていない。"}</p>
  <h3>仲間との仲</h3>${pals.length?`<div class="bonds">${pals.map(([b,v])=>`<span>${v>=3?"♥ "+esc(b.name)+"（なかよし）":esc(b.name)+"（"+v+"/3）"}</span>`).join("")}</div>`:`<p class="d">まだ、いっしょに依頼をこなした仲間はいない。</p>`}
+ <h3>思い出</h3><div class="chd-sc">${[1,2].map(i=>{const id="m_"+k+"_"+i;return st>=i&&SCENES[id]?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？（${[3,6][i-1]}回成功）</button>`}).join("")}</div>
  <h3>登場する物語</h3><div class="chd-sc">${sc.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
  <div style="text-align:right;margin-top:12px"><button class="btn main">とじる</button></div></div>`}
 function promoHTML(a){const c=CH[CHK[a.ck]];return `<div style="text-align:center"><img class="promoimg" src="${advURL(a,7)}" alt="${esc(a.name)}（${CLS[a.cls].p}）"><h2 style="color:var(--ink);font-size:20px">${esc(a.name)}が${CLS[a.cls].p}になった！</h2><p>${c&&c.pq?esc(c.pq.end):"力が大きく上がりました。"}</p><button class="btn main">やったね</button></div>`}
@@ -468,34 +574,39 @@ function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.add("on");const b=$(
 $("ov").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.replay){playScene(b.dataset.replay);return}
  if(b.dataset.next!==undefined&&scene){scene.i++;if(scene.i<SCENES[scene.id].l.length){SE.page();sceneStep();return}scene=null;$("ov").classList.remove("on");render();if(S.story.pending.length)nextPending();return}
+ if(b.dataset.fork)applyFork(b.dataset.fork);
  if(b.id==="restart"){init();tab="board";selQ=null;party=[];promoQ=[]}
+ if(showFork())return;
  if(promoQ.length){const a=S.advs.find(x=>x.id===promoQ.shift());if(a){render();SE.fanfare();showOv(promoHTML(a));return}}
  $("ov").classList.remove("on");render();if(S.story.pending.length)setTimeout(nextPending,200)});
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;tab=b.dataset.t;SE.page();render();$("main").scrollTop=0});
-function gainXp(a,x){a.xp+=Math.round(x*(a.tr==="genius"?1.5:1));let up=0;while(a.xp>=needXp(a)){a.xp-=needXp(a);a.lv++;a.sal=Math.round(a.sal*1.05)+1;up++}return up}
+function gainXp(a,x){a.xp+=Math.round(x*(a.tr==="genius"?1.5:1)*(a.it==="quill"?1.3:1));let up=0;while(a.xp>=needXp(a)){a.xp-=needXp(a);a.lv++;a.sal=Math.round(a.sal*1.05)+1;up++}return up}
 /* ---------- 次の日 ---------- */
 $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out=[],rets=[];out.push(`<p class="d">— ${S.day}日目の夜 —</p>`);addLog(`— ${S.day}日目の夜 —`,"d");let anyOk=false,anyNg=false,anyUp=false,anyT=false,rankUp=false,ending=false;
- S.missions.forEach(m=>m.left--);const done=S.missions.filter(m=>m.left<=0);S.missions=S.missions.filter(m=>m.left>0);
- for(const m of done){const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);ms.forEach(a=>{a.st="idle";a.fat=Math.min(100,a.fat+(a.tr==="tough"?12:20)*m.q.days)});
+ ensureWeek();S.missions.forEach(m=>m.left--);const done=S.missions.filter(m=>m.left<=0);S.missions=S.missions.filter(m=>m.left>0);
+ S.missions.forEach(m=>{if(!m.fk&&!m.q.final&&Math.random()<.4)m.fk="ask"});
+ for(const m of done){const ms=m.ids.map(id=>S.advs.find(a=>a.id===id)).filter(Boolean);ms.forEach(a=>{a.st="idle";a.fat=Math.min(100,a.fat+Math.round((a.tr==="tough"?12:20)*m.q.days*(a.it==="flask"?.7:1))+(m.fx||0))});
   const ok=Math.random()<m.ch;const notes=[];if(ok)ms.forEach(a=>a.quests++);
-  if(ok)ms.forEach(a=>{const c=CH[CHK[a.ck]];if(!c)return;const th=[3,6][a.story||0];if(th&&a.quests>=th){notes.push(`${a.name}${c.lines[a.story]}`);a.story=(a.story||0)+1}});
+  if(ok)ms.forEach(a=>{const c=CH[CHK[a.ck]];if(!c)return;const th=[3,6][a.story||0];if(th&&a.quests>=th){notes.push(`${a.name}${c.lines[a.story]}`);a.story=(a.story||0)+1;const mid="m_"+a.ck+"_"+a.story;if(!S.story.seen.includes(mid)&&!S.story.pending.includes(mid))S.story.pending.push(mid)}});
   if(ok)for(let i=0;i<ms.length;i++)for(let j=i+1;j<ms.length;j++){const k=bkey(ms[i].id,ms[j].id);const before=S.bond[k]||0;S.bond[k]=before+(ms[i].tr==="cheer"||ms[j].tr==="cheer"?2:1);if(before<3&&S.bond[k]>=3)notes.push(`♥ ${ms[i].name}と${ms[j].name}がなかよしになった`)}
-  if(ok){anyOk=true;S.stats.ok++;const luck=ms.some(a=>a.tr==="lucky");const g=Math.round(m.q.gold*(luck?1.15:1));S.gold+=g;S.rep+=m.q.rep;
+  if(ok){anyOk=true;S.stats.ok++;const luck=ms.some(a=>a.tr==="lucky");const g=Math.round(m.q.gold*(luck?1.15:1)*(m.gm||1)*(hasIt(ms,"scale")?1.15:1));S.gold+=g;S.rep+=m.q.rep;
    const ups=ms.map(a=>gainXp(a,m.q.xp)?a.name+"がLv"+a.lv+"に":null).filter(Boolean);if(ups.length){anyUp=true;notes.push(ups.join("、")+"上がった")}
-   if(Math.random()<(luck?.3:.15)){anyT=true;S.stats.treasure++;const r=Math.random();
-    if(r<.45){const tg=Math.round(m.q.gold*.5);S.gold+=tg;notes.push(`お宝を見つけた！ 金貨 +${tg}G`)}
-    else if(r<.8){const a=pick(ms);if(a.eq<eqMax()){a.eq++;notes.push(`伝説の装備を見つけた！ ${a.name}の装備が+${a.eq}になった`)}else{S.gold+=200;notes.push("珍しい素材を見つけて売った（+200G）")}}
+   weekProg("ok",out);weekProg("ty",out,x=>x.ty===m.q.ty);weekProg("big",out,x=>g>=x.v);if(bondPairs(m.ids).length)weekProg("bond",out);
+   if(Math.random()<(luck?.3:.15)+(m.tb||0)+(hasIt(ms,"acorn")?.05:0)){anyT=true;S.stats.treasure++;weekProg("tre",out);const r=Math.random();
+    if(r<.55){const it=findItem(m.q.r||0);notes.push(itemNote(it))}
+    else if(r<.75){const tg=Math.round(m.q.gold*.5);S.gold+=tg;notes.push(`お宝を見つけた！ 金貨 +${tg}G`)}
+    else if(r<.9){const a=pick(ms);if(a.eq<eqMax()){a.eq++;notes.push(`伝説の装備を見つけた！ ${a.name}の装備が+${a.eq}になった`)}else{S.gold+=200;notes.push("珍しい素材を見つけて売った（+200G）")}}
     else{const g2=150+S.rank*60;S.gold+=g2;notes.push(`古い地図を見つけて売った（+${g2}G）`)}}
    if(m.q.exam){S.rank++;rankUp=true;notes.push(`ギルドが${RANKS[S.rank][0]}ランクに昇格した！`);addLog(`${RANKS[S.rank][0]}ランクに昇格`,"good");
     const sid="c"+S.rank;CH.filter(c=>c.join===S.rank&&!S.advs.some(a=>a.ck===c.k)).forEach(c=>{const avg=Math.max(1,Math.round(S.advs.reduce((a,x)=>a+x.lv,0)/S.advs.length)-1);S.advs.push(mkChar(c.k,avg))});if(SCENES[sid]&&sid!=="c6"&&!S.story.seen.includes(sid))S.story.pending.push(sid)}
    if(m.q.pq){const a=S.advs.find(x=>x.ck===m.q.pq);if(a){a.pq=2;a.promo=true;a.sal+=4;promoQ.push(a.id);const c=CH[CHK[a.ck]];notes.push(`${a.name}は${CLS[a.cls].p}になった！ ${c.pq.end}`);addLog(`${a.name}の物語が完結し、${CLS[a.cls].p}になった`,"good")}}
    if(m.q.final){S.cleared=true;ending=true;S.story.pending.push("end")}
    const t=`「${m.q.name}」成功！ 報酬 ${g}G${m.q.rep?"、評判 +"+m.q.rep:""}`;addLog(t+(notes.length?"（"+notes.join("、")+"）":""),"good");
-   rets.push(`<div class="ret ok" style="animation-delay:${rets.length*.25}s"><span class="ps">${ms.map(a=>`<img src="${advURL(a,3)}" alt="">`).join("")}</span><div><b style="font-weight:400">${esc(m.q.name)}</b><div class="good">報酬 ${g}G${m.q.rep?"・評判 +"+m.q.rep:""}</div>${notes.map(n=>`<div style="font-size:13px">${esc(n)}</div>`).join("")}</div><span class="stamp" style="animation-delay:${rets.length*.25+.2}s">成功</span></div>`)}
-  else{anyNg=true;S.stats.ng++;const pen=m.q.exam||m.q.final?0:Math.ceil(m.q.rep/3);S.rep=Math.max(0,S.rep-pen);const hurt=[];ms.forEach(a=>{gainXp(a,Math.round(m.q.xp/3));if(Math.random()<(a.tr==="careful"?.25:.55)){a.hurt=Math.max(1,rnd(2,4)-S.fac.inf);hurt.push(a.name)}});
+   rets.push(`<div class="ret ok" style="animation-delay:${rets.length*.25}s"><span class="ps">${ms.map(a=>`<img src="${advURL(a,3)}" alt="">`).join("")}</span><div><b style="font-weight:400">${esc(m.q.name)}</b><div class="good">報酬 ${g}G${m.q.rep?"・評判 +"+m.q.rep:""}</div>${notes.map(n=>`<div style="font-size:13px">${esc(n)}</div>`).join("")}${talkHTML(ms,true)}</div><span class="stamp" style="animation-delay:${rets.length*.25+.2}s">成功</span></div>`)}
+  else{anyNg=true;S.stats.ng++;const pen=m.q.exam||m.q.final?0:Math.ceil(m.q.rep/3);S.rep=Math.max(0,S.rep-pen);const hurt=[];const grail=hasIt(ms,"grail");ms.forEach(a=>{gainXp(a,Math.round(m.q.xp/3));if(!grail&&Math.random()<(a.tr==="careful"?.25:.55)*(a.it==="herbs"?.5:1)){S.week&&(S.week.hurt=true);a.hurt=Math.max(1,rnd(2,4)-S.fac.inf);hurt.push(a.name)}});
    if(hurt.length)notes.push(hurt.join("・")+"がけがをした");if(m.q.exam){S.quests.push(mkExam());notes.push("昇格試験は、また受けられます")}if(m.q.pq){const a=S.advs.find(x=>x.ck===m.q.pq);if(a)a.pq=0;notes.push("物語の依頼は、また届きます")}if(m.q.final){S.quests.push(mkFinal());notes.push("魔王の城には、また挑めます")}
    addLog(`「${m.q.name}」失敗${pen?"、評判 −"+pen:""}${notes.length?"（"+notes.join("、")+"）":""}`,"bad");
-   rets.push(`<div class="ret ng" style="animation-delay:${rets.length*.25}s"><span class="ps">${ms.map(a=>`<img src="${advURL(a,3)}" alt="" style="filter:grayscale(.6)">`).join("")}</span><div><b style="font-weight:400">${esc(m.q.name)}</b><div class="bad">果たせなかった${pen?"・評判 −"+pen:""}</div>${notes.map(n=>`<div style="font-size:13px">${esc(n)}</div>`).join("")}</div><span class="stamp" style="animation-delay:${rets.length*.25+.2}s">失敗</span></div>`)}}
+   rets.push(`<div class="ret ng" style="animation-delay:${rets.length*.25}s"><span class="ps">${ms.map(a=>`<img src="${advURL(a,3)}" alt="" style="filter:grayscale(.6)">`).join("")}</span><div><b style="font-weight:400">${esc(m.q.name)}</b><div class="bad">果たせなかった${pen?"・評判 −"+pen:""}</div>${notes.map(n=>`<div style="font-size:13px">${esc(n)}</div>`).join("")}${talkHTML(ms,false)}</div><span class="stamp" style="animation-delay:${rets.length*.25+.2}s">失敗</span></div>`)}}
  S.advs.forEach(a=>{if(a.st==="away")return;if(a.hurt>0){a.hurt--;a.fat=Math.max(0,a.fat-15)}else{a.fat=Math.max(0,a.fat-(20+10*S.fac.inn));if(S.fac.train&&gainXp(a,4*S.fac.train))anyUp=true}});
  const cost=daily();S.gold-=cost;out.push(`<p>給料と維持費 −${cost}G</p>`);addLog(`給料と維持費 −${cost}G`);
  S.quests.forEach(q=>{if(!q.final)q.exp--});const gone=S.quests.filter(q=>q.exp<=0&&!q.exam).length;const exGone=S.quests.some(q=>q.exp<=0&&q.exam);S.quests=S.quests.filter(q=>q.exp>0);
@@ -506,7 +617,8 @@ $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out
  if(S.rank===6&&!S.cleared&&!S.quests.some(q=>q.final)&&!S.missions.some(m=>m.q.final)){S.quests.push(mkFinal());if(!S.story.seen.includes("c6")&&!S.story.pending.includes("c6"))S.story.pending.push("c6")}
  if(Math.random()<.1+.05*S.fac.tav){const q=mkQuest();q.name="【緊急】"+q.name;q.gold=Math.round(q.gold*1.8);q.rep=Math.round(q.rep*1.5);q.exp=2;q.urgent=true;S.quests.push(q);out.push(`<p class="good">緊急の依頼が届いた！ 報酬がいつもより多い。</p>`)}
  if(Math.random()<.07){const g=rnd(30,80)*(1+S.rank);S.gold+=g;out.push(`<p class="good">町の人から寄付が届いた（+${g}G）</p>`);addLog(`寄付 +${g}G`,"good")}
- S.day++;
+ if(S.week&&S.day>=S.week.end){const W=S.week;if(!W.hurt)weekProg("safe",out);const n=W.g.filter(x=>x.d).length;out.push(`<p class="${n?"good":"d"}">今週の目標：${n} / ${W.g.length} 達成</p>`);if(n===W.g.length&&!W.all){W.all=true;const it=findItem(S.rank);S.stats.treasure++;anyT=true;out.push(`<p class="good">★ 今週の目標をすべて達成！ お礼に「${ITEMS[it.k].n}」が届いた${it.first?"（お宝図鑑に載った）":""}</p>`)}}
+ S.day++;ensureWeek();
  if(S.gold<0){S.red++;out.push(`<p class="bad">資金が赤字です（${S.red}日目）。3日続くとギルドがつぶれます。</p>`)}else S.red=0;
  let extra="";if(S.red>=3){S.over=true;extra=`<p class="bad" style="font-size:20px">資金が尽き、ギルドは解散となった…</p><button class="btn main" id="restart">最初からやり直す</button>`}
  else if(ending)extra=`<p class="good" style="font-size:20px;color:#8a3ab0">魔王は倒れ、国に暁が戻った！</p><p>「暁の灯」は伝説のギルドとして語り継がれることになりました。${S.day-1}日での達成です。おめでとうございます！</p><button class="btn main">このまま続ける</button>`;
@@ -526,17 +638,20 @@ $("main").addEventListener("click",e=>{const rp=e.target.closest("[data-replay]"
  if(b.dataset.promo){const a=S.advs.find(x=>x.id==b.dataset.promo);if(!a||a.promo||a.lv<10||S.gold<1000)return;S.gold-=1000;a.promo=true;a.sal+=4;SE.fanfare();addLog(`${a.name}が${CLS[a.cls].p}に転職した`,"good");
   showOv(`<div style="text-align:center"><img src="${advURL(a,7)}" alt="" style="width:128px;height:128px;image-rendering:pixelated"><h2 style="color:var(--ink);font-size:20px">${esc(a.name)}が${CLS[a.cls].p}になった！</h2><p>力が大きく上がりました。</p><button class="btn main">やったね</button></div>`);save()}
  if(b.dataset.fac){const k=b.dataset.fac,c=facCost(k);if(S.gold>=c&&S.fac[k]<3){S.gold-=c;S.fac[k]++;addLog(`${FAC[k].n}を増築した`,"good");SE.build();toast(FAC[k].n+"を増築した");save();render()}}});
+$("main").addEventListener("change",e=>{const sel=e.target.closest("select[data-give]");if(!sel)return;const k=sel.dataset.give,slot=+sel.dataset.slot;const hs=S.advs.filter(a=>a.it===k);const prev=hs[slot];const to=sel.value?S.advs.find(a=>a.id==sel.value):null;
+ if(prev&&prev.st==="away")return render();if(to&&to.st==="away")return render();if(prev)prev.it=null;if(to){to.it=k;toast(to.name+"に「"+ITEMS[k].n+"」を持たせた")}SE.pick();save();const st=$("main").scrollTop;render();$("main").scrollTop=st});
 $("main").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.pk){e.preventDefault();e.target.click()}});
-render();if(S.story.pending.length)setTimeout(nextPending,300);
+render();if(S.missions.some(m=>m.fk==="ask"))setTimeout(()=>{if(!$("ov").classList.contains("on"))showFork()},350);else if(S.story.pending.length)setTimeout(nextPending,300);
 window.__guild={get S(){return S},render,chanceOf};
 addEventListener("gm-save-request",()=>{try{save()}catch(e){}});
 }
 </script>
 <template id="gm-help-tpl"><h2>冒険者ギルド「暁の灯」</h2><p>姿を消した先代マスター・オルドに代わって、小さなギルド「暁の灯」を立て直しましょう。仲間たちと依頼をこなして評判を集め、昇格試験に合格するたびに物語が進み、新しい仲間と出会います。オルドの行方を追い、最後の大仕事へ。</p>
-<h3>遊び方</h3><ul><li>「依頼掲示板」でパーティを組み（最大4人）、冒険者を送り出します。成功の目安が％で出ます。</li><li>「次の日へ」で日が進みます。遠征中のパーティは、掲示板の上の道を進んでいきます。帰ってくると、夜の報告で結果が出ます。</li><li>毎日、給料と施設の維持費がかかります。3日続けて赤字になるとギルドはつぶれます。</li></ul>
+<h3>遊び方</h3><ul><li>「依頼掲示板」でパーティを組み（最大4人）、冒険者を送り出します。成功の目安が％で出ます。</li><li>「次の日へ」で日が進みます。遠征中のパーティは、掲示板の上の道を進んでいきます。帰ってくると、夜の報告で結果が出ます。</li><li>遠征の途中で、分かれ道に着くことがあります。「安全な回り道」（成功しやすいが疲れる）・「近道」（失敗しやすいが報酬が多い）・「洞窟に寄る」（少し失敗しやすいがお宝が見つかりやすい）から選びます。</li><li>掲示板の上に「今週の目標」が3つ出ます。達成するとお金がもらえ、7日のうちにすべて達成するとお宝も届きます。</li><li>毎日、給料と施設の維持費がかかります。3日続けて赤字になるとギルドはつぶれます。</li></ul>
 <h3>パーティの力</h3><ul><li>依頼ごとのおすすめの職業を入れると、力が上がります。職業がばらけているほど少し上がります。</li><li>いっしょに3回以上依頼を成功させた2人は「なかよし」になり、同じパーティだと力が5%上がります。</li><li>依頼から戻ると疲れがたまります。疲れていると力が落ちるので、休ませて回復させましょう（宿屋で回復が早くなります）。</li><li>「冒険者」タブで装備を強化できます。</li></ul>
-<h3>仲間と物語</h3><ul><li>仲間は8人です。最初の3人のほかは、ランクが上がるごとに物語の中で出会います。</li><li>いっしょに依頼を成功させるうちに、仲間は少しずつ自分のことを話してくれます。</li><li>Lv8になって依頼を6回成功させると、その仲間の「物語の依頼」が届きます。本人を連れて成功すると、上級職（騎士・賢者・司祭・忍者・狩人）になれます。</li><li>「仲間と物語」タブで、これまでの物語を読み返せます。仲間の「くわしく」からは、親密度・打ち明け話・物語の依頼の進み具合・仲間どうしの仲と、その仲間が出てくる物語を見られます。</li></ul>
+<h3>仲間と物語</h3><ul><li>仲間は8人です。最初の3人のほかは、ランクが上がるごとに物語の中で出会います。</li><li>いっしょに依頼を成功させるうちに、仲間は少しずつ自分のことを話してくれます（3回・6回で「思い出」の場面が見られます）。</li><li>仲間を2人以上いっしょに送り出すと、帰りに会話が聞けることがあります。</li><li>Lv8になって依頼を6回成功させると、その仲間の「物語の依頼」が届きます。本人を連れて成功すると、上級職（騎士・賢者・司祭・忍者・狩人）になれます。</li><li>「仲間と物語」タブで、これまでの物語を読み返せます。仲間の「くわしく」からは、親密度・打ち明け話・物語の依頼の進み具合・仲間どうしの仲と、その仲間が出てくる物語を見られます。</li></ul>
 <h3>ランクと昇格試験</h3><ul><li>評判が次のランクの基準に届くと、昇格試験の依頼が届きます。合格するとランクが上がり、より難しくて報酬の多い依頼が来るようになります。</li><li>試験に失敗しても、評判は下がらず、また受けられます。</li><li>依頼の成功時に、お宝や伝説の装備が見つかることがあります。</li></ul>
+<h3>お宝図鑑</h3><ul><li>見つけたお宝は「お宝図鑑」タブに載ります（全16種類）。ランクの高い依頼ほど、めずらしいお宝が見つかります。</li><li>お宝は仲間に1つずつ持たせられ、力が上がる・けがをしにくい・報酬が増えるなどの効果があります。同じお宝を2つ以上持っていれば、別の仲間にも持たせられます。</li></ul>
 <h3>施設</h3><ul><li>訓練場：待機中の冒険者が経験を積む。医務室：けがが早く治る。宿屋：疲れがよく取れる。</li><li>鍛冶屋：装備の強化が安くなり、上限も上がる。酒場：報酬の多い緊急の依頼が届きやすくなる。掲示板：依頼が増え、報酬も上がる。</li></ul>
 </template>
 <!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
