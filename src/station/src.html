@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小さな駅の運行係</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 指令所の落ち着いた緊張感。街の暮らしを線でつなぐ
+   IDEA: 夜の運行指令盤。町と町を線路で結び、色ごとの路線を走らせる
+   PICTURE: 川の流れる町の地図、色とりどりの路線、駅に並ぶ人の点
+   COLOUR and TYPE: 指令盤の濃紺、路線ごとの色、町の種類の色。BIZ UDPGothic
+   LAYOUT: 時計と数字の帯、地図（左）、操作パネル（右）。1画面に収める */
+:root{color-scheme:light dark;--bg:light-dark(#e9edf1,#0b1118);--ink:light-dark(#14202b,#e6edf3);--mute:light-dark(#5a6a78,#8d9cab);
+--panel:#0f1b27;--card:light-dark(#fff,#15202b);--accent:#f2b630;--red:#e8573f;--green:#5fd0a4;--line:light-dark(#d3dbe2,#22303e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "BIZ UDPGothic",system-ui,sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(1.5vw,8px);margin:auto;width:100%;max-width:1400px}
+.topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hud{flex:none;background:var(--panel);color:#cfe0ee;border-radius:12px;padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.hud small{display:block;font-size:11px;color:#8ea6ba;line-height:1.2}.hud b{font-size:17px;font-variant-numeric:tabular-nums;color:#fff;font-weight:700;display:inline-block}
+.hud .clock b{font-size:24px;color:var(--accent);min-width:3.2em}
+.hud .w5{min-width:5.5em}.hud .w4{min-width:4em}
+.tag{border-radius:999px;padding:2px 10px;font-size:13px;background:#2a3d50;color:#cfe0ee}
+.tag.rush{background:var(--red);color:#fff}.tag.hol{background:#3a7a5a;color:#fff}
+.neg{color:var(--red)!important}
+.ctrl{display:flex;gap:6px;align-items:center;margin-left:auto}
+.seg{display:flex;border:1px solid #3a5068;border-radius:10px;overflow:hidden}
+.seg button{border:0;background:transparent;color:#cfe0ee;min-height:36px;min-width:40px;padding:2px 8px}
+.seg button.on{background:var(--accent);color:#1b1400;font-weight:700}
+.snd{min-height:36px;min-width:40px;border-radius:10px;border:1px solid #3a5068;background:transparent;color:#cfe0ee}
+.snd.off{opacity:.5;text-decoration:line-through}
+.goal{flex:none;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;font-size:13px;background:#162636;color:#cfe0ee;border-radius:10px;padding:4px 12px}
+.goal b{color:var(--accent)}.goal .pb{flex:1 1 120px;height:7px;background:#22303e;border-radius:9px;overflow:hidden}.goal .pb i{display:block;height:100%;background:var(--accent);transition:width .4s}
+.goal.done .pb i{background:var(--green)}
+.main{flex:1;min-height:0;display:flex;gap:8px}
+.mapw{flex:1;min-width:0;position:relative;background:var(--panel);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.mode{position:absolute;left:10px;top:10px;right:10px;display:none;gap:8px;align-items:center;flex-wrap:wrap;background:#000c;color:#fff;border-radius:10px;padding:6px 10px;font-size:14px}
+.mode.on{display:flex}.mode b{color:var(--accent)}
+.mode button{min-height:36px;border-radius:9px;border:2px solid #fff;background:transparent;padding:2px 12px}
+.mode button.go{background:var(--accent);border-color:var(--accent);color:#1b1400;font-weight:700}
+.alert{position:absolute;left:10px;bottom:10px;display:none;gap:8px;align-items:center;background:var(--red);color:#fff;border-radius:10px;padding:6px 10px;font-size:14px;flex-wrap:wrap}
+.alert.on{display:flex}.alert button{min-height:34px;border-radius:9px;border:2px solid #fff;background:transparent;padding:2px 10px}
+.side{width:320px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.box h2{font-size:14px;margin:0 0 4px;color:var(--mute);font-weight:700;display:flex;align-items:center;gap:6px}
+.btn{min-height:38px;border-radius:9px;border:2px solid var(--ink);background:transparent;padding:2px 10px;text-align:left}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#1b1400;font-weight:700}
+.btn.full{width:100%;margin-top:4px}
+.lcard{border:1px solid var(--line);border-left:8px solid;border-radius:10px;padding:6px 8px;margin-top:6px}
+.lcard .nm{font-weight:700}.lcard .st{font-size:12px;color:var(--mute)}
+.lcard .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.lcard .row button{min-height:34px;border-radius:8px;border:1px solid var(--line);background:transparent;padding:0 10px}
+.lcard.sel{box-shadow:0 0 0 2px var(--accent)}
+.tn{font-variant-numeric:tabular-nums;min-width:3.5em;text-align:center}
+.info{font-size:13px}.info .k{color:var(--mute)}
+.up{display:grid;gap:4px}.up button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:transparent;text-align:left;padding:2px 10px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.up button small{color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+.toasts{position:fixed;right:14px;bottom:14px;display:grid;gap:6px;z-index:20;max-width:min(340px,90vw);pointer-events:none}
+.toast{background:#0f1b27;color:#e6edf3;border-left:5px solid #8ea6ba;border-radius:10px;padding:8px 12px;box-shadow:0 10px 24px -10px #000;font-size:14px;animation:tin .25s}
+.toast.bad{border-color:var(--red)}.toast.good{border-color:var(--green)}.toast.info{border-color:var(--accent)}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+.ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:9}.ov.on{display:grid}
+.rep{background:var(--card);border-radius:16px;padding:18px 20px;max-width:460px;width:100%;max-height:calc(100dvh - 32px);overflow:auto}
+.rep h2{margin:0}.rep table{width:100%;border-collapse:collapse;margin:8px 0 12px}.rep td{padding:4px 0;border-bottom:1px solid var(--line)}.rep td+td{text-align:right;font-variant-numeric:tabular-nums}
+.rep .btn{width:100%;text-align:center}
+@media(max-width:820px){.main{flex-direction:column}.mapw{flex:none;height:46dvh}.side{width:auto;flex:1}.ctrl{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar"><h1>小さな駅の運行係</h1><div id="gm-tools"></div></div>
+<div class="hud" id="hud">
+ <div class="clock"><small id="dayL">1日目（月）</small><b id="clock">5:00</b></div>
+ <span class="tag" id="tz">早朝</span><span class="tag" id="wx">晴れ</span>
+ <div><small>資金</small><b id="money" class="w5">0円</b></div>
+ <div><small>今日運んだ人</small><b id="carried" class="w4">0人</b></div>
+ <div><small>あきらめた人</small><b id="gaveup" class="w4">0人</b></div>
+ <div><small>評判</small><b id="rep" class="w4">100</b></div>
+ <div class="ctrl"><div class="seg" id="spd" role="group" aria-label="速さ"><button data-s="0" aria-label="一時停止">❚❚</button><button data-s="1" class="on">×1</button><button data-s="2">×2</button><button data-s="4">×4</button></div><button class="snd" id="sndBtn" aria-label="音のオンとオフ">♪</button></div>
+</div>
+<div class="goal" id="goal"></div>
+<div class="main">
+ <div class="mapw" id="mapw"><canvas id="cv" aria-label="路線図。駅をタップすると情報、線路をタップすると複線化できます"></canvas>
+  <div class="mode" id="mode"></div>
+  <div class="alert" id="alert" role="alert"><span id="alertT"></span><button id="rescue"></button></div>
+ </div>
+ <div class="side" id="side"></div>
+</div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="ov" id="ov"><div class="rep" id="repBox"></div></div>
+<script>
+{
+AUDIOENGINE
+/* ---------- データ ---------- */
+const TYPES={home:{n:"住宅地",g:"家",c:"#7fc8f0"},office:{n:"オフィス街",g:"会",c:"#f2b630"},school:{n:"学校",g:"学",c:"#5fd0a4"},shop:{n:"商店街",g:"店",c:"#e48be0"},sight:{n:"観光地",g:"観",c:"#ff8a5a"}};
+const ST=[
+ {n:"中央",t:"office",x:470,y:300,d:1},{n:"本町",t:"home",x:320,y:240,d:1},{n:"学園前",t:"school",x:440,y:460,d:1},{n:"ひばり台",t:"home",x:290,y:410,d:1},{n:"駅前通り",t:"shop",x:570,y:190,d:1},
+ {n:"丘の上",t:"home",x:170,y:150,d:2},{n:"ビジネス街",t:"office",x:790,y:250,d:3},{n:"さくら台",t:"home",x:860,y:100,d:4},{n:"みなと",t:"sight",x:830,y:520,d:5},
+ {n:"森の口",t:"home",x:600,y:560,d:6},{n:"大学前",t:"school",x:920,y:360,d:7},{n:"湖畔",t:"sight",x:110,y:520,d:8},{n:"にぎわい横丁",t:"shop",x:170,y:320,d:9},{n:"山麓",t:"sight",x:390,y:70,d:10}];
+const RIVER=[[690,-10],[655,120],[700,270],[660,420],[705,630]];
+const LCOL=["#f2b630","#5fd0a4","#8fb3ff","#e48be0","#ff8a5a","#c9a0ff"];const LNAME=["きいろ線","みどり線","あお線","もも線","だいだい線","むらさき線"];
+const MAXD=290,W=1000,H=600,DAYS=["月","火","水","木","金","土","日"];
+const WXS=[{n:"晴れ",sp:1,dm:1,br:1},{n:"くもり",sp:1,dm:.95,br:1},{n:"雨",sp:.85,dm:.85,br:1.4},{n:"雪",sp:.65,dm:.75,br:2.2}];
+const KEY="eki-unkou-v3";
+const $=id=>document.getElementById(id);
+const yen=v=>(v<0?"−":"")+Math.abs(Math.round(v)).toLocaleString("ja-JP")+"円";
+const dist=(a,b)=>Math.hypot(ST[a].x-ST[b].x,ST[a].y-ST[b].y);
+const skey=(a,b)=>a<b?a+"-"+b:b+"-"+a;
+function cross(p,q,r,s){const d=(q[0]-p[0])*(s[1]-r[1])-(q[1]-p[1])*(s[0]-r[0]);if(!d)return false;const u=((r[0]-p[0])*(s[1]-r[1])-(r[1]-p[1])*(s[0]-r[0]))/d,v=((r[0]-p[0])*(q[1]-p[1])-(r[1]-p[1])*(q[0]-p[0]))/d;return u>=0&&u<=1&&v>=0&&v<=1}
+const bridge=(a,b)=>RIVER.some((p,i)=>i<RIVER.length-1&&cross([ST[a].x,ST[a].y],[ST[b].x,ST[b].y],p,RIVER[i+1]));
+const segCost=(a,b)=>Math.round(dist(a,b)*4*(bridge(a,b)?2:1)/50)*50;
+/* ---------- 状態 ---------- */
+let S;
+function fresh(){return{day:1,money:6000,rep:100,open:1,conn:{},segs:{},lines:[],cap:16,spd:0,pat:0,red:0,wx:0,nextWx:0,fest:null,nextFest:null,best:0}}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.lines)S=fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const R={min:300,time:0,trains:[],wait:{},ds:null,route:{},speed:1,paused:false,over:false,goal:null,goalDone:false,lastZone:"",brkAlert:false};
+const visible=i=>ST[i].d<=S.open;
+const onLine=i=>S.lines.some(l=>l.st.includes(i));
+const holiday=()=>(S.day-1)%7>=5;
+const hour=()=>R.min/60;
+function zone(){const h=hour();if(holiday()){if(h<9)return["休日の朝",.6];if(h<18)return["休日の日中",1.3];return["休日の夜",.6]}
+ if(h<7)return["早朝",.5];if(h<9)return["朝ラッシュ",2.4];if(h<16)return["日中",.9];if(h<19)return["夕ラッシュ",2.2];if(h<22)return["夜",.8];return["深夜",.3]}
+const festOn=()=>S.fest!==null&&hour()>=11&&hour()<21&&onLine(S.fest);
+/* 時間帯ごとに、どの町から人が出て、どの町へ向かうか */
+function originMul(t){const z=zone()[0];
+ if(z==="朝ラッシュ")return t==="home"?3:.4;if(z==="夕ラッシュ")return t==="office"?2.6:t==="school"?2.2:t==="shop"?1:.5;
+ if(z==="夜")return t==="shop"?1.6:t==="office"?1.2:.6;if(z.startsWith("休日"))return t==="home"?1.6:t==="sight"?1.2:.8;return 1}
+function destW(t){const z=zone()[0];
+ if(z==="朝ラッシュ")return{office:4,school:3.2,shop:.4,sight:.2,home:.3}[t];if(z==="夕ラッシュ"||z==="夜")return{home:4,shop:1.4,office:.3,school:.1,sight:.3}[t];
+ if(z.startsWith("休日"))return{shop:3,sight:3.2,home:1,office:.2,school:.1}[t];return{shop:2,sight:1,home:1,office:1,school:.4}[t]}
+const PAT=()=>30+8*S.pat,TSPD=()=>42*(1+.2*S.spd);
+/* ---------- 経路（乗り換えも考えて、いちばん楽な行き方） ---------- */
+function buildRoutes(){R.route={};const N=ST.length;
+ for(let s=0;s<N;s++){if(!onLine(s))continue;const D=Array(N).fill(1e9),first=Array(N).fill(null),done=Array(N).fill(false);D[s]=0;
+  for(;;){let u=-1;for(let i=0;i<N;i++)if(!done[i]&&D[i]<1e9&&(u<0||D[i]<D[u]))u=i;if(u<0)break;done[u]=true;
+   S.lines.forEach((L,li)=>{const iu=L.st.indexOf(u);if(iu<0)return;L.st.forEach((t,it)=>{if(t===u)return;const c=D[u]+3+Math.abs(it-iu);if(c<D[t]){D[t]=c;first[t]=u===s?{li,a:t}:first[u]}})})}
+  R.route[s]={};for(let d=0;d<N;d++)if(first[d])R.route[s][d]=first[d]}}
+/* ---------- 列車 ---------- */
+function rebuildTrains(li){R.trains=R.trains.filter(t=>t.li!==li);const L=S.lines[li];if(!L)return;const n=L.st.length;
+ for(let k=0;k<L.trains;k++){const f=L.trains>1?k/(L.trains):0;let pos=Math.round(f*(2*(n-1)));let dir=1,i=pos;if(pos>n-1){i=2*(n-1)-pos;dir=-1}if(i===n-1)dir=-1;if(i===0)dir=1;
+  R.trains.push({li,i,dir,st:"dwell",t:.5+k*.3,prog:0,from:0,to:0,pax:[],brk:0,id:Math.random()})}}
+function rebuildAll(){R.trains=[];S.lines.forEach((_,li)=>rebuildTrains(li));buildRoutes()}
+const moving=(a,b)=>R.trains.filter(t=>t.st==="move"&&skey(S.lines[t.li].st[t.from],S.lines[t.li].st[t.to])===skey(a,b));
+function canEnter(a,b){const m=moving(a,b);if(!m.length)return true;const sg=S.segs[skey(a,b)];if(!sg||!sg.dbl)return false;const dir=a<b;return!m.some(t=>(S.lines[t.li].st[t.from]<S.lines[t.li].st[t.to])===dir)}
+function arrive(t){const L=S.lines[t.li],s=L.st[t.i];let moved=0;
+ if(t.i+t.dir<0||t.i+t.dir>=L.st.length)t.dir=-t.dir;
+ t.pax.forEach(p=>p.h++);
+ const stay=[];for(const p of t.pax){if(p.a===s){moved++;if(p.d===s){const f=8+3*p.h+(p.x?3:0);S.money+=f;R.ds.inc+=f;R.ds.c++;if(p.x)R.ds.x++;if(festOn()&&s===S.fest)R.ds.fest++}else{(R.wait[s]=R.wait[s]||[]).push({d:p.d,born:R.time,h:p.h,x:1})}}else stay.push(p)}
+ t.pax=stay;if(moved)SE.chime();
+ const q=R.wait[s]||[];const rt=R.route[s]||{};let room=S.cap-t.pax.length;
+ for(let k=0;k<q.length&&room>0;){const p=q[k],r=rt[p.d];if(r&&r.li===t.li){const ia=L.st.indexOf(r.a);if((ia-t.i)*t.dir>0){q.splice(k,1);t.pax.push({d:p.d,a:r.a,h:p.h,x:p.x});room--;moved++;continue}}k++}
+ t.st="dwell";t.t=.8+.08*moved}
+/* ---------- 1回分の進行 ---------- */
+let genAcc=0;
+function step(dt){R.time+=dt;R.min+=dt*5;const Wx=WXS[S.wx];
+ genAcc+=dt;if(genAcc>=.25){const g=genAcc;genAcc=0;gen(g);patience()}
+ for(const t of R.trains){const L=S.lines[t.li];if(!L)continue;
+  if(t.brk>0){t.brk-=dt;continue}
+  if(t.st==="move"){const a=L.st[t.from],b=L.st[t.to];t.prog+=dt*TSPD()*Wx.sp/dist(a,b);if(Math.random()<.003*Wx.br*dt){t.brk=15;SE.alarm();toast(LNAME[L.c]+"の列車が故障しました。","bad")}if(t.prog>=1){t.i=t.to;arrive(t)}continue}
+  if(t.st==="dwell"){t.t-=dt;if(t.t<=0)t.st="wait";continue}
+  if(t.i+t.dir<0||t.i+t.dir>=L.st.length)t.dir=-t.dir;const nx=t.i+t.dir;
+  if(canEnter(L.st[t.i],L.st[nx])){t.st="move";t.from=t.i;t.to=nx;t.prog=0;if(Math.random()<.15)SE.bell()}}
+ if(R.min>=1440)endDay()}
+function gen(dt){const Wx=WXS[S.wx];
+ for(let s=0;s<ST.length;s++){if(!onLine(s)||!R.route[s])continue;const tt=ST[s].t;let r=.45*(1+.06*Math.min(S.day-1,10))*originMul(tt)*zone()[1]*(S.rep/100)*Wx.dm;if(festOn()&&s===S.fest)r*=2.5;
+  if(Math.random()>=r*dt)continue;const cands=Object.keys(R.route[s]).map(Number);if(!cands.length)continue;
+  let tot=0;const w=cands.map(d=>{let v=destW(ST[d].t)||.2;if(festOn()&&d===S.fest)v*=4;tot+=v;return v});let x=Math.random()*tot,d=cands[0];for(let k=0;k<cands.length;k++){if((x-=w[k])<0){d=cands[k];break}}
+  const q=(R.wait[s]=R.wait[s]||[]);if(q.length>=40){R.ds.g++;continue}q.push({d,born:R.time,h:0,x:0})}}
+function patience(){for(const s in R.wait){const q=R.wait[s];while(q.length&&R.time-q[0].born>PAT()){q.shift();R.ds.g++}
+  for(let k=q.length-1;k>=0;k--)if(R.time-q[k].born>PAT()){q.splice(k,1);R.ds.g++}}}
+/* ---------- 目標 ---------- */
+function makeGoal(){const n=S.lines.length,o=[{k:"carry",v:Math.round((120+60*Math.min(8,S.day))*S.rep/100/10)*10,t:v=>v+"人以上運ぶ",r:1500},{k:"giveup",v:20,t:v=>"あきらめる人を"+v+"人以下にする",r:1500}];
+ if(n>=2)o.push({k:"x",v:30+10*Math.min(6,S.day),t:v=>"乗り換えた人を"+v+"人以上運ぶ",r:1800});
+ const un=ST.map((_,i)=>i).filter(i=>visible(i)&&!onLine(i)&&ST[i].d>1);if(un.length)o.push({k:"open",v:1,s:un[0],t:()=>ST[un[0]].n+"に線路をつなぐ",r:2000});
+ if(S.fest!==null)o.push({k:"fest",v:50,t:v=>ST[S.fest].n+"の祭り客を"+v+"人以上運ぶ",r:2500});
+ return o[Math.floor(Math.random()*o.length)]}
+const newDS=()=>({c:0,g:0,inc:0,x:0,fest:0,build:0});
+function goalProg(){const g=R.goal,d=R.ds;return g.k==="carry"?d.c:g.k==="giveup"?d.g:g.k==="x"?d.x:g.k==="fest"?d.fest:onLine(g.s)?1:0}
+function goalOk(){const p=goalProg();return R.goal.k==="giveup"?p<=R.goal.v:p>=R.goal.v}
+/* ---------- 費用 ---------- */
+const trainCost=()=>1500+300*S.lines.reduce((a,l)=>a+l.trains,0);
+const upkeep=()=>S.lines.reduce((a,l)=>a+l.trains,0)*500+Object.values(S.segs).reduce((a,g)=>a+(g.dbl?110:60),0);
+const UPS={cap:{n:"車両を長くする",ok:"車両を長くしました。",d:()=>"定員 "+S.cap+"人 → "+(S.cap+8)+"人",c:()=>1500*((S.cap-16)/8+1),max:()=>S.cap>=48},
+ spd:{n:"線路を改良する",ok:"線路を改良して、速く走れるようになりました。",d:()=>"走る速さ ＋20%（今 "+S.spd+"段階）",c:()=>2500*(S.spd+1),max:()=>S.spd>=4},
+ pat:{n:"案内放送を充実させる",ok:"案内放送が充実して、お客さんが長く待てるようになりました。",d:()=>"待てる時間が長くなる（今 "+S.pat+"段階）",c:()=>1500*(S.pat+1),max:()=>S.pat>=3}};
+/* ---------- 音 ---------- */
+const SE={
+ bell(){if(!AU.ok()||!AU.can("bell",700))return;const t=AU.now();AU.tone(988,t,.3,{v:.05});AU.tone(1319,t+.1,.4,{v:.045})},
+ chime(){if(!AU.ok()||!AU.can("chime",400))return;const t=AU.now();[784,988,1175].forEach((f,i)=>AU.tone(f,t+i*.06,.35,{v:.04,type:"triangle"}))},
+ coin(){if(!AU.ok())return;const t=AU.now();AU.tone(1320,t,.09,{v:.1,type:"square",lp:3000});AU.tone(1760,t+.07,.25,{v:.1,type:"square",lp:3000})},
+ click(){if(!AU.ok())return;AU.tone(660,AU.now(),.05,{v:.06,type:"triangle"})},
+ pick(){if(!AU.ok())return;AU.tone(880,AU.now(),.08,{v:.07,type:"square",lp:2500})},
+ build(){if(!AU.ok())return;const t=AU.now();for(let i=0;i<4;i++){AU.noise(t+i*.11,.06,{v:.12,f:1200,q:3});AU.tone(180,t+i*.11,.06,{v:.06,type:"square",lp:800})}AU.tone(mtof(79),t+.5,.5,{v:.07,type:"triangle"})},
+ open(){if(!AU.ok())return;const t=AU.now();[67,72,76,79,84].forEach((m,i)=>AU.tone(mtof(m),t+i*.09,.45,{v:.08,type:"triangle"}))},
+ alarm(){if(!AU.ok()||!AU.can("alarm",1500))return;const t=AU.now();for(let i=0;i<4;i++)AU.tone(i%2?330:440,t+i*.16,.15,{v:.08,type:"square",lp:1800})},
+ fanfare(){if(!AU.ok())return;const t=AU.now();[60,64,67,72].forEach((m,i)=>AU.tone(mtof(m+12),t+i*.1,.5,{v:.09,type:"triangle"}));AU.tone(mtof(84),t+.45,.9,{v:.07,type:"sine"})},
+ jingle(){if(!AU.ok())return;const t=AU.now();[79,76,72,67,72].forEach((m,i)=>AU.tone(mtof(m),t+i*.16,.5,{v:.08,type:"triangle"}))}};
+const CH=[[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,62]];
+SEQ.bpm=88;
+SEQ.play=(st,t)=>{const bar=Math.floor(st/16)%4,pos=st%16,c=CH[bar],D=AU.bgmG,beat=60/SEQ.bpm;const z=zone()[0],busy=z.includes("ラッシュ")||festOn(),night=hour()>=22||hour()<6;
+ SEQ.bpm=busy?100:88;
+ if(pos===0)c.forEach(n=>AU.tone(mtof(n),t,beat*4*.98,{type:"triangle",v:.045,a:.25,dest:D,lp:1400}));
+ if(pos===0||pos===8)AU.tone(mtof(c[0]-12),t,beat*1.6,{type:"triangle",v:.14,dest:D});
+ if(pos%2===0&&!(night&&pos%4)){const n=c[(pos/2)%4]+(pos>=8?12:0);AU.tone(mtof(n+12),t,beat*.9,{type:"sine",v:.05,dest:D})}
+ if(busy){if(pos%2===1)AU.noise(t,.04,{v:.05,f:8000,type:"highpass",dest:D});if(pos%4===0)AU.tone(120,t,.18,{v:.18,to:45,dest:D})}};
+function audioStart(){AU.init();setTimeout(()=>{SEQ.start();AU.apply()},50)}
+addEventListener("pointerdown",audioStart);addEventListener("keydown",audioStart);
+try{if(JSON.parse(localStorage.getItem(KEY+"-snd"))===false)AU.on=false}catch(e){}
+$("sndBtn").classList.toggle("off",!AU.on);
+$("sndBtn").addEventListener("click",()=>{AU.init();AU.on=!AU.on;AU.apply();$("sndBtn").classList.toggle("off",!AU.on);try{localStorage.setItem(KEY+"-snd",JSON.stringify(AU.on))}catch(e){}});
+function toast(s,kind){const t=document.createElement("div");t.className="toast "+(kind||"");t.textContent=s;$("toasts").prepend(t);while($("toasts").children.length>3)$("toasts").lastChild.remove();setTimeout(()=>t.remove(),4000)}
+/* ---------- 描画（キャンバス、毎フレームなめらかに） ---------- */
+const cv=$("cv"),cx=cv.getContext("2d");let VW=0,VH=0,SC=1,OX=0,OY=0,DPR=1;
+function resize(){const r=$("mapw").getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);VW=r.width;VH=r.height;cv.width=Math.round(VW*DPR);cv.height=Math.round(VH*DPR);SC=Math.min(VW/W,VH/H);OX=(VW-W*SC)/2;OY=(VH-H*SC)/2}
+new ResizeObserver(resize).observe($("mapw"));resize();
+const toScr=(x,y)=>[OX+x*SC,OY+y*SC];const toMap=(x,y)=>[(x-OX)/SC,(y-OY)/SC];
+let UI={mode:null,path:[],line:null,sel:null};
+function lineOffsets(){const use={};S.lines.forEach((L,li)=>{for(let k=0;k<L.st.length-1;k++){const key=skey(L.st[k],L.st[k+1]);(use[key]=use[key]||[]).push(li)}});return use}
+function seg2(a,b,off){const[x1,y1]=[ST[a].x,ST[a].y],[x2,y2]=[ST[b].x,ST[b].y];const L=Math.hypot(x2-x1,y2-y1)||1;let nx=-(y2-y1)/L,ny=(x2-x1)/L;if(a>b){nx=-nx;ny=-ny}return[x1+nx*off,y1+ny*off,x2+nx*off,y2+ny*off]}
+function draw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#0f1b27";cx.fillRect(0,0,VW,VH);cx.save();cx.translate(OX,OY);cx.scale(SC,SC);
+ cx.strokeStyle="#16283a";cx.lineWidth=1;for(let x=0;x<=W;x+=50){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}for(let y=0;y<=H;y+=50){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+ cx.lineCap="round";cx.lineJoin="round";cx.strokeStyle="#1d4766";cx.lineWidth=30;cx.beginPath();RIVER.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke();cx.strokeStyle="#25587e";cx.lineWidth=18;cx.stroke();
+ if(UI.mode==="build"&&UI.path.length){const ends=UI.ext?[UI.path[0],UI.path[UI.path.length-1]]:[UI.path[UI.path.length-1]];cx.setLineDash([6,6]);cx.strokeStyle="#f2b63066";cx.lineWidth=2;ends.forEach(e=>{cx.beginPath();cx.arc(ST[e].x,ST[e].y,MAXD,0,7);cx.stroke()});cx.setLineDash([])}
+ for(const k in S.segs){const[a,b]=k.split("-").map(Number);cx.strokeStyle="#3a5068";cx.lineWidth=S.segs[k].dbl?16:10;cx.beginPath();cx.moveTo(ST[a].x,ST[a].y);cx.lineTo(ST[b].x,ST[b].y);cx.stroke();
+  if(S.segs[k].dbl){cx.strokeStyle="#0f1b27";cx.lineWidth=4;cx.stroke()}if(UI.sel&&UI.sel.seg===k){cx.strokeStyle="#ffffff88";cx.lineWidth=22;cx.stroke()}}
+ const use=lineOffsets();
+ S.lines.forEach((L,li)=>{cx.strokeStyle=LCOL[L.c];cx.lineWidth=(UI.sel&&UI.sel.line===li?8:6)*Math.max(1,.7/SC);for(let k=0;k<L.st.length-1;k++){const a=L.st[k],b=L.st[k+1],u=use[skey(a,b)],j=u.indexOf(li),off=(j-(u.length-1)/2)*7;const p=seg2(a,b,off);cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(p[2],p[3]);cx.stroke()}});
+ if(UI.mode==="build"&&UI.path.length>1){cx.setLineDash([10,8]);cx.strokeStyle=LCOL[UI.color];cx.lineWidth=6;cx.beginPath();UI.path.forEach((s,i)=>i?cx.lineTo(ST[s].x,ST[s].y):cx.moveTo(ST[s].x,ST[s].y));cx.stroke();cx.setLineDash([])}
+ /* 駅（地図が小さく表示されても読めるように、記号と文字は拡大して描く） */
+ const blink=(performance.now()/500|0)%2,Z=Math.min(2.4,Math.max(1,.9/SC)),F="'BIZ UDPGothic',sans-serif";
+ ST.forEach((s,i)=>{cx.save();cx.translate(s.x,s.y);cx.scale(Z,Z);cx.textAlign="center";
+  if(!visible(i)){if(ST[i].d===S.open+1){cx.globalAlpha=.3;cx.strokeStyle="#cfe0ee";cx.setLineDash([3,4]);cx.lineWidth=2;cx.strokeRect(-13,-13,26,26);cx.setLineDash([]);cx.fillStyle="#cfe0ee";cx.font="12px "+F;cx.fillText("明日開業",0,30)}cx.restore();return}
+  const T=TYPES[s.t],on=onLine(i),q=R.wait[i]||[];let cand=false;
+  if(UI.mode==="build"){const ends=UI.path.length?(UI.ext?[UI.path[0],UI.path[UI.path.length-1]]:[UI.path[UI.path.length-1]]):[];cand=!UI.path.includes(i)&&(!UI.path.length||ends.some(e=>dist(e,i)<=MAXD))}
+  if(cand){cx.strokeStyle="#f2b630";cx.lineWidth=3;cx.beginPath();cx.arc(0,0,21,0,7);cx.stroke()}
+  if(festOn()&&i===S.fest){cx.fillStyle="#f2b63044";cx.beginPath();cx.arc(0,0,28+blink*3,0,7);cx.fill()}
+  cx.fillStyle=on?"#f6f1e7":"#0f1b27";cx.strokeStyle=on?"#0f1b27":T.c;cx.lineWidth=3;if(!on)cx.setLineDash([4,3]);cx.beginPath();cx.roundRect(-14,-14,28,28,6);cx.fill();cx.stroke();cx.setLineDash([]);
+  cx.fillStyle=T.c;cx.beginPath();cx.roundRect(-10,-10,20,20,4);cx.fill();cx.fillStyle="#0f1b27";cx.font="bold 13px "+F;cx.textBaseline="middle";cx.fillText(T.g,0,1);
+  if(UI.sel&&UI.sel.st===i){cx.strokeStyle="#fff";cx.lineWidth=2;cx.strokeRect(-18,-18,36,36)}
+  cx.textBaseline="alphabetic";cx.font="13px "+F;cx.lineWidth=3;cx.strokeStyle="#0f1b27";cx.strokeText(s.n,0,30);cx.fillStyle=on?"#e6edf3":"#8ea6ba";cx.fillText(s.n,0,30);
+  if(q.length){const old=R.time-q[0].born,late=old>PAT()*.7;const n=Math.min(q.length,16);for(let k=0;k<n;k++){const p=q[k];cx.fillStyle=TYPES[ST[p.d].t].c;cx.fillRect(18+(k%8)*6,-16+Math.floor(k/8)*7,5,5)}
+   cx.fillStyle=late&&blink?"#e8573f":"#cfe0ee";cx.font="bold 12px "+F;cx.textAlign="left";cx.fillText(q.length+"人",18,8)}
+  cx.restore()});
+ /* 列車 */
+ R.trains.forEach(t=>{const L=S.lines[t.li];if(!L)return;let x,y,ang=0;const a=L.st[t.from],b=L.st[t.to];
+  if(t.st==="move"){const u=use[skey(a,b)],j=u.indexOf(t.li),off=(j-(u.length-1)/2)*7;const p=seg2(a,b,off);x=p[0]+(p[2]-p[0])*t.prog;y=p[1]+(p[3]-p[1])*t.prog;ang=Math.atan2(p[3]-p[1],p[2]-p[0])}
+  else{const s=L.st[t.i];x=ST[s].x;y=ST[s].y;const nx=L.st[Math.max(0,Math.min(L.st.length-1,t.i+t.dir))];ang=Math.atan2(ST[nx].y-y,ST[nx].x-x);x+=Math.cos(ang)*20*Z;y+=Math.sin(ang)*20*Z}
+  cx.save();cx.translate(x,y);cx.scale(Z,Z);cx.save();cx.rotate(ang);const w=22+S.cap/4;cx.fillStyle=LCOL[L.c];cx.strokeStyle=t.brk>0?(blink?"#ff2b2b":"#fff"):"#0f1b27";cx.lineWidth=t.brk>0?3:2;cx.beginPath();cx.roundRect(-w/2,-6,w,12,4);cx.fill();cx.stroke();
+  const fill=t.pax.length/S.cap;cx.fillStyle="#0f1b2799";cx.fillRect(-w/2+3,-3,(w-6)*fill,6);cx.restore();
+  if(t.pax.length){cx.font="bold 11px "+F;cx.textAlign="center";cx.lineWidth=3;cx.strokeStyle="#0f1b27";cx.strokeText(t.pax.length,0,-10);cx.fillStyle="#fff";cx.fillText(t.pax.length,0,-10)}cx.restore()});
+ cx.restore()}
+/* ---------- 画面の数字（変わったときだけ書きかえる） ---------- */
+const lastTxt={};function setT(id,v){if(lastTxt[id]!==v){lastTxt[id]=v;$(id).textContent=v}}
+function hud(){const hh=Math.floor(R.min/60)%24,mm=Math.floor(R.min%60/10)*10;setT("clock",hh+":"+String(mm).padStart(2,"0"));setT("dayL",S.day+"日目（"+DAYS[(S.day-1)%7]+"）");
+ const z=festOn()?zone()[0]+"・祭り":zone()[0];setT("tz",z);$("tz").className="tag"+(z.includes("ラッシュ")||festOn()?" rush":holiday()?" hol":"");setT("wx",WXS[S.wx].n);
+ setT("money",yen(S.money));$("money").classList.toggle("neg",S.money<0);setT("carried",R.ds.c+"人");setT("gaveup",R.ds.g+"人");setT("rep",String(S.rep));
+ const g=R.goal,gp=goalProg(),unit=g.k==="open"?"":"人",ratio=g.k==="giveup"?Math.max(0,1-gp/g.v):Math.min(1,gp/g.v);
+ const html=`<span>今日の目標：<b>${g.t(g.v)}</b></span><span class="pb"><i style="width:${ratio*100}%"></i></span><span>${g.k==="open"?(gp?"達成":"まだ"):"いま "+gp+unit+(g.k==="giveup"?"（"+g.v+"人まで）":" / "+g.v+unit)}</span><span>ボーナス ${yen(g.r)}</span>`;
+ if(lastTxt.goal!==html){lastTxt.goal=html;$("goal").innerHTML=html}$("goal").classList.toggle("done",g.k!=="giveup"&&goalOk());
+ const br=R.trains.filter(t=>t.brk>0).length;$("alert").classList.toggle("on",br>0);if(br){setT("alertT","故障で止まっている列車が"+br+"本");setT("rescue","救援を出す（"+yen(300*br)+"）");$("rescue").disabled=S.money<300*br}}
+/* ---------- 操作パネル ---------- */
+function side(){const usedC=S.lines.map(l=>l.c),freeC=[0,1,2,3,4,5].filter(c=>!usedC.includes(c));let h="";
+ if(UI.sel&&UI.sel.st!==undefined){const i=UI.sel.st,s=ST[i],q=R.wait[i]||[],T=TYPES[s.t];const by={};q.forEach(p=>{const k=ST[p.d].t;by[k]=(by[k]||0)+1});const ls=S.lines.filter(l=>l.st.includes(i)).map(l=>`<span style="color:${LCOL[l.c]}">■</span>${LNAME[l.c]}`);
+  h+=`<div class="box info"><h2><span style="color:${T.c}">■</span>${s.n}（${T.n}）</h2><div><span class="k">通る路線：</span>${ls.join("・")||"まだありません"}</div><div><span class="k">待っている人：</span><span id="selq">${q.length}人</span>${q.length?"（行き先 "+Object.entries(by).map(([k,v])=>TYPES[k].n+v).join("・")+"）":""}</div><div class="k">${{home:"朝は会社や学校へ出かける人が多く、夕方は帰ってくる人が多い町です。",office:"朝は通勤の人が集まり、夕方は帰る人が出ていきます。",school:"朝は通学の人が集まり、夕方は帰る人が出ていきます。",shop:"昼と夜、休日に人が集まります。",sight:"休日や祭りの日に人が集まります。"}[s.t]}</div><button class="btn full" data-desel>閉じる</button></div>`}
+ if(UI.sel&&UI.sel.seg){const k=UI.sel.seg,g=S.segs[k],[a,b]=k.split("-").map(Number),c=Math.round(segCost(a,b)*.8/50)*50;const n=(lineOffsets()[k]||[]).length;
+  h+=`<div class="box info"><h2>${ST[a].n} − ${ST[b].n} の線路</h2><div>${g.dbl?"複線（上りと下りが同時に走れます）":"単線（1本ずつしか通れません）"}${bridge(a,b)?"・川をわたる橋":""}</div><div><span class="k">この区間を走る路線：</span>${n}本</div>
+  ${g.dbl?"":`<button class="btn full main" data-dbl="${k}" data-need="${c}" ${S.money<c?"disabled":""}>複線にする ${yen(c)}</button>`}<button class="btn full" data-desel>閉じる</button></div>`}
+ h+=`<div class="box"><h2>路線</h2>${freeC.length?`<button class="btn full main" id="newLine">＋ 新しい路線を作る</button>`:""}
+  ${S.lines.map((L,li)=>`<div class="lcard${UI.sel&&UI.sel.line===li?" sel":""}" style="border-left-color:${LCOL[L.c]}"><div class="nm">${LNAME[L.c]}</div><div class="st">${L.st.map(i=>ST[i].n).join(" − ")}</div>
+   <div class="row">列車 <button data-tr="-1" data-li="${li}" ${L.trains<=1?"disabled":""} aria-label="列車を減らす">−</button><span class="tn">${L.trains}本</span><button data-tr="1" data-li="${li}" data-need="${L.trains>=Math.max(2,L.st.length)?1e12:trainCost()}" ${S.money<trainCost()||L.trains>=Math.max(2,L.st.length)?"disabled":""} aria-label="列車を増やす">＋ ${yen(trainCost())}</button></div>
+   <div class="row"><button data-ext="${li}">延ばす</button><button data-del="${li}">廃止</button></div></div>`).join("")}
+  ${S.lines.length?"":`<p class="info k">「新しい路線を作る」を押して、地図の駅を順にタップしてください。近くの駅どうしだけつなげます。</p>`}</div>`;
+ h+=`<div class="box"><h2>設備投資</h2><div class="up">${Object.entries(UPS).map(([k,u])=>`<button data-up="${k}" data-need="${u.max()?1e12:u.c()}" ${u.max()||S.money<u.c()?"disabled":""}><span>${u.n}<br><small>${u.d()}</small></span><b>${u.max()?"上限":yen(u.c())}</b></button>`).join("")}</div></div>`;
+ h+=`<div class="box"><h2>町の種類</h2><div class="legend">${Object.values(TYPES).map(T=>`<span><i style="background:${T.c}"></i>${T.g}＝${T.n}</span>`).join("")}</div><div class="info k" style="margin-top:4px">駅の横の小さな四角は、待っている人の行き先の種類です。維持費 1日${yen(upkeep())}</div></div>`;
+ $("side").innerHTML=h}
+let sideDirty=true;setInterval(()=>{if(sideDirty){sideDirty=false;const st=$("side").scrollTop;side();$("side").scrollTop=st}},300);
+const markSide=()=>{sideDirty=true};
+setInterval(()=>{document.querySelectorAll("#side [data-need]").forEach(b=>{b.disabled=S.money<+b.dataset.need});if(UI.sel&&UI.sel.st!==undefined&&$("selq"))$("selq").textContent=(R.wait[UI.sel.st]||[]).length+"人";if(UI.mode==="build"&&$("okLine")){const c=pathCost();$("okLine").disabled=UI.path.length<2||S.money<c||(UI.ext&&UI.path.length===UI.base)}},500);
+/* ---------- 路線づくり ---------- */
+function modeBar(){const m=$("mode");if(UI.mode!=="build"){m.classList.remove("on");return}m.classList.add("on");
+ const c=pathCost();m.innerHTML=`<span>${UI.ext?"<b>"+LNAME[UI.color]+"</b>を延ばす：両はしの近くの駅をタップ":"<b>"+LNAME[UI.color]+"</b>：駅を順にタップ（最後の駅をもう一度押すと取り消し）"}</span><span>費用 <b>${yen(c)}</b></span><button class="go" id="okLine" ${(UI.path.length<2||S.money<c||(UI.ext&&UI.path.length===UI.base))?"disabled":""}>決定</button><button id="noLine">やめる</button>`}
+function pathCost(){let c=0;for(let k=0;k<UI.path.length-1;k++){const key=skey(UI.path[k],UI.path[k+1]);if(!S.segs[key])c+=segCost(UI.path[k],UI.path[k+1])}if(!UI.ext)c+=1000;return c}
+function tapStation(i){if(UI.mode==="build"){const P=UI.path;
+  if(UI.ext){const addT=P.length-UI.base-UI.addHead;
+   if(i===P[P.length-1]&&addT>0){P.pop();SE.click()}
+   else if(i===P[0]&&UI.addHead>0){P.shift();UI.addHead--;SE.click()}
+   else if(P.includes(i)){toast("この路線がもう通っている駅です。");return}
+   else if(dist(P[P.length-1],i)<=MAXD){P.push(i);SE.pick()}
+   else if(dist(P[0],i)<=MAXD){P.unshift(i);UI.addHead++;SE.pick()}
+   else{toast("遠すぎてつなげません。黄色い円の中の駅を選んでください。");return}}
+  else{if(P.length&&i===P[P.length-1]){P.pop();SE.click()}
+   else if(P.includes(i)){toast("同じ駅は2回通れません。");return}
+   else if(!P.length||dist(P[P.length-1],i)<=MAXD){P.push(i);SE.pick()}
+   else{toast("遠すぎてつなげません。黄色い円の中の駅を選んでください。");return}}
+  modeBar();return}
+ UI.sel={st:i};SE.click();markSide()}
+function startBuild(ext){UI.sel=null;if(ext!==undefined){const L=S.lines[ext];UI={mode:"build",ext:true,line:ext,path:L.st.slice(),base:L.st.length,addHead:0,color:L.c,sel:null}}
+ else{const used=S.lines.map(l=>l.c);UI={mode:"build",ext:false,path:[],color:[0,1,2,3,4,5].find(c=>!used.includes(c)),sel:null}}modeBar();markSide()}
+function commitBuild(){const c=pathCost();if(UI.path.length<2||S.money<c||(UI.ext&&UI.path.length===UI.base))return;S.money-=c;R.ds.build+=c;
+ for(let k=0;k<UI.path.length-1;k++){const key=skey(UI.path[k],UI.path[k+1]);if(!S.segs[key])S.segs[key]={dbl:false}}
+ const newly=UI.path.filter(i=>!onLine(i));
+ if(UI.ext){S.lines[UI.line].st=UI.path.slice();rebuildTrains(UI.line)}else{S.lines.push({c:UI.color,st:UI.path.slice(),trains:1});rebuildTrains(S.lines.length-1)}
+ buildRoutes();SE.build();toast(UI.ext?LNAME[UI.color]+"を延ばしました。":LNAME[UI.color]+"が開業しました！","good");
+ newly.forEach(i=>{if(!S.conn[i]){S.conn[i]=1;if(ST[i].d>1){S.money+=800;S.rep=Math.min(160,S.rep+3);setTimeout(()=>{SE.open();toast(ST[i].n+"駅が開業！ お祝い金 800円・評判 ＋3","good")},600)}}});
+ UI={mode:null,path:[],sel:null};modeBar();save();markSide()}
+/* ---------- タップ ---------- */
+function distPS(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy||1;let t=((px-x1)*dx+(py-y1)*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+cv.addEventListener("pointerup",e=>{const r=cv.getBoundingClientRect(),[mx,my]=toMap(e.clientX-r.left,e.clientY-r.top),tol=Math.max(20,26/SC);
+ let best=-1,bd=1e9;ST.forEach((s,i)=>{if(!visible(i))return;const d=Math.hypot(s.x-mx,s.y-my);if(d<bd){bd=d;best=i}});
+ if(best>=0&&bd<tol){tapStation(best);return}
+ if(UI.mode==="build")return;
+ let sk=null,sd=1e9;for(const k in S.segs){const[a,b]=k.split("-").map(Number);const d=distPS(mx,my,ST[a].x,ST[a].y,ST[b].x,ST[b].y);if(d<sd){sd=d;sk=k}}
+ if(sk&&sd<14/Math.min(1,SC)){UI.sel={seg:sk};SE.click();markSide();return}
+ if(UI.sel){UI.sel=null;markSide()}});
+$("mode").addEventListener("click",e=>{if(e.target.id==="okLine")commitBuild();if(e.target.id==="noLine"){UI={mode:null,path:[],sel:null};modeBar();markSide()}});
+$("side").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(b.id==="newLine"){startBuild();SE.click();return}
+ if(b.dataset.desel!==undefined){UI.sel=null;markSide();return}
+ if(b.dataset.ext!==undefined){startBuild(+b.dataset.ext);SE.click();return}
+ if(b.dataset.del!==undefined){const li=+b.dataset.del;if(!b.dataset.c){b.dataset.c=1;b.textContent="本当に廃止？";return}const L=S.lines[li];S.money+=Math.round(L.trains*600);S.lines.splice(li,1);R.trains=R.trains.filter(t=>t.li!==li).map(t=>{if(t.li>li)t.li--;return t});buildRoutes();SE.click();toast(LNAME[L.c]+"を廃止しました。列車を売って"+yen(L.trains*600)+"もどりました。");save();markSide();return}
+ if(b.dataset.tr){const li=+b.dataset.li,L=S.lines[li];if(b.dataset.tr==="1"){const c=trainCost();if(S.money<c)return;S.money-=c;L.trains++;SE.coin()}else{if(L.trains<=1)return;L.trains--;S.money+=600;SE.click()}
+  const keep=R.trains.filter(t=>t.li===li);if(b.dataset.tr==="1"){R.trains.push({li,i:0,dir:1,st:"dwell",t:.5,prog:0,from:0,to:0,pax:[],brk:0})}else{const t=keep.sort((x,y)=>x.pax.length-y.pax.length)[0];R.trains=R.trains.filter(x=>x!==t)}save();markSide();return}
+ if(b.dataset.dbl){const k=b.dataset.dbl,[a,c0]=k.split("-").map(Number),c=Math.round(segCost(a,c0)*.8/50)*50;if(S.money<c)return;S.money-=c;S.segs[k].dbl=true;SE.build();toast("複線になりました。行き違いができます。","good");save();markSide();return}
+ if(b.dataset.up){const u=UPS[b.dataset.up];if(u.max()||S.money<u.c())return;S.money-=u.c();if(b.dataset.up==="cap")S.cap+=8;else S[b.dataset.up]++;SE.coin();toast(u.ok,"good");save();markSide()}});
+$("rescue").addEventListener("click",()=>{const b=R.trains.filter(t=>t.brk>0);if(S.money<300*b.length)return;S.money-=300*b.length;b.forEach(t=>t.brk=0);SE.coin();toast("救援を出して故障を直しました。","good")});
+$("spd").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;R.speed=+b.dataset.s;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x===b));SE.click()});
+let preSpd=1;addEventListener("gm-resume",()=>{R.speed=preSpd;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",+x.dataset.s===preSpd))});addEventListener("gm-save-request",save);
+addEventListener("gm-memo-open",()=>{if(R.speed)preSpd=R.speed;R.speed=0;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))});
+/* ---------- 1日のおわり ---------- */
+function endDay(){R.paused=true;SE.jingle();const d=R.ds,tot=d.c+d.g,sat=tot?d.c/tot:1;const old=S.rep;S.rep=Math.round(Math.max(40,Math.min(160,S.rep+(sat-.82)*50)));
+ const up=upkeep(),ok=goalOk(),bonus=ok?R.goal.r:0;S.money+=bonus-up;const profit=d.inc+bonus-up;if(S.money<0)S.red++;else S.red=0;S.best=Math.max(S.best,d.c);
+ S.wx=S.nextWx;const r=Math.random();S.nextWx=r<.45?0:r<.7?1:r<.9?2:3;
+ S.fest=S.nextFest;const sights=ST.map((s,i)=>i).filter(i=>ST[i].t==="sight"&&onLine(i));S.nextFest=sights.length&&Math.random()<.35?sights[Math.floor(Math.random()*sights.length)]:null;
+ const newTown=ST.find(s=>s.d===S.open+1);const over=S.red>=3;
+ $("repBox").innerHTML=`<h2>${S.day}日目（${DAYS[(S.day-1)%7]}）の運行報告</h2><table>
+ <tr><td>運んだ人</td><td>${d.c}人（うち乗り換え ${d.x}人）</td></tr><tr><td>あきらめた人</td><td>${d.g}人</td></tr><tr><td>満足度</td><td>${Math.round(sat*100)}%</td></tr>
+ <tr><td>運賃の収入</td><td>${yen(d.inc)}</td></tr><tr><td>目標「${R.goal.t(R.goal.v)}」</td><td>${ok?"達成 ＋"+yen(bonus):"未達成"}</td></tr>
+ <tr><td>維持費</td><td class="neg">−${yen(up)}</td></tr><tr><td><b>この日の収支</b>（建設費は除く）</td><td class="${profit<0?"neg":""}"><b>${yen(profit)}</b></td></tr>
+ <tr><td>資金</td><td class="${S.money<0?"neg":""}">${yen(S.money)}</td></tr><tr><td>評判</td><td>${old} → ${S.rep}</td></tr></table>
+ ${over?`<p class="neg"><b>3日続けて資金が赤字になり、経営破綻しました。</b></p><button class="btn main" id="restart">最初からやり直す</button>`:
+ `<p style="margin-top:0">明日（${DAYS[S.day%7]}曜日${S.day%7>=5?"・休日":""}）の天気：<b>${WXS[S.wx].n}</b>${S.fest!==null?`<br>明日は<b>${ST[S.fest].n}で祭り</b>があります。`:""}${newTown?`<br>明日、<b>${newTown.n}</b>（${TYPES[newTown.t].n}）に新しい町ができます。`:""}${S.red?`<br><span class="neg">資金が赤字です（${S.red}日目）。</span>`:""}</p><button class="btn main" id="nextDay">${S.day+1}日目の始発へ</button>`}`;
+ if(over)R.over=true;$("ov").classList.add("on");($("nextDay")||$("restart")).focus()}
+function startDay(){R.min=300;R.time=0;R.wait={};R.ds=newDS();rebuildAll();R.goal=makeGoal();R.goalDone=false;R.paused=false;R.lastZone="";markSide()}
+$("repBox").addEventListener("click",e=>{if(e.target.id==="restart"){S=fresh();save();startDay();$("ov").classList.remove("on");toast("新しく運行を始めます。");return}
+ if(e.target.id!=="nextDay")return;S.day++;if(ST.some(s=>s.d===S.open+1)){S.open++;const t=ST.find(s=>s.d===S.open);setTimeout(()=>toast(t.n+"に新しい町ができました。線路をつなぐと開業します。","info"),300)}
+ save();startDay();$("ov").classList.remove("on");SE.click()});
+/* ---------- メインループ ---------- */
+startDay();if(!S.lines.length)setTimeout(()=>{if(!S.lines.length)toast("まずは「新しい路線を作る」で、駅と駅を線路でつなぎましょう。","info")},600);
+let last=performance.now(),hudT=0;
+function loop(now){const fdt=Math.min(.1,(now-last)/1000);last=now;
+ if(!R.paused&&!R.over&&R.speed>0){let rem=fdt*R.speed;while(rem>0){const d=Math.min(.05,rem);step(d);rem-=d;if(R.paused)break}
+  const z=festOn()?"祭り":zone()[0];if(z!==R.lastZone){if(z==="朝ラッシュ")toast("朝ラッシュです。住宅地から会社や学校へ向かう人が増えます。","info");if(z==="夕ラッシュ")toast("夕ラッシュです。家へ帰る人が増えます。","info");if(z==="祭り")toast(ST[S.fest].n+"で祭りが始まりました！","info");R.lastZone=z}
+  if(!R.goalDone&&R.goal.k!=="giveup"&&goalOk()){R.goalDone=true;SE.fanfare();toast("今日の目標を達成しました！","good")}}
+ draw();hudT+=fdt;if(hudT>.2){hudT=0;hud()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__eki={get S(){return S},R,UI:()=>UI,startBuild,tapStation,commitBuild,step,endDay};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ちいさな町の町長さん</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: のんびりした町づくり。住民の声に耳を傾ける町長さん
+   IDEA: 町役場の机に広げた町の地図と、住民からの要望の手紙
+   PICTURE: マス目の町、道路でつながる家とお店、育つ建物
+   COLOUR and TYPE: 芝生の緑、道路の灰、建物ごとの色。Zen Maru Gothic
+   LAYOUT: 数字の帯、地図（左）、道具と町の様子（右）。1画面に収める */
+:root{color-scheme:light dark;--bg:light-dark(#eef2e6,#11160f);--ink:light-dark(#22301c,#e6eedc);--mute:light-dark(#62705a,#9aa78e);
+--card:light-dark(#fffef8,#1a2016);--line:light-dark(#d6dec8,#2c3626);--accent:#e07a2e;--ok:#3f8a4a;--bad:#c84a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(1.5vw,8px);margin:auto;width:100%;max-width:1400px}
+.topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:700}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hud{flex:none;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.hud small{display:block;font-size:11px;color:var(--mute);line-height:1.2}.hud b{font-size:17px;font-variant-numeric:tabular-nums}
+.ttl{font-size:13px;border-radius:999px;padding:2px 10px;background:var(--accent);color:#fff}
+.ctrl{margin-left:auto;display:flex;gap:6px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:transparent;min-height:36px;min-width:40px}.seg button.on{background:var(--accent);color:#fff}
+.main{flex:1;min-height:0;display:flex;gap:8px}
+.mapw{flex:1;min-width:0;position:relative;border-radius:12px;overflow:hidden;background:#8cc46a}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.side{width:330px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.box h2{font-size:14px;margin:0 0 4px;color:var(--mute)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tools button{min-height:52px;border-radius:10px;border:2px solid var(--line);background:transparent;padding:2px 4px;font-size:13px;line-height:1.25}
+.tools button.on{border-color:var(--accent);background:light-dark(#fff1e4,#2a1e14)}
+.tools button i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.tools button small{display:block;color:var(--mute);font-size:11px}
+.dem{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:13px}
+.dem span.b{height:9px;background:var(--line);border-radius:5px;overflow:hidden;position:relative}.dem span.b i{position:absolute;top:0;bottom:0;left:50%}
+.info{font-size:13px}.info .k{color:var(--mute)}
+.tax{display:flex;gap:6px;align-items:center;font-size:13px}.tax button{min-height:34px;min-width:36px;border-radius:8px;border:1px solid var(--line);background:transparent}
+.log{font-size:13px;max-height:180px;overflow:auto}.log p{margin:2px 0}.log .good{color:var(--ok)}.log .bad{color:var(--bad)}.log .req{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#22301c;color:#fff;border-radius:12px;padding:10px 18px;z-index:9;max-width:90vw;text-align:center}
+.ov{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:8;padding:16px}.ov.on{display:grid}
+.ov .box2{background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:center}
+.btn{min-height:42px;padding:6px 16px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff}
+@media(max-width:820px){.main{flex-direction:column}.mapw{flex:none;height:44dvh}.side{width:auto;flex:1}.ctrl{margin-left:0}}
+.snd{min-height:40px;min-width:44px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.snd.off{opacity:.5;text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>ちいさな町の町長さん</h1><button class="snd" id="sndBtn" aria-label="音のオンとオフ">♪</button><div id="gm-tools"></div></div>
+<div class="hud"><span class="ttl" id="ttl">村</span><div><small>日付</small><b id="date"></b></div><div><small>お金</small><b id="money"></b></div><div><small>人口</small><b id="pop"></b></div><div><small>幸福度</small><b id="hap"></b></div><div><small>働き口</small><b id="jobs"></b></div><div><small>先月の収支</small><b id="bal"></b></div>
+ <div class="ctrl"><div class="seg" id="spd"><button data-s="0" aria-label="一時停止">❚❚</button><button data-s="1" class="on">×1</button><button data-s="2">×2</button><button data-s="4">×4</button></div></div></div>
+<div class="main"><div class="mapw" id="mapw"><canvas id="cv" aria-label="町の地図。道具を選んでマスをタップすると建てられます"></canvas></div><div class="side" id="side">
+ <div class="box"><h2>道具</h2><div class="tools" id="tools"></div></div>
+ <div class="box" id="infoBox"><h2>選んだマス</h2><div class="info" id="info">「調べる」でマスをタップすると、様子がわかります。</div></div>
+ <div class="box"><h2>町の需要</h2><div class="dem" id="dem"></div><div class="tax" style="margin-top:6px">税率 <button id="taxD" aria-label="税率を下げる">−</button><b id="tax"></b><button id="taxU" aria-label="税率を上げる">＋</button><span class="k" style="color:var(--mute)">上げると収入が増え、幸福度が下がる</span></div></div>
+ <div class="box"><h2>目標</h2><div class="info" id="goals"></div></div>
+ <div class="box"><h2>町の声</h2><div class="log" id="log" aria-live="polite"></div></div>
+</div></div></div>
+<div class="ov" id="ov"><div class="box2" id="ovBox"></div></div>
+<script>
+{
+AUDIOENGINE
+const GW=16,GH=11,KEY="machi-chou-v1";
+const B={road:{n:"道路",c:"#9aa0a6",cost:10,up:1,g:""},house:{n:"住宅",c:"#7fc8f0",cost:50,up:0,g:"住"},shop:{n:"商店",c:"#e48be0",cost:80,up:2,g:"商"},ind:{n:"工場",c:"#c8a050",cost:120,up:3,g:"工"},
+ park:{n:"公園",c:"#5fbf5a",cost:60,up:2,g:"公"},school:{n:"学校",c:"#f2c84a",cost:300,up:12,g:"学",need:60},hosp:{n:"病院",c:"#f07a7a",cost:500,up:20,g:"病",need:150},
+ fire:{n:"消防署",c:"#e05a4a",cost:300,up:10,g:"消",need:80},clean:{n:"清掃工場",c:"#8ab0b8",cost:350,up:14,g:"清",need:120},
+ police:{n:"交番",c:"#5a7ad0",cost:250,up:10,g:"警",need:100},station:{n:"駅",c:"#ff9a4a",cost:1200,up:30,g:"駅",need:400},plaza:{n:"広場",c:"#b0e07a",cost:400,up:6,g:"広",need:250}};
+const TOOLS=["info","road","house","shop","ind","park","school","police","fire","clean","hosp","plaza","station","bulldoze"];
+const SEASON=m=>{const k=m%12;return k<2||k===11?"冬":k<5?"春":k<8?"夏":"秋"};
+const GOALS=[{id:"p30",n:"人口30人",f:()=>stat.pop>=30,r:200},{id:"park3",n:"公園を3つつくる",f:()=>S.grid.filter(t=>t&&t.t==="park").length>=3,r:150},{id:"sch",n:"学校を建てる",f:()=>S.grid.some(t=>t&&t.t==="school"),r:300},
+ {id:"hap",n:"人口80人で幸福度70%以上",f:()=>stat.pop>=80&&stat.hap>=70,r:400},{id:"req5",n:"住民の要望を5回かなえる",f:()=>(S.reqDone||0)>=5,r:500},{id:"p200",n:"人口200人",f:()=>stat.pop>=200,r:800},
+ {id:"apt",n:"マンションを3棟",f:()=>S.grid.filter(t=>t&&t.t==="house"&&t.lv===2).length>=3,r:700},{id:"sta",n:"駅を建てる",f:()=>S.grid.some(t=>t&&t.t==="station"),r:1000},{id:"p500",n:"人口500人",f:()=>stat.pop>=500,r:2000},{id:"p1000",n:"人口1000人",f:()=>stat.pop>=1000,r:5000}];
+const CAP=[6,14,28],SJOB=[4,8,14],IJOB=[10,16,24];
+const NAMES=["佐藤","鈴木","高橋","田中","伊藤","渡辺","山本","中村","小林","加藤","吉田","山田","松本","井上","木村","林","清水","山口","森","池田","橋本","石川","前田","藤田","岡田","後藤","長谷川","村上","近藤","坂本"];
+const TITLES=[[0,"村"],[100,"町"],[500,"市"],[1500,"大都市"]];
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function fresh(){const g=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let t=null;if(x===0&&y===5)t={t:"road"};g.push(t)}
+ const river=[];for(let y=0;y<GH;y++){const x=11+Math.round(Math.sin(y*.7)*1);river.push(x);g[y*GW+x]={t:"water"}}
+ return{m:0,money:2000,tax:9,grid:g,log:[],reqs:[],bal:0,title:0,hap:50}}
+if(!S)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));const pick=a=>a[Math.floor(Math.random()*a.length)];
+const at=(x,y)=>x<0||y<0||x>=GW||y>=GH?undefined:S.grid[y*GW+x];
+const popOf=()=>S.grid.reduce((a,t)=>a+(t&&t.t==="house"?t.pop||0:0),0);
+let tool="info",sel=null,speed=1;
+/* ---------- 音 ---------- */
+const SE={click(){if(!AU.ok())return;AU.tone(760,AU.now(),.05,{v:.04,type:"triangle"})},
+ road(){if(!AU.ok()||!AU.can("road",70))return;AU.noise(AU.now(),.05,{v:.05,f:2400,q:2})},
+ build(){if(!AU.ok())return;const t=AU.now();AU.tone(220,t,.08,{v:.12,type:"square",lp:900});AU.tone(330,t+.09,.1,{v:.1,type:"square",lp:1100});AU.noise(t,.06,{v:.08,f:1200,q:3});AU.tone(mtof(79),t+.2,.3,{v:.05,type:"triangle"})},
+ crush(){if(!AU.ok()||!AU.can("crush",90))return;AU.noise(AU.now(),.2,{v:.14,f:600,to:200,q:1})},
+ month(){if(!AU.ok())return;const t=AU.now();AU.tone(mtof(84),t,.18,{v:.03,type:"sine"});AU.tone(mtof(88),t+.08,.25,{v:.025,type:"sine"})},
+ req(){if(!AU.ok())return;const t=AU.now();[76,81,84].forEach((m,i)=>AU.tone(mtof(m),t+i*.09,.3,{v:.06,type:"triangle"}))},
+ coin(){if(!AU.ok())return;const t=AU.now();AU.tone(1568,t,.08,{type:"square",v:.05,lp:4000});AU.tone(2093,t+.07,.22,{type:"square",v:.05,lp:4000})},
+ grow(){if(!AU.ok()||!AU.can("grow",600))return;const t=AU.now();[72,76,79].forEach((m,i)=>AU.tone(mtof(m),t+i*.06,.25,{v:.05,type:"square",lp:2500}))},
+ bad(){if(!AU.ok())return;const t=AU.now();[60,58,55].forEach((m,i)=>AU.tone(mtof(m),t+i*.15,.3,{v:.06,type:"triangle"}))},
+ fanfare(){if(!AU.ok())return;const t=AU.now();[[67,0],[67,.12],[67,.24],[72,.36],[76,.6],[79,.72],[84,.84]].forEach(([m,d])=>AU.tone(mtof(m),t+d,.28,{v:.08,type:"square",lp:3000}));AU.tone(mtof(84),t+.84,1.2,{v:.05,type:"triangle"})}};
+/* BGM：のどかな町のテーマ（ハ長調）。夏はすこし明るく、冬は静かに */
+const TPROG=[[48,52,55,60],[45,48,52,57],[41,45,48,53],[43,47,50,55]],TMEL=[0,2,4,2,5,4,2,0,3,2,0,2,4,null,2,null];
+SEQ.bpm=100;SEQ.play=(st,t)=>{const D=AU.bgmG,pos=st%16,bar=Math.floor(st/16)%4,c=TPROG[bar],mon=S.m%12,win=mon===11||mon<2,sum=mon>=5&&mon<=7;
+ if(pos===0||pos===8)AU.tone(mtof(c[0]-12),t,.4,{type:"triangle",v:.12,dest:D});if(pos===4||pos===12)AU.tone(mtof(c[2]-12),t,.3,{type:"triangle",v:.08,dest:D});
+ if(pos%4===2&&!win)c.slice(1).forEach(n=>AU.tone(mtof(n),t,.12,{type:"triangle",v:.025,dest:D}));
+ if(pos%2===0){const k=TMEL[(pos+bar*4)%16];if(k!==null)AU.tone(mtof(c[k%4]+12+(k>=4?12:0)),t,.22,{type:sum?"square":"sine",v:sum?.025:.04,lp:2600,dest:D})}
+ if(sum&&pos%4===0)AU.noise(t,.03,{v:.03,f:7000,type:"highpass",dest:D})};
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+function log(t,k){S.log.push({t,k,m:S.m});if(S.log.length>60)S.log.shift();renderLog()}
+function renderLog(){$("log").innerHTML=S.log.slice().reverse().map(l=>`<p class="${l.k||""}">${dateStr(l.m)}　${l.t}</p>`).join("")}
+const dateStr=m=>(1+Math.floor(m/12))+"年目"+(m%12+1)+"月";
+/* ---------- 道路のつながり（左はしの入口から） ---------- */
+let conn=new Set();
+function calcConn(){conn=new Set();const q=[[0,5]];const seen=new Set(["0,5"]);while(q.length){const[x,y]=q.shift();conn.add(x+","+y);for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,t=at(nx,ny),k=nx+","+ny;if(t&&(t.t==="road"||t.t==="bridge")&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}}
+const linked=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>conn.has((x+dx)+","+(y+dy)));
+function near(x,y,r,f){let n=0;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){const t=at(xx,yy);if(t&&Math.abs(xx-x)+Math.abs(yy-y)<=r&&f(t,xx,yy))n++}return n}
+/* ---------- 1か月の計算 ---------- */
+let stat={jobs:0,work:0,sj:0,ij:0,hap:50};
+function evalTown(){calcConn();let jobs=0,sj=0,ij=0;const pop=popOf();
+ S.grid.forEach((t,i)=>{if(!t)return;const x=i%GW,y=Math.floor(i/GW);t.ok=t.t==="road"||t.t==="water"||t.t==="bridge"||linked(x,y);
+  if(t.t==="shop"&&t.ok){const j=SJOB[t.lv||0];jobs+=j;sj+=j}if(t.t==="ind"&&t.ok){const j=IJOB[t.lv||0];jobs+=j;ij+=j}});
+ const work=Math.round(pop*.6);let hsum=0,hn=0;const tcap=60+150*S.grid.filter(t=>t&&t.t==="clean"&&t.ok).length,tpen=pop>tcap?Math.min(15,Math.ceil((pop-tcap)/10)):0;
+ S.grid.forEach((t,i)=>{if(!t||t.t!=="house")return;const x=i%GW,y=Math.floor(i/GW);let h=60;
+  h+=Math.min(15,6*near(x,y,2,u=>u.t==="park"&&u.ok))+Math.min(12,12*near(x,y,3,u=>u.t==="plaza"&&u.ok));
+  h+=near(x,y,4,u=>u.t==="school"&&u.ok)?8:-(pop>80?8:0);h+=near(x,y,5,u=>u.t==="hosp"&&u.ok)?8:-(pop>200?10:0);h+=near(x,y,4,u=>u.t==="police"&&u.ok)?5:-(pop>150?6:0);
+  h-=Math.min(16,8*near(x,y,2,u=>u.t==="ind"));h+=near(x,y,4,u=>u.t==="station"&&u.ok)?6:0;h+=near(x,y,3,u=>u.t==="shop"&&u.ok)?5:0;
+  h-=(S.tax-8)*4;h-=tpen;h+=near(x,y,5,u=>u.t==="fire"&&u.ok)?3:0;if(jobs<work*.8)h-=Math.min(20,Math.round((work*.8-jobs)/Math.max(1,work)*40));if(!t.ok)h=10;
+  t.h=Math.max(0,Math.min(100,Math.round(h)));hsum+=t.h*(t.pop||1);hn+=(t.pop||1)});
+ stat={jobs,work,sj,ij,hap:hn?Math.round(hsum/hn):50,pop,tcap,tpen}}
+function month(){evalTown();const pop=stat.pop;let grew=0;
+ S.grid.forEach((t,i)=>{if(!t)return;const x=i%GW,y=Math.floor(i/GW);
+  if(t.t==="house"){t.lv=t.lv||0;t.pop=t.pop||0;const cap=CAP[t.lv];
+   if(t.ok&&t.h>=45&&stat.jobs>=stat.work*.6){const d=Math.min(cap-t.pop,rnd(1,2+t.lv));t.pop+=d;grew+=d;if(t.pop===0&&d>0){}}
+   else if(t.h<35&&t.pop>0){t.pop-=Math.min(t.pop,rnd(1,2));grew-=1}
+   if(t.pop>=cap&&t.h>=(t.lv===0?62:74)&&t.lv<2){t.lv++;log(`${t.fam||"ある家"}の家が${t.lv===1?"アパート":"マンション"}に建てかわりました。`,"good");SE.grow()}
+   if(t.pop>0&&!t.fam){t.fam=pick(NAMES);if(Math.random()<.5)log(`${t.fam}さん一家が引っこしてきました。`)}}
+  if(t.t==="shop"&&t.ok){t.lv=t.lv||0;const cust=near(x,y,3,u=>u.t==="house")?S.grid.reduce((a,u,j)=>a+(u&&u.t==="house"&&Math.abs(j%GW-x)+Math.abs(Math.floor(j/GW)-y)<=4?u.pop||0:0),0):0;
+   const st=near(x,y,4,u=>u.t==="station"&&u.ok)?1.5:1;if(cust*st>[25,60,999][t.lv]&&t.lv<2){t.lv++;log("商店がにぎわって大きくなりました。","good")}}
+  if(t.t==="ind"&&t.ok){t.lv=t.lv||0;if(stat.work>stat.jobs*1.1&&Math.random()<.15&&t.lv<2){t.lv++;log("工場が大きくなり、働き口が増えました。","good")}}});
+ evalTown();
+ const filled=Math.min(stat.jobs,stat.work);const inc=Math.round(stat.pop*1.6*S.tax/10+filled*1.2*S.tax/10+stat.sj*.8);
+ const upk=S.grid.reduce((a,t)=>a+(t&&B[t.t]?B[t.t].up:0),0);S.bal=inc-upk;S.money+=S.bal;S.m++;S.hap=stat.hap;
+ /* 要望 */
+ S.reqs=S.reqs.filter(r=>{const t=at(r.x,r.y);if(!t||t.t!=="house"){return false}if(near(r.x,r.y,r.r,u=>u.t===r.want&&u.ok)){S.money+=r.rw;S.reqDone=(S.reqDone||0)+1;log(`${r.who}さん「${B[r.want].n}ができて、うれしいです！」（お礼 ${r.rw}円）`,"good");toast(`${r.who}さんの要望をかなえました！ ＋${r.rw}円`);SE.coin();return false}
+  if(S.m>=r.until){log(`${r.who}さんの要望は、かないませんでした。`,"bad");S.grid.forEach(u=>{if(u&&u.t==="house"&&u.fam===r.who)u.h=Math.max(0,(u.h||50)-10)});return false}return true});
+ if(S.reqs.length<2&&Math.random()<.25){const hs=S.grid.map((t,i)=>[t,i]).filter(([t])=>t&&t.t==="house"&&t.pop>0&&t.fam);if(hs.length){const[t,i]=pick(hs),x=i%GW,y=Math.floor(i/GW);
+  const opts=["park","shop"].concat(popOf()>=60?["school"]:[]).concat(popOf()>=100?["police"]:[]).concat(popOf()>=150?["hosp"]:[]).filter(w=>!near(x,y,w==="park"?2:4,u=>u.t===w));
+  if(opts.length){const w=pick(opts);const r={x,y,want:w,r:w==="park"?2:w==="shop"?3:w==="hosp"?5:4,who:t.fam,until:S.m+8,rw:w==="park"?150:w==="shop"?200:500};S.reqs.push(r);log(`${t.fam}さん「近くに${B[w].n}がほしいな」（8か月以内）`,"req");SE.req()}}}
+ /* 季節のできごと */
+ const mo=S.m%12;
+ if(mo===3){const n=S.grid.filter(t=>t&&(t.t==="park"||t.t==="plaza")&&t.ok).length;if(n){const g=n*40+Math.round(stat.pop*.5);S.money+=g;log(`お花見の季節。公園や広場がにぎわいました ＋${g}円`,"good")}}
+ if(mo===9){const n=S.grid.filter(t=>t&&t.t==="shop"&&t.ok).length;if(n){const g=n*30;S.money+=g;log(`秋の収穫祭で、商店が大にぎわい ＋${g}円`,"good")}}
+ if(mo===0){const n=S.grid.filter(t=>t&&(t.t==="road"||t.t==="bridge")).length;if(n>10){const c=n*2;S.money-=c;log(`雪がつもりました。雪かき代 −${c}円`,"bad")}}
+ if(stat.tpen&&S.m%3===0)log(`ゴミがあふれています。清掃工場が必要です（人口${stat.pop}人・処理できるのは${stat.tcap}人分）`,"bad");
+ {const ind=S.grid.filter(t=>t&&t.t==="ind").length;if(stat.pop>40&&Math.random()<.025+.008*ind){const bs=S.grid.map((t,i)=>[t,i]).filter(([t])=>t&&B[t.t]&&t.t!=="road"&&t.t!=="fire");if(bs.length){const[t,i]=pick(bs),x=i%GW,y=Math.floor(i/GW);
+  if(near(x,y,5,u=>u.t==="fire"&&u.ok)){log(`${B[t.t].n}で火事！ 消防署がすぐに消し止めました。`,"good")}else{S.grid[i]={t:"ash"};SE.bad();log(`${B[t.t].n}が火事で焼けてしまいました…（撤去すると片づきます）`,"bad");toast(B[t.t].n+"が火事で焼けてしまいました")}}}}
+ GOALS.forEach(g=>{S.goals=S.goals||{};if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;S.money+=g.r;SE.coin();log(`目標「${g.n}」を達成！ ごほうび ＋${g.r}円`,"good");toast(`目標達成：${g.n}（＋${g.r}円）`)}});
+ if(S.m%12===7&&Math.random()<.6){const g=Math.round(stat.pop*2);S.money+=g;log(`夏祭りがにぎわいました！ 観光客のおかげで ＋${g}円`,"good")}
+ if(Math.random()<.03&&stat.pop>50){const c=Math.round(stat.pop*1.5);S.money-=c;SE.bad();log(`台風で道路が傷みました。修理費 −${c}円`,"bad")}
+ const ti=TITLES.reduce((a,[p],i)=>stat.pop>=p?i:a,0);if(ti>S.title){S.title=ti;SE.fanfare();showOv(`<h2>${TITLES[ti][1]}になりました！</h2><p>人口が${TITLES[ti][0]}人をこえました。${ti===1?"学校と交番が建てられるようになりました。":ti===2?"駅と広場が建てられるようになりました。":"立派な大都市です！ おめでとうございます。"}</p><button class="btn">これからもがんばります</button>`)}
+ for(const[k,b] of Object.entries(B))if(b.need&&stat.pop>=b.need&&!(S.unl||{})[k]){S.unl=S.unl||{};S.unl[k]=1;log(`${b.n}が建てられるようになりました。`,"good");renderTools()}
+ if(S.money<-2000&&!S.warned){S.warned=1;showOv(`<h2>町の財政がピンチです</h2><p>借金が2,000円をこえました。税率を上げるか、使っていない建物を撤去して維持費を減らしましょう。</p><button class="btn">わかりました</button>`)}
+ if(S.money>=0)S.warned=0;
+ SE.month();save();hud();renderSide()}
+/* ---------- 画面 ---------- */
+const cv=$("cv"),cx=cv.getContext("2d");let VW,VH,TS,OX,OY,DPR;
+function resize(){const r=$("mapw").getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);VW=r.width;VH=r.height;cv.width=VW*DPR;cv.height=VH*DPR;TS=Math.floor(Math.min(VW/GW,VH/GH));OX=Math.floor((VW-TS*GW)/2);OY=Math.floor((VH-TS*GH)/2);draw()}
+new ResizeObserver(resize).observe($("mapw"));
+let hover=null;
+function draw(){if(!TS)return;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#7ab85a";cx.fillRect(0,0,VW,VH);const blink=(performance.now()/500|0)%2;
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const px=OX+x*TS,py=OY+y*TS,t=at(x,y);const se=SEASON(S.m),GC={春:["#8cc46a","#86be64"],夏:["#6fb050","#69aa4a"],秋:["#b8b45a","#b0ac52"],冬:["#e4ecf0","#dde6ec"]}[se];cx.fillStyle=GC[(x+y)%2];cx.fillRect(px,py,TS,TS);
+  if(!t){if(se==="春"&&(x*7+y*3)%11===0){cx.fillStyle="#f6b8cc";cx.fillRect(px+TS*.3,py+TS*.4,3,3)}if(se==="秋"&&(x*5+y*7)%9===0){cx.fillStyle="#e07a2e";cx.fillRect(px+TS*.6,py+TS*.3,3,3)}continue}
+  if(t.t==="ash"){cx.fillStyle="#4a4240";cx.fillRect(px+3,py+3,TS-6,TS-6);cx.fillStyle="#2a2422";cx.fillRect(px+TS*.2,py+TS*.5,TS*.6,TS*.2);continue}
+  if(t.t==="water"){cx.fillStyle="#4a9ad8";cx.fillRect(px,py,TS,TS);cx.fillStyle="#6ab4ec";cx.fillRect(px+TS*.2,py+TS*.4,TS*.3,2);continue}
+  if(t.t==="road"||t.t==="bridge"){cx.fillStyle=t.t==="bridge"?"#b08a5a":"#8a9096";cx.fillRect(px,py,TS,TS);cx.fillStyle="#e8e8e0";
+   const R=(dx,dy)=>{const u=at(x+dx,y+dy);return u&&(u.t==="road"||u.t==="bridge")};if(R(1,0)||R(-1,0))cx.fillRect(px+TS*.15,py+TS/2-1,TS*.7,2);if(R(0,1)||R(0,-1))cx.fillRect(px+TS/2-1,py+TS*.15,2,TS*.7);
+   if(!conn.has(x+","+y)){cx.fillStyle="#c84a3a88";cx.fillRect(px,py,TS,TS)}continue}
+  const b=B[t.t];const lv=t.lv||0,pad=TS*(.14-lv*.04);
+  cx.fillStyle="#0002";cx.fillRect(px+pad+2,py+pad+3,TS-pad*2,TS-pad*2);cx.fillStyle=b.c;cx.beginPath();cx.roundRect(px+pad,py+pad,TS-pad*2,TS-pad*2,TS*.12);cx.fill();
+  if(t.t==="house"){cx.fillStyle="#fff8";for(let k=0;k<1+lv*2;k++){cx.fillRect(px+pad+TS*.12+(k%3)*TS*.2,py+pad+TS*.14+Math.floor(k/3)*TS*.2,TS*.1,TS*.1)}}
+  if(t.t==="park"){cx.fillStyle="#2f8a3a";[[.3,.35],[.65,.3],[.45,.65]].forEach(([a,b2])=>{cx.beginPath();cx.arc(px+TS*a,py+TS*b2,TS*.12,0,7);cx.fill()})}
+  cx.fillStyle="#22301ccc";cx.font=`700 ${Math.round(TS*.36)}px 'Zen Maru Gothic',sans-serif`;cx.textAlign="center";cx.textBaseline="middle";if(t.t!=="park")cx.fillText(b.g,px+TS/2,py+TS*.58);
+  if(!t.ok&&blink){cx.strokeStyle="#c84a3a";cx.lineWidth=3;cx.strokeRect(px+3,py+3,TS-6,TS-6)}
+  if(t.t==="house"&&t.pop){cx.fillStyle=t.h>=60?"#3f8a4a":t.h>=40?"#d9a53a":"#c84a3a";cx.beginPath();cx.arc(px+TS-pad-4,py+pad+4,4,0,7);cx.fill()}}
+ S.reqs.forEach(r=>{const px=OX+r.x*TS,py=OY+r.y*TS;cx.fillStyle="#fff";cx.beginPath();cx.roundRect(px+TS*.45,py-TS*.28+(blink?-2:0),TS*.6,TS*.42,6);cx.fill();cx.fillStyle="#e07a2e";cx.font=`700 ${Math.round(TS*.3)}px 'Zen Maru Gothic',sans-serif`;cx.fillText(B[r.want].g,px+TS*.75,py-TS*.07+(blink?-2:0))});
+ if(sel){cx.strokeStyle="#fff";cx.lineWidth=3;cx.strokeRect(OX+sel[0]*TS+1,OY+sel[1]*TS+1,TS-2,TS-2)}
+ if(hover&&tool!=="info"){cx.strokeStyle=tool==="bulldoze"?"#c84a3a":"#e07a2e";cx.lineWidth=3;cx.setLineDash([5,4]);cx.strokeRect(OX+hover[0]*TS+2,OY+hover[1]*TS+2,TS-4,TS-4);cx.setLineDash([])}
+ cx.fillStyle="#fff";cx.font="12px 'Zen Maru Gothic',sans-serif";cx.textAlign="left";cx.fillText("◀ 町の入口",OX+4,OY+5*TS-6)}
+function hud(){$("date").textContent=dateStr(S.m)+"（"+SEASON(S.m)+"）";$("money").textContent=S.money.toLocaleString()+"円";$("money").style.color=S.money<0?"var(--bad)":"";$("pop").textContent=stat.pop+"人";$("hap").textContent=stat.hap+"%";
+ $("jobs").textContent=stat.jobs+" / 働く人"+stat.work;$("bal").textContent=(S.bal>=0?"＋":"")+S.bal+"円";$("bal").style.color=S.bal<0?"var(--bad)":"var(--ok)";$("ttl").textContent=TITLES[S.title][1];$("tax").textContent=S.tax+"%"}
+function renderTools(){$("tools").innerHTML=TOOLS.map(k=>{const b=B[k];const lock=b&&b.need&&!(S.unl||{})[k];
+ return `<button data-tool="${k}" class="${tool===k?"on":""}" ${lock?"disabled":""}>${k==="info"?"調べる":k==="bulldoze"?"撤去":`<i style="background:${b.c}"></i>${b.n}`}<small>${k==="info"?"マスの様子":k==="bulldoze"?"建物をこわす":lock?"人口"+b.need+"人で":b.cost+"円・維持"+b.up}</small></button>`}).join("")}
+function renderGoals(){S.goals=S.goals||{};const L=GOALS.filter(g=>!S.goals[g.id]).slice(0,3);$("goals").innerHTML=(L.map(g=>`・${g.n}<span class="k">（ごほうび ${g.r}円）</span>`).join("<br>")||"すべての目標を達成しました！")+`<br><span class="k">達成 ${Object.keys(S.goals).length} / ${GOALS.length}</span>`+(stat.tpen?`<br><span style="color:var(--bad)">ゴミがあふれています（${stat.pop}人 / ${stat.tcap}人分）</span>`:"")}
+function renderSide(){renderGoals();const d=(v,l)=>{const w=Math.max(-50,Math.min(50,v));return `<span>${l}</span><span class="b"><i style="${w>=0?`left:50%;width:${w}%;background:var(--ok)`:`left:${50+w}%;width:${-w}%;background:var(--bad)`}"></i></span>`};
+ const R=(stat.jobs-stat.work)/Math.max(10,stat.work)*60+(stat.hap-50)/2,C=(stat.pop*.3-stat.sj)/Math.max(8,stat.pop*.3)*50,I=(stat.pop*.35-stat.ij)/Math.max(8,stat.pop*.35)*50;
+ $("dem").innerHTML=d(R,"住宅")+d(C,"商店")+d(I,"工場");
+ if(sel){const[x,y]=sel,t=at(x,y);let h="";if(!t)h="空き地です。";else if(t.t==="water")h="川です。道路を置くと橋になります（費用3倍）。";else if(t.t==="road"||t.t==="bridge")h=`${t.t==="bridge"?"橋":"道路"}。${conn.has(x+","+y)?"町の入口につながっています。":"<b style='color:var(--bad)'>町の入口につながっていません。</b>"}`;
+  else if(t.t==="ash")h=`<b>焼け跡</b><br><span class="k">火事で焼けてしまいました。撤去すると片づきます。</span>`;else{const b=B[t.t];h=`<b>${b.n}</b>${t.lv?"（"+["","大きくなった","もっと大きくなった"][t.lv]+"）":""}<br>`+(t.ok?"":"<span style='color:var(--bad)'>道路につながっていません。建物は動きません。</span><br>");
+   if(t.t==="house")h+=`${t.fam?t.fam+"さんの家・":""}住人 ${t.pop||0} / ${CAP[t.lv||0]}人<br>幸福度 ${t.h??"−"}%<br><span class="k">公園・学校・病院・交番・お店が近いと幸福度が上がり、工場が近いと下がります。人がいっぱいで幸福度が高いと建てかわります。</span>`;
+   if(t.t==="shop")h+=`働き口 ${SJOB[t.lv||0]}人<br><span class="k">近くに住む人が多いと大きくなります。</span>`;
+   if(t.t==="ind")h+=`働き口 ${IJOB[t.lv||0]}人<br><span class="k">働く人が余っていると大きくなります。まわり2マスの家の幸福度を下げます。</span>`;
+   if(["park","school","hosp","police","fire","clean","plaza","station"].includes(t.t))h+=`<span class="k">${{park:"まわり2マスの家の幸福度を上げます。",school:"まわり4マスの家に、学校のある安心を届けます。",hosp:"まわり5マスの家に、病院のある安心を届けます。",police:"まわり4マスの家を守ります。",fire:"まわり5マスの火事をすぐに消し止め、家に安心を届けます。",clean:"町のゴミを処理します（1つで150人分）。人口がふえたら必要です。",plaza:"まわり3マスの家の幸福度を大きく上げます。",station:"まわりの家とお店をにぎやかにします。"}[t.t]}</span>`}
+  const r=S.reqs.find(r=>r.x===x&&r.y===y);if(r)h+=`<br><span style="color:var(--accent)">要望：近く（${r.r}マス以内）に${B[r.want].n}がほしい。あと${r.until-S.m}か月。</span>`;$("info").innerHTML=h}}
+function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.add("on");speedBefore=speed;speed=0;const b=$("ovBox").querySelector("button");if(b)b.focus()}
+let speedBefore=1;$("ov").addEventListener("click",e=>{if(e.target.closest("button")){$("ov").classList.remove("on");speed=speedBefore}});
+/* ---------- 操作 ---------- */
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left-OX)/TS),y=Math.floor((e.clientY-r.top-OY)/TS);return x>=0&&y>=0&&x<GW&&y<GH?[x,y]:null}
+let dragging=false,lastCell=null;
+function apply(c){const[x,y]=c,i=y*GW+x,t=S.grid[i];
+ if(tool==="info"){sel=c;renderSide();return}
+ if(tool==="bulldoze"){if(t&&t.t!=="water"&&!(x===0&&y===5)){S.grid[i]=t.t==="bridge"?{t:"water"}:null;S.money-=5;SE.crush();evalTown();hud();renderSide()}return}
+ const b=B[tool];if(t&&!(t.t==="water"&&tool==="road"))return;const cost=t&&t.t==="water"?b.cost*3:b.cost;if(S.money<cost-1000){toast("お金が足りません（借金は1,000円まで）");return}
+ S.money-=cost;S.grid[i]=t&&t.t==="water"?{t:"bridge"}:{t:tool,lv:0,pop:0};tool==="road"?SE.road():SE.build();evalTown();hud();renderSide()}
+cv.addEventListener("pointerdown",e=>{const c=cellAt(e);if(!c)return;dragging=true;lastCell=c+"";apply(c);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{const c=cellAt(e);hover=c;if(dragging&&c&&c+""!==lastCell&&(tool==="road"||tool==="bulldoze")){lastCell=c+"";apply(c)}});
+cv.addEventListener("pointerup",()=>{dragging=false;save()});cv.addEventListener("pointerleave",()=>{hover=null});
+$("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(!b)return;tool=b.dataset.tool;SE.click();renderTools()});
+$("taxD").onclick=()=>{S.tax=Math.max(3,S.tax-1);evalTown();hud();renderSide();save()};$("taxU").onclick=()=>{S.tax=Math.min(20,S.tax+1);evalTown();hud();renderSide();save()};
+$("spd").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;speed=+b.dataset.s;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x===b))});
+let preSpd=1;addEventListener("gm-resume",()=>{speed=preSpd;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",+x.dataset.s===preSpd))});addEventListener("gm-save-request",save);
+addEventListener("gm-memo-open",()=>{if(speed)preSpd=speed;speed=0;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))});
+/* ---------- ループ ---------- */
+function audioStart(){AU.init();setTimeout(()=>{SEQ.start();AU.apply()},50)}
+addEventListener("pointerdown",audioStart);addEventListener("keydown",audioStart);
+try{if(JSON.parse(localStorage.getItem(KEY+"-snd"))===false)AU.on=false}catch(e){}
+$("sndBtn").classList.toggle("off",!AU.on);
+$("sndBtn").addEventListener("click",()=>{AU.init();AU.on=!AU.on;AU.apply();$("sndBtn").classList.toggle("off",!AU.on);try{localStorage.setItem(KEY+"-snd",JSON.stringify(AU.on))}catch(e){}});
+evalTown();hud();renderTools();renderSide();renderLog();if(!S.log.length)log("町長さん、ようこそ！ 左はしの入口から道路をのばして、家を建てましょう。","req");
+let acc=0,last=performance.now();
+function loop(now){const dt=Math.min(.2,(now-last)/1000);last=now;if(speed>0&&!$("ov").classList.contains("on")){acc+=dt*speed;if(acc>=3){acc=0;month()}}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__town={get S(){return S},month,apply,setTool:t=>{tool=t},stat:()=>stat};
+}
+</script>
+</body>
+</html>

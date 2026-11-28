@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ゲームの棚</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 自分で作ったゲームを並べた、ちょっと誇らしいゲーム機のメニュー画面
+   IDEA: レトロゲーム機の「ソフト選択」画面。左にソフト一覧、右に選んだソフトのパッケージ
+   PICTURE: 選んだゲームの表紙の絵（その世界を描いた小さな一枚）と、遊ぶボタン
+   COLOUR and TYPE: 濃い藍の筐体、選択中は琥珀色のカーソル。各ゲームは自分の色を持つ。DotGothic16
+   LAYOUT: 見出し、絞り込みと検索、一覧（左）と詳しい表示（右）、使い方 */
+:root{color-scheme:light dark;--bg:light-dark(#e9e6df,#0e0f14);--ink:light-dark(#1d1d24,#ecebf2);--mute:light-dark(#6a6878,#9d9bad);--panel:light-dark(#fbfaf7,#171821);--line:light-dark(#d9d5cb,#2a2b38);--sel:#f0a83a;--console:#1a1b26}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,36px) max(4vw,14px);max-width:1180px;margin:auto}
+.hdr{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:4px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:400}
+.hdr span{color:var(--mute)}
+.lead{margin:4px 0 14px;color:var(--mute)}
+.console{background:var(--console);border-radius:20px;padding:14px;box-shadow:inset 0 0 0 3px #2c2e40,inset 0 2px 0 #3a3d54,0 24px 50px -28px #000c;color:#ecebf2}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{font:inherit;color:#c9c7d8;min-height:40px;padding:2px 14px;border-radius:999px;border:2px solid #343648;background:transparent;cursor:pointer}
+.chips button.on{border-color:var(--sel);color:var(--sel)}
+.search{margin-left:auto;flex:0 1 240px}
+.search input{width:100%;min-height:42px;font:inherit;font-size:16px;border-radius:12px;border:2px solid #343648;background:#11121a;color:#fff;padding:4px 12px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:6px;align-content:start;max-height:640px;overflow:auto;padding-right:2px}
+.item{display:grid;grid-template-columns:22px 44px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:#20212e;border:2px solid transparent;border-radius:12px;padding:8px 10px;cursor:pointer;min-height:64px}
+.item:hover{background:#262838}
+.item.on{border-color:var(--sel);background:#2a2618}
+.item .cur{color:var(--sel);visibility:hidden}.item.on .cur{visibility:visible}
+.item .ic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-size:22px;color:#fff;box-shadow:inset 0 -4px 0 #0003,inset 0 0 0 2px #ffffff22}
+.item b{font-weight:400;font-size:17px;display:block;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{color:#9d9bad;font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:12px;border-radius:6px;padding:1px 8px;white-space:nowrap}
+.st.full{background:#5be39b22;color:#5be39b;border:1px solid #5be39b55}.st.lite{background:#ffffff10;color:#c9c7d8;border:1px solid #ffffff22}
+.empty{color:#9d9bad;padding:16px;text-align:center}
+.detail{background:#11121a;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;border:2px solid #2c2e40}
+.cover{position:relative;aspect-ratio:16/9;background:#000}
+.cover svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cover .ttl{position:absolute;left:14px;bottom:12px;right:14px;font-size:clamp(22px,3.4vw,32px);line-height:1.1;text-shadow:0 2px 0 #000,0 0 12px #000a}
+.dbody{padding:14px 16px;display:grid;gap:10px}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;border-radius:6px;padding:1px 8px;background:#ffffff12;color:#d6d4e2}
+.dbody p{margin:0;color:#c9c7d8}
+.feat{margin:0;padding-left:1.2em;color:#c9c7d8;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.play{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border-radius:12px;background:linear-gradient(#ffc76b,#f0a030);color:#231505;text-decoration:none;font-size:19px;box-shadow:0 4px 0 #a0601a}
+.play:active{transform:translateY(2px);box-shadow:0 2px 0 #a0601a}
+.sub{font:inherit;color:#ecebf2;min-height:52px;padding:0 16px;border-radius:12px;border:2px solid #4a4c62;background:transparent;cursor:pointer}
+.memo{border-top:1px solid #2c2e40;padding-top:10px}
+.memo textarea{width:100%;min-height:72px;font:inherit;font-size:16px;border:2px solid #343648;border-radius:10px;padding:6px 10px;background:#0c0d13;color:#fff;resize:vertical}
+.memo small{color:#9d9bad;display:block;margin-bottom:4px}
+.ok{border-color:#5be39b!important;color:#5be39b!important}
+a:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.how b{font-weight:400;display:block;font-size:17px;margin-bottom:2px}
+.kbd{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:13px}
+.sortl{display:flex;align-items:center;gap:6px;color:#c9c7d8;font-size:14px}.sortl select{font:inherit;min-height:40px;border-radius:10px;border:2px solid #343648;background:#11121a;color:#fff;padding:2px 8px}
+.sub.small{min-height:40px;padding:0 12px}.sub.pinned{border-color:var(--sel);color:var(--sel)}
+.pin{color:var(--sel);margin-right:4px}
+.rate{display:flex;align-items:center;gap:2px;flex-wrap:wrap;color:#c9c7d8;font-size:14px}.rate>span:first-child{margin-right:6px}
+.rate button{font:inherit;font-size:22px;line-height:1;min-width:36px;min-height:36px;border:0;background:transparent;color:#4a4c62;cursor:pointer}.rate button.on{color:var(--sel)}
+.rate .rmeta{margin-left:8px;color:#9d9bad;font-size:13px}
+.tov{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:50;padding:16px}.tov.on{display:grid}
+.tbox{background:#171821;color:#ecebf2;border-radius:16px;padding:18px 20px;max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;border:2px solid #2c2e40}
+.tbox h2{margin:0 0 6px;font-weight:400}.tbox h3{font-weight:400;margin:12px 0 4px;color:var(--sel)}.tnote{color:#9d9bad;font-size:14px;margin:0 0 10px}
+.trow{display:grid;grid-template-columns:5.5em 1fr auto;gap:8px;align-items:center;margin:4px 0;font-size:14px}.tbar{height:10px;background:#2a2b38;border-radius:6px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--sel)}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.list{max-height:none}.detail{order:-1}.how{grid-template-columns:1fr}.search{flex:1 1 100%;margin-left:0}}
+
+html,body{height:100%}body{overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px max(2vw,10px);margin:auto;width:100%}
+.topbar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+.fill{flex:1;min-height:0}
+.scrolly{overflow:auto}
+.app{max-width:1240px}.console{display:flex;flex-direction:column}.bar{margin-bottom:10px}.wrap{flex:1;min-height:0}.list{max-height:none;height:100%}.detail{min-height:0;overflow:auto}.cover{aspect-ratio:auto;flex:1;min-height:120px}.dbody{padding:10px 14px;gap:8px}.feat{font-size:14px}.memo textarea{min-height:48px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.detail{max-height:38vh}.cover{flex:none;height:12vh;min-height:70px}.dbody .feat,.dbody>p{display:none}
+ .bar{gap:6px;margin-bottom:6px}.chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}.chips button{flex:none;min-height:36px}.search{flex:1 1 100px!important;margin-left:0}.sortl{font-size:0}.sortl select{font-size:14px}.console{padding:10px}}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>ゲームの棚</h1><span id="count" style="color:var(--mute)"></span><div id="gm-tools"></div></div>
+<div class="console fill">
+ <div class="bar"><div class="chips" id="chips" role="group" aria-label="種類で絞り込む"></div><label class="sortl">並べかえ <select id="sort" aria-label="並べかえ"></select></label><button class="sub small" id="taste">好みの傾向</button><label class="search"><input id="q" type="search" placeholder="ゲームを探す" aria-label="ゲームを探す"></label></div>
+ <div class="wrap">
+  <ul class="list" id="list" role="listbox" aria-label="ゲーム一覧"></ul>
+  <section class="detail" id="detail" aria-live="polite"></section>
+ </div>
+</div>
+</div>
+<div class="tov" id="tasteOv" role="dialog" aria-modal="true" aria-label="好みの傾向"><div class="tbox" id="tasteBox"></div></div>
+<script>
+{
+const COV={
+ town:`<rect width="320" height="180" fill="#8cc46a"/>${[...Array(8)].map((_,i)=>`<rect x="${i*40}" y="0" width="40" height="180" fill="${i%2?"#86be64":"#8cc46a"}"/>`).join("")}<rect y="84" width="320" height="14" fill="#8a9096"/><rect y="90" width="320" height="2" fill="#e8e8e0"/><rect x="236" y="0" width="22" height="180" fill="#4a9ad8"/><rect x="236" y="84" width="22" height="14" fill="#b08a5a"/>${[[24,46,"#7fc8f0","住"],[70,46,"#7fc8f0","住"],[116,40,"#7fc8f0","住"],[24,108,"#e48be0","商"],[70,108,"#5fbf5a",""],[116,108,"#c8a050","工"],[176,40,"#f2c84a","学"],[176,108,"#f07a7a","病"]].map(([x,y,c,g])=>`<rect x="${x}" y="${y}" width="36" height="36" rx="6" fill="${c}"/><text x="${x+18}" y="${y+25}" font-size="16" text-anchor="middle" fill="#22301c" font-weight="700">${g}</text>`).join("")}<rect x="276" y="40" width="34" height="34" rx="6" fill="#ff9a4a"/>`,
+ mcity:`<rect width="320" height="180" fill="#3a5a30"/><path d="M0 120 L40 60 L80 120 Z M60 120 L110 40 L160 120 Z" fill="#7a7a88"/><path d="M98 60 L110 40 L122 60 Z" fill="#eee"/>${[[200,40],[220,60],[250,44],[270,70],[230,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="12" fill="#2e5a30"/>`).join("")}<path d="M30 150 H160 V100 H260" stroke="#c0a0ff" stroke-width="8" fill="none" opacity=".85"/><circle cx="260" cy="100" r="16" fill="#5ad0e0"/><circle cx="260" cy="100" r="26" fill="#5ad0e0" opacity=".25"/><rect x="14" y="130" width="34" height="30" fill="#6a4aa0"/>${[14,26,38].map(x=>`<rect x="${x}" y="122" width="8" height="10" fill="#6a4aa0"/>`).join("")}<rect x="90" y="118" width="26" height="26" rx="5" fill="#e8c890"/><rect x="180" y="110" width="26" height="26" rx="5" fill="#7ad08a"/>`,
+ inn:`<rect width="320" height="180" fill="#3a2414"/><rect y="120" width="320" height="60" fill="#5a3a22"/><rect y="116" width="320" height="8" fill="#7a5232"/><circle cx="270" cy="34" r="10" fill="#ffd36b"/><circle cx="270" cy="34" r="34" fill="#ffd36b" opacity=".18"/><rect x="40" y="96" width="54" height="22" rx="4" fill="#fffaf0"/><ellipse cx="67" cy="100" rx="20" ry="8" fill="#d0782a"/><rect x="120" y="40" width="150" height="40" rx="12" fill="#fffaf0"/><path d="M120 66 l-14 10 l16 -4 z" fill="#fffaf0"/><text x="195" y="66" font-size="16" text-anchor="middle" fill="#2e2216">あったかいものを</text>`,
+ dungeon:`<rect width="320" height="180" fill="#2a2430"/>${[0,1,2,3].map(i=>`<rect x="${18+i*62}" y="50" width="54" height="80" rx="6" fill="#3a3242" stroke="#4e4458" stroke-width="3"/>`).join("")}<ellipse cx="45" cy="104" rx="16" ry="12" fill="#3fa0d8"/><circle cx="40" cy="100" r="2" fill="#14121c"/><circle cx="50" cy="100" r="2" fill="#14121c"/><path d="M95 96 l12 18 l12 -18 z" fill="#ece6f2"/><text x="169" y="114" font-size="26" text-anchor="middle" fill="#ece6f2">✶</text><circle cx="231" cy="102" r="14" fill="#f2e28a"/><circle cx="286" cy="90" r="22" fill="#c04a8a"/><text x="286" y="98" font-size="20" text-anchor="middle" fill="#fff">♥</text>`,
+ survivor:`<defs><radialGradient id="g1" cx="50%" cy="60%" r="45%"><stop offset="0" stop-color="#ffb84d" stop-opacity=".55"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="#0b120e"/><g fill="#16241a">${[...Array(18)].map((_,i)=>`<rect x="${(i*53)%320}" y="${(i*37)%180}" width="10" height="3"/>`).join("")}</g><rect x="40" y="110" width="14" height="20" rx="6" fill="#26323a"/><rect x="260" y="40" width="14" height="20" rx="6" fill="#26323a"/><circle cx="160" cy="108" r="80" fill="url(#g1)"/><g transform="translate(150 92)"><rect x="2" y="8" width="16" height="18" fill="#3d4a7a"/><rect x="4" y="2" width="12" height="9" fill="#2a335a"/><rect x="8" y="5" width="7" height="6" fill="#f1d7b8"/><rect x="20" y="16" width="5" height="7" fill="#ffcf6a"/></g>${[[90,60],[230,80],[70,130],[250,135],[200,40],[110,30]].map(([x,y])=>`<path d="M${x} ${y} q-14 -10 -20 2 q8 -2 10 4 q4 -6 10 -6 q6 0 10 6 q2 -6 10 -4 q-6 -12 -20 -2z" fill="#7b5cff"/><rect x="${x-3}" y="${y-1}" width="2" height="2" fill="#ffe36b"/><rect x="${x+1}" y="${y-1}" width="2" height="2" fill="#ffe36b"/>`).join("")}`,
+ station:`<rect width="320" height="180" fill="#0f1b27"/><line x1="20" y1="110" x2="300" y2="110" stroke="#d9e3ea" stroke-width="4"/><path d="M120 110 q12 -24 28 -24 h24 q16 0 28 24" stroke="#d9e3ea" stroke-width="3" fill="none"/>${[40,160,280].map(x=>`<rect x="${x-22}" y="122" width="44" height="8" rx="2" fill="#2a3d50"/>`).join("")}<rect x="60" y="99" width="44" height="22" rx="6" fill="#f2b630" stroke="#0f1b27" stroke-width="2"/><rect x="138" y="75" width="56" height="22" rx="6" fill="#e8573f" stroke="#0f1b27" stroke-width="2"/><text x="166" y="91" font-size="14" text-anchor="middle" fill="#fff">特</text><text x="20" y="40" font-size="22" fill="#f2b630">7:42</text><rect x="230" y="22" width="70" height="20" rx="10" fill="#e8573f"/><text x="265" y="37" font-size="12" text-anchor="middle" fill="#fff">朝ラッシュ</text>`,
+ monster:`<rect width="320" height="180" fill="#9ad06a"/><rect y="120" width="320" height="60" fill="#7ab84a"/><path d="M0 120 h320" stroke="#6a4a2a" stroke-width="6" stroke-dasharray="20 10"/>${[[90,120,"#3fa0d8"],[160,112,"#c8743a"],[230,120,"#d8b23a"]].map(([x,y,c])=>`<ellipse cx="${x}" cy="${y}" rx="30" ry="26" fill="${c}" stroke="#1f2a17" stroke-width="3"/><ellipse cx="${x-8}" cy="${y-10}" rx="8" ry="5" fill="#fff6"/><rect x="${x-10}" y="${y-4}" width="5" height="7" fill="#1f2a17"/><rect x="${x+6}" y="${y-4}" width="5" height="7" fill="#1f2a17"/>`).join("")}<text x="160" y="46" font-size="26" text-anchor="middle" fill="#fff" stroke="#1f2a17" stroke-width="4" paint-order="stroke">＋ → ？</text>`,
+ potion:`<rect width="320" height="180" fill="#2a2440"/>${[...Array(14)].map((_,i)=>`<rect x="${(i*71)%320}" y="${(i*29)%90}" width="2" height="2" fill="#ffd36b88"/>`).join("")}<path d="M100 100 h120 q-4 60 -60 60 q-56 0 -60 -60z" fill="#22222c" stroke="#0a0910" stroke-width="3"/><rect x="92" y="92" width="136" height="14" rx="7" fill="#3a3a48"/><ellipse cx="160" cy="100" rx="56" ry="8" fill="#7ab8ff"/>${[[140,80],[170,66],[190,84],[155,50]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${5+i}" fill="${["#e0583a","#3a8fe0","#4fb07a","#a0743a"][i]}" opacity=".85"/>`).join("")}`,
+ guild:`<rect width="320" height="180" fill="#8a6a44"/>${[...Array(40)].map((_,i)=>`<circle cx="${(i*47)%320}" cy="${(i*23)%180}" r="1.5" fill="#6a4a2a"/>`).join("")}${[[40,30,-4],[130,20,3],[220,34,-2]].map(([x,y,r])=>`<g transform="rotate(${r} ${x+40} ${y+60})"><rect x="${x}" y="${y}" width="80" height="120" fill="#f4ead2" stroke="#c8b48a"/><circle cx="${x+40}" cy="${y+6}" r="5" fill="#b03a2a"/><rect x="${x+12}" y="${y+22}" width="56" height="6" fill="#8a7a5a"/><rect x="${x+12}" y="${y+38}" width="42" height="4" fill="#bba"/><rect x="${x+12}" y="${y+50}" width="50" height="4" fill="#bba"/><text x="${x+40}" y="${y+100}" font-size="16" text-anchor="middle" fill="#c0552a">${["討伐","護衛","探索"][Math.round(x/90)]}</text></g>`).join("")}`,
+ color1:`<rect width="320" height="180" fill="#f3eee4"/><g style="mix-blend-mode:multiply"><circle cx="130" cy="80" r="52" fill="#ff4a3a" opacity=".85"/><circle cx="190" cy="80" r="52" fill="#ffd53a" opacity=".85"/><circle cx="160" cy="124" r="52" fill="#3a7ae0" opacity=".85"/></g>${["#ffd5d5","#bbe841","#3f4793","#aa97c6","#d02300"].map((c,i)=>`<rect x="${20+i*58}" y="158" width="48" height="14" rx="3" fill="${c}"/>`).join("")}`,
+ color2:`<rect width="320" height="180" fill="#fbfaf6"/>${[...Array(10)].map((_,x)=>[...Array(5)].map((_,y)=>`<rect x="${10+x*30}" y="${15+y*30}" width="30" height="30" fill="none" stroke="#e6e2d6"/>`).join("")).join("")}<rect x="70" y="75" width="30" height="30" fill="#bfe6f6"/><rect x="130" y="75" width="30" height="30" fill="#e0582a"/><rect x="190" y="75" width="30" height="30" fill="#c8945a"/><rect x="100" y="45" width="30" height="30" fill="#4a3a6a"/><polygon points="265,72 270,85 284,86 273,95 277,108 265,100 253,108 257,95 246,86 260,85" fill="#f2c23a" stroke="#9a7a1a" stroke-width="2"/><rect x="40" y="80" width="18" height="22" fill="#3a3a46"/><rect x="38" y="74" width="22" height="6" fill="#e0483a"/>`,
+ color3:`<defs><clipPath id="cl"><polygon points="0,0 190,0 120,180 0,180"/></clipPath></defs><rect width="320" height="180" fill="#8a8a8a"/><rect y="110" width="320" height="70" fill="#9a9a9a"/><circle cx="250" cy="90" r="40" fill="#777"/><rect x="246" y="100" width="8" height="40" fill="#666"/><g clip-path="url(#cl)"><rect width="320" height="180" fill="#9ccaff"/><rect y="110" width="320" height="70" fill="#6abf4a"/><circle cx="70" cy="90" r="40" fill="#2f8a3a"/><rect x="66" y="100" width="8" height="40" fill="#7a5a3a"/><circle cx="40" cy="150" r="5" fill="#e0484a"/><circle cx="100" cy="160" r="5" fill="#4a7ae0"/></g><line x1="190" y1="0" x2="120" y2="180" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/>${[["#ff3a3a",130],["#3a7aff",160],["#3acc4a",190]].map(([c,x])=>`<circle cx="${x}" cy="30" r="9" fill="${c}" stroke="#000" stroke-width="2"/>`).join("")}`};
+const GAMES=[
+ {k:"survivor",n:"夜明けまでの灯守り",u:"./survivor/",c:"#c8742a",ic:"✦",tag:"アクション",full:true,d:"攻撃は自動、動くだけのサバイバル。8分後の夜明けまで生き延びる。",f:["ドット絵・光と闇の演出・BGMと効果音","3ステージ、武器13種と進化、図鑑と実績","金貨で永続強化、キャラクター4人"]},
+ {k:"station",n:"小さな駅の運行係",u:"./station/",c:"#2a5a8a",ic:"╪",tag:"シミュレーション",full:true,d:"川の流れる町に線路を敷き、色ごとの路線で人々を運ぶ。",f:["自分で路線網を作る・乗り換え・複線化","5種類の町と平日・休日のラッシュ","毎日増える町、天気・故障・祭り"]},
+ {k:"monster",n:"まものの牧場",u:"./monster/",c:"#4f9a3a",ic:"●",tag:"育成",full:true,d:"野生のまものを仲間にして、配合と進化で図鑑を埋める。",f:["26種のドット絵・BGMと効果音","なつき度・なでる・名前・相性・色違い","闘技場・クリア後のタマゴと特別配合"]},
+ {k:"potion",n:"まじない薬局",u:"./potion/",c:"#5a4ab0",ic:"∴",tag:"経営",full:true,d:"火・水・土・風の素材を調合し、お客さんの悩みに合う薬を作る。",f:["12種の薬と加工5種、BGMと効果音","時間・待つお客さん・鮮度・日替わりの相場","設備・特別注文・祭り・店のランク"]},
+ {k:"guild",n:"冒険者ギルド「暁の灯」",u:"./guild/",c:"#a0482a",ic:"⚔",tag:"経営",full:true,d:"姿を消した先代を追いながら、仲間と依頼をこなしてギルドを立て直す。",f:["主要な仲間8人と章立ての物語","疲れ・なかよし・装備・物語の依頼で上級職","昇格試験と最後の大仕事"]},
+ {k:"color1",n:"色の錬金術師",u:"./color1/",c:"#b8562a",ic:"◐",tag:"色",full:false,d:"絵の具を1滴ずつ混ぜて、注文どおりの和色を作る。",f:["5色の絵の具で色を調合","近さの％と調整のヒント","24色の色見本帳"]},
+ {k:"color2",n:"いろぬりの国",u:"./color2/",c:"#3a7ee0",ic:"▦",tag:"色",full:false,d:"塗った色で物の性質が変わるパズル。絵の具はいつもぎりぎり。",f:["赤・青・茶・黄・桃、それぞれの意味","全10ステージ","詰んだら教えてくれる"]},
+ {k:"color3",n:"いろのない世界",u:"./color3/",c:"#6a6a70",ic:"◌",tag:"色",full:false,d:"灰色の世界で色のかけらを集め、世界と自分の力を取り戻す。",f:["色が波紋のように戻る演出","赤・青・緑で増える能力","村人の会話が色とともに変わる"]},
+ {k:"town",n:"ちいさな町の町長さん",u:"./town/",c:"#4f9a3a",ic:"住",tag:"街づくり",full:true,d:"道路を引いて家やお店を建て、住みよい町を育てる。",f:["季節の行事・火事・ゴミ・BGMと効果音","幸福度と働き口のやりくり、住民の要望","目標と、村から大都市への成長"]},
+ {k:"mcity",n:"魔法都市の領主",u:"./mcity/",c:"#8a5ae0",ic:"魔",tag:"街づくり",full:true,d:"魔力の泉と道をつなぎ、種族の違う民とともに魔法の都を築く。",f:["魔力の流れと人間・エルフ・ドワーフ","旅の商人・神殿・錬金工房、BGMと効果音","塔が迎え撃つ夜の襲来と目標"]},
+ {k:"inn",n:"小さな宿屋の主人",u:"./inn/",c:"#d0782a",ic:"宿",tag:"経営",full:true,d:"食材を仕入れ、旅人の話を聞いて料理と部屋を選んでもてなす。",f:["料理の腕前・お祭り・ガイドブックの調査員","ドット絵の旅人、朝と夜のBGM","常連さん8人の小さな物語"]},
+ {k:"dungeon",n:"ダンジョンの管理人",u:"./dungeon/",c:"#c0503a",ic:"迷",tag:"防衛",full:true,d:"部屋に魔物と罠を置き、攻めてくる冒険者から心臓を守る。",f:["罠と魔物の連携・5日ごとの勇者","ドット絵の魔物と冒険者、BGMと効果音","30日守りぬいて伝説の迷宮に"]}];
+const KEY="game-shelf-v2";let st={sel:0,notes:{},pins:{},rate:{},opens:{},last:{},sort:"rec"};try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+for(const k of ["pins","rate","opens","last"])st[k]=st[k]||{};st.sort=st.sort||"rec";
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let filter="すべて",q="";const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PK={survivor:"akari-mamori-save-v1",station:"eki-unkou-v3",monster:"mamono-ranch-v2",potion:"majinai-yakkyoku-v2",guild:"guild-akatsuki-v1",color1:"iro-renkin-v1",color2:"iro-nuri-v1",color3:"iro-no-nai-v1",town:"machi-chou-v1",mcity:"mahou-toshi-v1",inn:"yadoya-v1",dungeon:"dungeon-kanri-v1"};
+/* 同じサイトに置いたときだけ、各ゲームが記録したプレイ時間を読める（別々のページのときは0） */
+const ptime=k=>{try{const o=JSON.parse(localStorage.getItem("gm-play:"+PK[k]));return o&&o.sec||0}catch(e){return 0}};
+const fmtT=sec=>{const m=Math.floor(sec/60);return m<1?"1分未満":m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")};
+const SORTS={rec:"おすすめ順",play:"プレイ時間の長い順",last:"最近開いた順",opens:"よく開く順",rate:"評価の高い順",name:"名前順"};
+const ago=t=>{if(!t)return"まだ開いていない";const d=Math.floor((Date.now()-t)/864e5);return d<=0?"今日開いた":d===1?"きのう開いた":d+"日前に開いた"};
+const shown=()=>{const L=GAMES.map((g,i)=>[g,i]).filter(([g])=>(filter==="すべて"||g.tag===filter||(filter==="ピン留め"&&st.pins[g.k])||(filter==="作り込み済み"&&g.full)||(filter==="簡易版"&&!g.full))&&(!q||g.n.includes(q)||g.d.includes(q)||g.tag.includes(q)));
+ const P=g=>st.pins[g.k]?1:0,O=g=>st.opens[g.k]||0,T=g=>st.last[g.k]||0,Rt=g=>st.rate[g.k]||0;
+ const cmp={rec:(a,b)=>P(b)-P(a)||Rt(b)-Rt(a)||T(b)-T(a),last:(a,b)=>P(b)-P(a)||T(b)-T(a),opens:(a,b)=>P(b)-P(a)||O(b)-O(a),rate:(a,b)=>P(b)-P(a)||Rt(b)-Rt(a)||O(b)-O(a),play:(a,b)=>P(b)-P(a)||ptime(b.k)-ptime(a.k),name:(a,b)=>P(b)-P(a)||a.n.localeCompare(b.n,"ja")}[st.sort]||((a,b)=>0);
+ return L.sort(([a,ia],[b,ib])=>cmp(a,b)||ia-ib)};
+function chips(){const tags=["すべて","ピン留め",...new Set(GAMES.map(g=>g.tag)),"作り込み済み","簡易版"];$("chips").innerHTML=tags.map(t=>`<button class="${t===filter?"on":""}" data-f="${t}" aria-pressed="${t===filter}">${t}</button>`).join("")}
+function list(){const L=shown();if(L.length&&!L.some(([,i])=>i===st.sel))st.sel=L[0][1];
+ $("list").innerHTML=L.length?L.map(([g,i])=>`<li><button class="item${i===st.sel?" on":""}" data-i="${i}" role="option" aria-selected="${i===st.sel}"><span class="cur" aria-hidden="true">▶</span><span class="ic" style="background:${g.c}">${g.ic}</span><span><b>${st.pins[g.k]?'<span class="pin" title="ピン留め">◆</span>':""}${esc(g.n)}</b><small>${g.tag}・${st.rate[g.k]?"★".repeat(st.rate[g.k])+"・":""}${ptime(g.k)?"プレイ "+fmtT(ptime(g.k))+"・":""}${ago(st.last[g.k])}${st.opens[g.k]?"（"+st.opens[g.k]+"回）":""}</small></span><span class="st ${g.full?"full":"lite"}">${g.full?"作り込み済み":"簡易版"}</span></button></li>`).join(""):`<li class="empty">見つかりませんでした</li>`;
+ $("count").textContent=`全${GAMES.length}本（作り込み済み ${GAMES.filter(g=>g.full).length}本・ピン留め ${GAMES.filter(g=>st.pins[g.k]).length}本）`}
+function detail(){const g=GAMES[st.sel];if(!g){$("detail").innerHTML="";return}
+ $("detail").innerHTML=`<div class="cover"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COV[g.k]}</svg><div class="ttl">${esc(g.n)}</div></div>
+ <div class="dbody"><div class="tags"><span class="tag">${g.tag}</span><span class="st ${g.full?"full":"lite"}">${g.full?"作り込み済み":"簡易版"}</span></div><p>${esc(g.d)}</p><ul class="feat">${g.f.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+ <div class="acts"><a class="play" href="${g.u}" data-open="${g.k}">▶ 遊ぶ</a><button class="sub${st.pins[g.k]?" pinned":""}" id="pinBtn" aria-pressed="${!!st.pins[g.k]}">${st.pins[g.k]?"◆ ピン留め中":"◇ ピン留めする"}</button><button class="sub" id="copy">Claudeへの頼み方を写す</button></div>
+ <div class="rate" role="group" aria-label="自分の評価"><span>自分の評価</span>${[1,2,3,4,5].map(n=>`<button data-rate="${n}" class="${(st.rate[g.k]||0)>=n?"on":""}" aria-label="★${n}">★</button>`).join("")}<span class="rmeta">${ptime(g.k)?"プレイ時間 "+fmtT(ptime(g.k))+"・":""}${ago(st.last[g.k])}${st.opens[g.k]?`・棚から${st.opens[g.k]}回開いた`:""}</span></div>
+ <div class="memo"><small>棚のメモ（遊びながらのメモは、各ゲームの左下「✎ メモ」へ）</small><textarea id="note" placeholder="例：次はドット絵とBGMをつけたい" aria-label="${esc(g.n)}のメモ">${esc(st.notes[st.sel]||"")}</textarea></div></div>`}
+function render(){chips();$("sort").innerHTML=Object.entries(SORTS).map(([k,n])=>`<option value="${k}" ${st.sort===k?"selected":""}>${n}</option>`).join("");list();detail()}
+$("sort").addEventListener("change",e=>{st.sort=e.target.value;save();list();detail()});
+/* 好みの傾向：棚から開いた回数と自分の評価を、種類ごとにまとめる */
+$("taste").addEventListener("click",()=>{const usePT=GAMES.some(g=>ptime(g.k)>0);const val=g=>usePT?Math.round(ptime(g.k)/60):(st.opens[g.k]||0),unit=usePT?"分":"回";const by={};GAMES.forEach(g=>{const b=by[g.tag]=by[g.tag]||{n:0,o:0,r:[]};b.n++;b.o+=val(g);if(st.rate[g.k])b.r.push(st.rate[g.k])});
+ const rows=Object.entries(by).sort((a,b)=>b[1].o-a[1].o);const max=Math.max(1,...rows.map(([,b])=>b.o));const tot=rows.reduce((a,[,b])=>a+b.o,0)+Object.keys(st.rate).length;
+ const top=GAMES.filter(g=>val(g)||st.rate[g.k]).sort((a,b)=>(st.rate[b.k]||0)*3+val(b)-((st.rate[a.k]||0)*3+val(a))).slice(0,3);
+ const low=GAMES.filter(g=>st.rate[g.k]&&st.rate[g.k]<=2);
+ $("tasteBox").innerHTML=`<h2>好みの傾向</h2><p class="tnote">${usePT?"各ゲームで実際に遊んだ時間と、自分でつけた評価をもとにしています。":"この棚から開いた回数と、自分でつけた評価をもとにしています。ゲームの中で遊んだ時間は、各ゲームのタイトル画面に出ます。"}</p>
+  ${tot?rows.map(([t,b])=>`<div class="trow"><span>${t}</span><span class="tbar"><i style="width:${b.o/max*100}%"></i></span><span>${b.o}${unit}${b.r.length?"・平均★"+(b.r.reduce((x,y)=>x+y,0)/b.r.length).toFixed(1):""}</span></div>`).join(""):`<p>まだ記録がありません。棚から「遊ぶ」でゲームを開くと、回数が記録されます。</p>`}
+  ${top.length?`<h3>よく遊ぶ・好きなゲーム</h3><ol>${top.map(g=>`<li>${esc(g.n)}（${val(g)}${unit}${st.rate[g.k]?"・★"+st.rate[g.k]:""}）</li>`).join("")}</ol>`:""}
+  ${low.length?`<h3>いまいちだったゲーム</h3><p>${low.map(g=>esc(g.n)).join("・")}</p>`:""}
+  <button class="play" id="tasteClose" style="border:0;cursor:pointer;font:inherit">とじる</button>`;$("tasteOv").classList.add("on");$("tasteClose").focus()});
+$("tasteOv").addEventListener("click",e=>{if(e.target.id==="tasteClose"||e.target.id==="tasteOv")$("tasteOv").classList.remove("on")});
+$("chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;render()});
+$("q").addEventListener("input",e=>{q=e.target.value.trim();list();detail()});
+$("list").addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;st.sel=+b.dataset.i;save();list();detail();$("list").querySelector(".on").focus()});
+$("list").addEventListener("keydown",e=>{const L=shown().map(([,i])=>i);const p=L.indexOf(st.sel);
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const n=L[Math.max(0,Math.min(L.length-1,p+(e.key==="ArrowDown"?1:-1)))];if(n===undefined)return;st.sel=n;save();list();detail();$("list").querySelector(".on").focus()}
+ if(e.key==="Enter"){e.preventDefault();$("detail").querySelector(".play").click()}
+ if(e.key==="p"||e.key==="P"){e.preventDefault();$("pinBtn").click()}});
+$("detail").addEventListener("input",e=>{if(e.target.id==="note"){st.notes[st.sel]=e.target.value;save()}});
+$("detail").addEventListener("click",e=>{const g0=GAMES[st.sel];
+ const op=e.target.closest("[data-open]");if(op){st.opens[g0.k]=(st.opens[g0.k]||0)+1;st.last[g0.k]=Date.now();save();setTimeout(()=>{list();detail()},300);return}
+ if(e.target.closest("#pinBtn")){if(st.pins[g0.k])delete st.pins[g0.k];else st.pins[g0.k]=1;save();list();detail();$("pinBtn").focus();return}
+ const rb=e.target.closest("[data-rate]");if(rb){const n=+rb.dataset.rate;if(st.rate[g0.k]===n)delete st.rate[g0.k];else st.rate[g0.k]=n;save();list();detail();return}
+ if(e.target.id!=="copy")return;const g=GAMES[st.sel],memo=(st.notes[st.sel]||"").trim(),b=e.target;
+ const text=`「${g.n}」（${g.u}）を直してください。\n${memo?memo.split("\n").map(l=>l.trim()?"・"+l.trim():"").filter(Boolean).join("\n"):"直したいこと："}`;
+ const ok=()=>{b.textContent="写しました！";b.classList.add("ok");setTimeout(()=>{b.textContent="Claudeへの頼み方を写す";b.classList.remove("ok")},2400)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(()=>{const t=$("note");t.value=text;t.select();b.textContent="選択しました。コピーしてください"});else{const t=$("note");t.value=text;t.select()}});
+render();
+}
+</script>
+<template id="gm-help-tpl"><h2>ゲームの棚</h2><p>これまでに作ったゲームの一覧です。選んで「遊ぶ」で開きます。どのゲームにも、画面上の「？ 遊び方」と「✎ メモ」があります。</p>
+ <h3>選ぶ・遊ぶ</h3><p>一覧を押すと右に詳しく出ます。<span class="kbd">↑</span><span class="kbd">↓</span>で選んで<span class="kbd">Enter</span>でも遊べます。</p>
+ <h3>ピン留め・評価・並べかえ</h3><p>「ピン留めする」（<span class="kbd">P</span>キー）を押すと、そのゲームがいつも一覧の上に来ます。★で自分の評価をつけられます。「並べかえ」で、最近開いた順・よく開く順・評価の高い順などに切りかえられます。</p>
+ <h3>好みの傾向</h3><p>棚から開いた回数と評価を、種類ごとにまとめて見られます。ゲームの中で遊んだ時間は、各ゲームのタイトル画面に出ます。</p>
+ <h3>遊びながらメモ</h3><p>各ゲームの左下「✎ メモ」に、気づいたことをその場で書けます。動きのあるゲームはメモを開くと一時停止します。</p>
+ <h3>直してもらう</h3><p>メモ画面の「Claudeへの頼み方を写す」を押して、新しい会話に貼り付けて送ってください。メモは各ゲームのページに、このブラウザでだけ保存されます。</p>
+</template>
+<!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
+<style>
+.gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
+.gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel.on{display:flex}
+#gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
+#gm-panel header span{font-size:13px;color:#b8b2c4}
+#gm-panel .gm-in{padding:10px 12px;display:grid;gap:8px}
+#gm-panel textarea{width:100%;min-height:60px;resize:vertical;font-size:16px;font-family:inherit;border-radius:10px;border:2px solid #4a4656;background:#121117;color:#fff;padding:6px 8px}
+#gm-panel button,#gm-help-box button{font:inherit;min-height:40px;padding:4px 12px;border-radius:10px;border:2px solid #6a6478;background:transparent;color:inherit;cursor:pointer}
+#gm-panel .gm-main,#gm-help-box .gm-main{background:#d9a53a;border-color:#d9a53a;color:#231a05}
+#gm-list{list-style:none;margin:0;padding:0 12px 4px;overflow:auto;flex:1}
+#gm-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 0;border-top:1px dashed #3a3644;font-size:14px}
+#gm-list li small{display:block;color:#8f889c;font-size:12px}
+#gm-list li button{min-height:32px;padding:0 8px;border-color:#4a4656;font-size:13px}
+#gm-panel footer{padding:10px 12px;border-top:1px solid #3a3644;display:grid;gap:6px}
+#gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
+#gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
+#gm-help.on{display:grid}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
+#gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
+#gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
+</style>
+<section id="gm-panel" aria-label="直したいことのメモ">
+ <header><div>直したいことメモ<br><span id="gm-title"></span></div><button type="button" id="gm-close" aria-label="閉じる">×</button></header>
+ <div class="gm-in"><textarea id="gm-text" placeholder="気づいたことをその場で（例：ボスが強すぎる）"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="gm-main" id="gm-add">メモする</button><span style="font-size:12px;color:#8f889c;align-self:center">Ctrl＋Enterでも書けます</span></div></div>
+ <ul id="gm-list"></ul>
+ <footer><button type="button" class="gm-main" id="gm-copy">Claudeへの頼み方を写す</button><span style="font-size:12px;color:#8f889c">新しい会話に貼り付けて送ると、そのまま直してもらえます。メモはこのブラウザにだけ保存されます。</span></footer>
+</section>
+<div id="gm-help" role="dialog" aria-modal="true" aria-label="遊び方"><div id="gm-help-box"></div></div>
+<script>
+(()=>{const GAME="ゲームの棚",URL=location.href,KEY="gm-memo-v1:"+GAME;
+ const $=id=>document.getElementById(id);let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+ const tools=$("gm-tools")||document.body;const mk=(id,html,label)=>{const b=document.createElement("button");b.type="button";b.id=id;b.className="gm-tb";b.innerHTML=html;b.setAttribute("aria-label",label);tools.appendChild(b);return b};
+ const hb=$("gm-tools")&&$("gm-tools").dataset.nohelp?null:mk("gm-hbtn","？ 遊び方","遊び方を見る");const btn=mk("gm-btn",'✎ メモ <b id="gm-count" hidden>0</b>',"直したいことのメモ");
+ const panel=$("gm-panel");$("gm-title").textContent=GAME;
+ const tpl=$("gm-help-tpl");$("gm-help-box").innerHTML=(tpl?tpl.innerHTML:"<p>説明はまだありません。</p>")+'<div style="text-align:right;margin-top:8px"><button type="button" class="gm-main" id="gm-hclose">閉じる</button></div>';
+ function draw(){const ul=$("gm-list");ul.innerHTML="";list.forEach((m,i)=>{const li=document.createElement("li");const d=document.createElement("div");d.textContent=m.t;const sm=document.createElement("small");sm.textContent=m.d;d.appendChild(sm);
+  const del=document.createElement("button");del.type="button";del.textContent="消す";del.setAttribute("aria-label","このメモを消す");del.onclick=()=>{list.splice(i,1);save();draw()};li.append(d,del);ul.appendChild(li)});
+  if(!list.length){const li=document.createElement("li");li.style.gridTemplateColumns="1fr";li.textContent="まだメモはありません";li.style.color="#8f889c";ul.appendChild(li)}
+  $("gm-count").textContent=list.length;$("gm-count").hidden=!list.length}
+ function open(v){panel.classList.toggle("on",v);btn.setAttribute("aria-expanded",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-text").focus(),30)}else btn.focus()}
+ function help(v){$("gm-help").classList.toggle("on",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-hclose").focus(),30)}else if(hb)hb.focus()}
+ function add(){const t=$("gm-text").value.trim();if(!t)return;const n=new Date();list.push({t,d:(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});$("gm-text").value="";save();draw()}
+ btn.addEventListener("click",()=>open(!panel.classList.contains("on")));$("gm-close").onclick=()=>open(false);$("gm-add").onclick=add;
+ if(hb)hb.addEventListener("click",()=>help(true));$("gm-hclose").onclick=()=>help(false);$("gm-help").addEventListener("click",e=>{if(e.target.id==="gm-help")help(false)});
+ [panel,$("gm-help")].forEach(el=>["keydown","keyup","keypress"].forEach(ev=>el.addEventListener(ev,e=>{e.stopPropagation();if(ev==="keydown"){if(e.key==="Escape"){el===panel?open(false):help(false)}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="gm-text"){e.preventDefault();add()}}})));
+ [panel,$("gm-help"),btn,hb].filter(Boolean).forEach(el=>["pointerdown","mousedown","touchstart"].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+ [btn,hb].filter(Boolean).forEach(b=>b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")e.stopPropagation()}));
+ $("gm-copy").onclick=()=>{const pending=$("gm-text").value.trim();const items=list.map(m=>"・"+m.t);if(pending)items.push("・"+pending);
+  const text="「"+GAME+"」（"+URL+"）を直してください。\n"+(items.length?items.join("\n"):"直したいこと：");const b=$("gm-copy");
+  const ok=()=>{b.textContent="写しました！ 新しい会話に貼り付けてください";b.classList.add("gm-ok");setTimeout(()=>{b.textContent="Claudeへの頼み方を写す";b.classList.remove("gm-ok")},2600)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(()=>{$("gm-text").value=text;$("gm-text").select();b.textContent="選択しました。コピーしてください"});else{$("gm-text").value=text;$("gm-text").select()}};
+ draw()})();
+</script>
+
+</body>
+</html>

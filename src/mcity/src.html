@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>魔法都市の領主</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 魔力が脈打つ辺境の地を、種族の違う民とともに切りひらく
+   IDEA: 領主の館の机に広げた羊皮紙の地図。魔力の泉から光の道が延びる
+   PICTURE: 森・山・泉のある大地、紫に光る魔力の道、夜に迫る魔物
+   COLOUR and TYPE: 夜の藍、魔力の紫と水色、森の緑、山の灰。Zen Maru Gothic
+   LAYOUT: 資源の帯、地図（左）、道具と領地の様子（右）。1画面に収める */
+:root{color-scheme:light dark;--bg:light-dark(#ece8f2,#120f1a);--ink:light-dark(#241c34,#e8e2f2);--mute:light-dark(#685e7a,#a39ab4);
+--card:light-dark(#fdfbff,#1c1726);--line:light-dark(#d8d0e4,#2e2640);--accent:#8a5ae0;--ok:#3f8a4a;--bad:#c84a3a;--gold:#d9a53a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(1.5vw,8px);margin:auto;width:100%;max-width:1400px}
+.topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:700}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hud{flex:none;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:#241c34;color:#e8e2f2;border-radius:12px;padding:6px 12px}
+.hud small{display:block;font-size:11px;color:#a39ab4;line-height:1.2}.hud b{font-size:16px;font-variant-numeric:tabular-nums}
+.ttl{font-size:13px;border-radius:999px;padding:2px 10px;background:var(--accent);color:#fff}
+.raid{border-radius:999px;padding:2px 10px;font-size:13px;background:#4a2a3a}.raid.near{background:var(--bad)}
+.ctrl{margin-left:auto;display:flex;gap:6px;align-items:center}
+.seg{display:flex;border:1px solid #4a3e60;border-radius:10px;overflow:hidden}.seg button{border:0;background:transparent;color:#e8e2f2;min-height:36px;min-width:40px}.seg button.on{background:var(--accent);color:#fff}
+.main{flex:1;min-height:0;display:flex;gap:8px}
+.mapw{flex:1;min-width:0;position:relative;border-radius:12px;overflow:hidden;background:#2a3a24}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.side{width:340px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.box h2{font-size:14px;margin:0 0 4px;color:var(--mute)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tools button{min-height:52px;border-radius:10px;border:2px solid var(--line);background:transparent;padding:2px 4px;font-size:13px;line-height:1.25}
+.tools button.on{border-color:var(--accent);background:light-dark(#f2eaff,#2a2040)}
+.tools button i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.tools button small{display:block;color:var(--mute);font-size:11px}
+.spells{display:grid;gap:5px}.spells button{min-height:44px;border-radius:10px;border:2px solid var(--accent);background:transparent;text-align:left;padding:2px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.spells button small{color:var(--mute)}
+.info{font-size:13px}.info .k{color:var(--mute)}
+.tax{display:flex;gap:6px;align-items:center;font-size:13px;flex-wrap:wrap}.tax button{min-height:34px;min-width:36px;border-radius:8px;border:1px solid var(--line);background:transparent}
+.log{font-size:13px;max-height:170px;overflow:auto}.log p{margin:2px 0}.log .good{color:var(--ok)}.log .bad{color:var(--bad)}.log .req{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#241c34;color:#fff;border-radius:12px;padding:10px 18px;z-index:9;max-width:90vw;text-align:center}
+.ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:8;padding:16px}.ov.on{display:grid}
+.ov .box2{background:var(--card);border-radius:16px;padding:18px;max-width:440px;width:100%;text-align:center}
+.btn{min-height:42px;padding:6px 16px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff}
+@media(max-width:820px){.main{flex-direction:column}.mapw{flex:none;height:42dvh}.side{width:auto;flex:1}.ctrl{margin-left:0}}
+.snd{min-height:40px;min-width:44px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.snd.off{opacity:.5;text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>魔法都市の領主</h1><button class="snd" id="sndBtn" aria-label="音のオンとオフ">♪</button><div id="gm-tools"></div></div>
+<div class="hud"><span class="ttl" id="ttl">開拓村</span><div><small>日付</small><b id="date"></b></div><div><small>金貨</small><b id="gold"></b></div><div><small>食料</small><b id="food"></b></div><div><small>鉱石</small><b id="ore"></b></div><div><small>研究</small><b id="res"></b></div><div><small>魔力</small><b id="mana"></b></div><div><small>民</small><b id="pop"></b></div>
+ <span class="raid" id="raid"></span><div class="ctrl"><div class="seg" id="spd"><button data-s="0" aria-label="一時停止">❚❚</button><button data-s="1" class="on">×1</button><button data-s="2">×2</button><button data-s="4">×4</button></div></div></div>
+<div class="main"><div class="mapw" id="mapw"><canvas id="cv" aria-label="領地の地図。道具を選んでマスをタップすると建てられます"></canvas></div><div class="side">
+ <div class="box"><h2>建てる</h2><div class="tools" id="tools"></div></div>
+ <div class="box"><h2>選んだマス</h2><div class="info" id="info">「調べる」でマスをタップすると、様子がわかります。</div></div>
+ <div class="box"><h2>魔法</h2><div class="spells" id="spells"></div></div>
+ <div class="box"><h2>領地の様子</h2><div class="info" id="stat"></div><div class="tax" style="margin-top:6px">税 <button id="taxD" aria-label="税を下げる">−</button><b id="tax"></b><button id="taxU" aria-label="税を上げる">＋</button></div></div>
+ <div class="box"><h2>目標</h2><div class="info" id="goals"></div></div>
+ <div class="box"><h2>年代記</h2><div class="log" id="log" aria-live="polite"></div></div>
+</div></div></div>
+<div class="ov" id="ov"><div class="box2" id="ovBox"></div></div>
+<script>
+{
+AUDIOENGINE
+const GW=16,GH=11,KEY="mahou-toshi-v1";
+const B={road:{n:"魔力の道",c:"#9a7ae0",cost:10,mana:0,g:""},
+ human:{n:"人間の家",c:"#e8c890",cost:40,mana:1,g:"人",house:"human"},elf:{n:"エルフの樹上家",c:"#7ad08a",cost:60,mana:1,g:"エ",house:"elf",adj:"forest"},dwarf:{n:"ドワーフの石の家",c:"#c89070",cost:60,mana:1,g:"ド",house:"dwarf",adj:"mount"},
+ farm:{n:"農園",c:"#d8d05a",cost:70,mana:1,g:"農",jobs:4},mine:{n:"鉱山",c:"#8a8a9a",cost:120,mana:2,g:"鉱",jobs:5,adj:"mount"},smith:{n:"鍛冶場",c:"#e07a4a",cost:150,mana:3,g:"鍛",jobs:4},
+ market:{n:"市場",c:"#f0a0c0",cost:120,mana:1,g:"市",jobs:3},lib:{n:"図書館",c:"#6a9ae0",cost:200,mana:2,g:"書",jobs:3},tower:{n:"見張り塔",c:"#b0b0c8",cost:150,mana:2,g:"塔",jobs:2},
+ temple:{n:"神殿",c:"#f0e0a0",cost:300,mana:3,g:"神",jobs:3},alch:{n:"錬金工房",c:"#d07ae0",cost:250,mana:3,g:"錬",jobs:3},
+ acad:{n:"魔法学院",c:"#a06ae0",cost:500,mana:5,g:"院",jobs:6,need:"r30"},ward:{n:"結界の塔",c:"#5ad0e0",cost:800,mana:6,g:"結",jobs:3,need:"r80"}};
+const TOOLS=["info","road","human","elf","dwarf","farm","mine","smith","market","lib","temple","alch","tower","acad","ward","bulldoze"];
+const GOALS=[{id:"p30",n:"民を30人に",f:()=>stat.pop>=30,r:150},{id:"sp2",n:"魔力の泉を2つつなぐ",f:()=>stat.springs>=2,r:200},{id:"race",n:"3つの種族が住む",f:()=>["human","elf","dwarf"].every(k=>S.grid.some(t=>t&&t.t===k&&t.pop>0)),r:300},
+ {id:"def3",n:"襲来を3回撃退する",f:()=>(S.wins||0)>=3,r:400},{id:"acad",n:"魔法学院を建てる",f:()=>S.grid.some(t=>t&&t.t==="acad"),r:500},{id:"p200",n:"民を200人に",f:()=>stat.pop>=200,r:800},
+ {id:"sp3",n:"魔力の泉を3つともつなぐ",f:()=>stat.springs>=3,r:600},{id:"ward",n:"結界の塔を建てる",f:()=>S.grid.some(t=>t&&t.t==="ward"),r:1000},{id:"def10",n:"襲来を10回撃退する",f:()=>(S.wins||0)>=10,r:1500},{id:"p500",n:"民を500人に",f:()=>stat.pop>=500,r:3000}];
+const CAP=[6,14,24];const RACE={human:{n:"人間",love:"market"},elf:{n:"エルフ",love:"lib"},dwarf:{n:"ドワーフ",love:"smith"}};
+const SPELLS={rain:{n:"豊穣の雨",d:"食料 +60",c:20},light:{n:"守りの光",d:"次の襲来の防衛 +30",c:30},gold:{n:"黄金錬成",d:"金貨 +250",c:40},bless:{n:"祝福の歌",d:"10日間、民が増えやすい",c:50}};
+const TITLES=[[0,"開拓村"],[60,"魔法の町"],[200,"魔法都市"],[500,"大魔法都市"]];
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function fresh(){const g=Array(GW*GH).fill(null);let seed=7;const R=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+ const blob=(t,cx,cy,n)=>{for(let k=0;k<n;k++){const x=Math.round(cx+(R()-.5)*4),y=Math.round(cy+(R()-.5)*3);if(x>=0&&y>=0&&x<GW&&y<GH&&!g[y*GW+x])g[y*GW+x]={t}}};
+ g[5*GW+2]={t:"castle"};g[2*GW+5]={t:"spring"};g[8*GW+9]={t:"spring"};g[3*GW+13]={t:"spring"};
+ blob("forest",3,9,9);blob("forest",11,2,8);blob("forest",14,8,7);blob("mount",7,1,7);blob("mount",1,1,5);blob("mount",13,5,6);
+ return{d:0,gold:800,food:40,ore:0,res:0,tax:5,grid:g,log:[],title:0,nextRaid:10,raidN:0,shield:0,bless:0}}
+if(!S)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));const pick=a=>a[Math.floor(Math.random()*a.length)];
+const at=(x,y)=>x<0||y<0||x>=GW||y>=GH?undefined:S.grid[y*GW+x];
+const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+const adjT=(x,y,t)=>N4.some(([dx,dy])=>{const u=at(x+dx,y+dy);return u&&u.t===t});
+let tool="info",sel=null,speed=1;
+/* ---------- 音 ---------- */
+const SE={click(){if(!AU.ok())return;AU.tone(820,AU.now(),.05,{v:.04,type:"triangle"})},
+ road(){if(!AU.ok()||!AU.can("road",70))return;AU.tone(1400+Math.random()*600,AU.now(),.12,{v:.025,type:"sine"})},
+ build(){if(!AU.ok())return;const t=AU.now();[74,78,81,86].forEach((m,i)=>AU.tone(mtof(m),t+i*.05,.35,{v:.045,type:"sine"}));AU.noise(t,.3,{v:.04,f:5000,q:2})},
+ crush(){if(!AU.ok()||!AU.can("crush",90))return;AU.noise(AU.now(),.2,{v:.12,f:500,to:180,q:1})},
+ day(){if(!AU.ok())return;AU.tone(mtof(86),AU.now(),.3,{v:.02,type:"sine"})},
+ spell(){if(!AU.ok())return;const t=AU.now();AU.tone(300,t,.7,{v:.06,type:"sawtooth",to:1600,lp:2400});for(let i=0;i<10;i++)AU.tone(1600+Math.random()*1800,t+.3+i*.04,.2,{v:.025,type:"sine"})},
+ win(){if(!AU.ok())return;const t=AU.now();[62,66,69,74].forEach((m,i)=>AU.tone(mtof(m),t+i*.1,.5,{v:.07,type:"triangle"}));AU.tone(mtof(78),t+.45,1,{v:.05,type:"sine"})},
+ lose(){if(!AU.ok())return;const t=AU.now();AU.tone(110,t,.8,{v:.2,to:40});AU.noise(t,.6,{v:.15,f:300,q:.8});[62,61,57].forEach((m,i)=>AU.tone(mtof(m-12),t+.3+i*.25,.5,{v:.06,type:"triangle"}))},
+ unlock(){if(!AU.ok())return;const t=AU.now();[69,74,78,81,86].forEach((m,i)=>AU.tone(mtof(m),t+i*.07,.4,{v:.05,type:"triangle"}))},
+ fanfare(){if(!AU.ok())return;const t=AU.now();[[62,0],[62,.12],[62,.24],[67,.36],[71,.6],[74,.72],[79,.84]].forEach(([m,d])=>AU.tone(mtof(m),t+d,.28,{v:.08,type:"square",lp:2800}));AU.tone(mtof(79),t+.84,1.2,{v:.05,type:"triangle"})}};
+/* BGM：神秘的なハープ（ニ短調）。襲来が近いと太鼓が鳴る */
+const MPROG=[[50,53,57,62],[46,50,53,58],[48,52,55,60],[45,49,52,57]];
+SEQ.bpm=84;SEQ.play=(st,t)=>{const D=AU.bgmG,pos=st%16,bar=Math.floor(st/16)%4,c=MPROG[bar],near=S.nextRaid<=1;
+ if(pos===0)AU.tone(mtof(c[0]-12),t,2.4,{type:"triangle",v:.12,a:.1,dest:D});
+ const ar=[0,1,2,3,2,1,2,3];if(pos%2===0)AU.tone(mtof(c[ar[(pos/2)%8]]+12),t,.9,{type:"sine",v:.04,dest:D});
+ if(pos===6||pos===14)AU.tone(mtof(c[3]+24),t,.6,{type:"sine",v:.015,dest:D});
+ if(near){if(pos%4===0)AU.tone(90,t,.25,{v:.22,to:40,dest:D});if(pos===10)AU.tone(90,t,.2,{v:.15,to:40,dest:D});if(pos%8===4)AU.noise(t,.1,{v:.05,f:900,q:1,dest:D})}};
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+function log(t,k){S.log.push({t,k,d:S.d});if(S.log.length>60)S.log.shift();$("log").innerHTML=S.log.slice().reverse().map(l=>`<p class="${l.k||""}">${l.d+1}日目　${l.t}</p>`).join("")}
+/* ---------- 魔力の道のつながり（城から） ---------- */
+let conn=new Set(),stat={};
+function calcConn(){conn=new Set();const q=[[2,5]];conn.add("2,5");while(q.length){const[x,y]=q.shift();for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy,t=at(nx,ny),k=nx+","+ny;if(t&&t.t==="road"&&!conn.has(k)){conn.add(k);q.push([nx,ny])}}}}
+const linked=(x,y)=>N4.some(([dx,dy])=>conn.has((x+dx)+","+(y+dy)));
+function near(x,y,r,f){let n=0;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){const t=at(xx,yy);if(t&&Math.abs(xx-x)+Math.abs(yy-y)<=r&&f(t))n++}return n}
+function evalLand(){calcConn();let supply=10,demand=0,jobs=0,pop=0,springs=0;
+ S.grid.forEach((t,i)=>{if(!t)return;const x=i%GW,y=Math.floor(i/GW);if(t.t==="spring"&&linked(x,y)){supply+=25;springs++}
+  const b=B[t.t];if(!b||t.t==="road")return;t.ok=linked(x,y);if(!t.ok)return;demand+=b.mana;if(b.jobs)jobs+=b.jobs;if(b.house)pop+=t.pop||0});
+ const eff=demand?Math.min(1,supply/demand):1,staff=jobs?Math.min(1,pop*.6/jobs):0;
+ let hsum=0,hn=0;const food=S.food;
+ S.grid.forEach((t,i)=>{if(!t||!B[t.t]||!B[t.t].house)return;const x=i%GW,y=Math.floor(i/GW);const r=RACE[B[t.t].house];let h=60;
+  h+=near(x,y,3,u=>u.t===r.love&&u.ok)?12:0;h+=near(x,y,3,u=>u.t==="temple"&&u.ok)?8:0;h+=near(x,y,3,u=>u.t==="market"&&u.ok)&&r.love!=="market"?5:0;h-=(S.tax-5)*4;if(food<=0)h-=20;if(eff<.7)h-=10;
+  if(t.t==="elf")h+=adjT(x,y,"forest")?5:0;h-=near(x,y,1,u=>u.t==="smith"||u.t==="mine")&&t.t==="elf"?10:0;if(S.d-(S.lastLoss??-99)<5)h-=10;if(!t.ok)h=10;
+  t.h=Math.max(0,Math.min(100,Math.round(h)));hsum+=t.h*(t.pop||1);hn+=t.pop||1});
+ let def=S.shield;S.grid.forEach(t=>{if(t&&t.ok&&t.t==="tower")def+=15*eff*Math.max(.4,staff);if(t&&t.ok&&t.t==="ward")def+=35*eff});def+=Math.floor(pop/10);
+ stat={supply,demand,eff,jobs,staff,pop,hap:hn?Math.round(hsum/hn):60,def:Math.round(def),springs}}
+const raidPow=()=>Math.round(10+S.raidN*6+S.d*.3);
+function day(){evalLand();const e=stat.eff,s=stat.staff;let fprod=0,oprod=0,gprod=0,rprod=0;
+ S.grid.forEach((t,i)=>{if(!t||!t.ok)return;const x=i%GW,y=Math.floor(i/GW);
+  if(t.t==="farm")fprod+=8*e*s;if(t.t==="mine")oprod+=4*e*s;if(t.t==="lib")rprod+=2*e*s;if(t.t==="acad")rprod+=6*e*s;
+  if(t.t==="market")gprod+=Math.min(30,near(x,y,4,u=>B[u.t]&&B[u.t].house)*4)*e*s;
+  if(t.t==="alch"&&S.ore+oprod>=2&&S.res>=1){oprod-=2;S.res-=.5;gprod+=32*e*s}
+  if(t.t==="smith"&&S.ore+oprod>=3){const use=Math.min(S.ore+oprod,5);oprod-=use;gprod+=use*9*e*s}});
+ S.food+=Math.round(fprod)-Math.ceil(stat.pop/6);S.ore=Math.max(0,S.ore+Math.round(oprod));S.res+=Math.round(rprod*10)/10;S.res=Math.round(S.res*10)/10;
+ const tax=Math.round(stat.pop*S.tax/10);S.gold+=Math.round(gprod)+tax;S.lastInc=Math.round(gprod)+tax;
+ if(S.food<0){S.food=0;log("食料が尽きて、民がおなかをすかせています。","bad")}
+ S.grid.forEach((t,i)=>{if(!t||!B[t.t]||!B[t.t].house)return;t.lv=t.lv||0;t.pop=t.pop||0;const cap=CAP[t.lv];
+  if(t.ok&&t.h>=45&&S.food>0){const d=Math.min(cap-t.pop,rnd(0,1+t.lv+(S.bless>0?2:0)));t.pop+=d}else if(t.h<35&&t.pop>0)t.pop--;
+  if(t.pop>=cap&&t.h>=(t.lv?76:64)&&t.lv<2){t.lv++;log(`${RACE[B[t.t].house].n}の家が${t.lv===1?"大きく":"立派に"}なりました。`,"good")}});
+ if(S.bless>0)S.bless--;
+ GOALS.forEach(g=>{S.goals=S.goals||{};if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;S.gold+=g.r;SE.unlock();log(`目標「${g.n}」を達成！ ごほうび ${g.r}金貨`,"good");toast(`目標達成：${g.n}`)}});
+ S.d++;S.nextRaid--;
+ if(S.d>=4&&S.nextRaid>1&&Math.random()<.14)setTimeout(caravan,300);
+ if(S.nextRaid<=0)raid();
+ evalLand();const ti=TITLES.reduce((a,[p],i)=>stat.pop>=p?i:a,0);if(ti>S.title){S.title=ti;SE.fanfare();showOv(`<h2>${TITLES[ti][1]}になりました！</h2><p>民が${TITLES[ti][0]}人をこえました。${ti===3?"辺境は、大陸に名だたる魔法の都になりました。おめでとうございます！":"領地はますます栄えていきます。"}</p><button class="btn">ありがとう</button>`)}
+ for(const[k,b] of Object.entries(B))if(b.need&&S.res>=+b.need.slice(1)&&!(S.unl||{})[k]){S.unl=S.unl||{};S.unl[k]=1;log(`研究が進み、${b.n}を建てられるようになりました。`,"good");SE.unlock();renderTools()}
+ SE.day();save();hud();renderSide()}
+function caravan(){if($("ov").classList.contains("on"))return;SE.unlock();
+ showOv(`<h2>旅の商人がやってきた</h2><p>「いい品がありますよ、領主さま」</p><div style="display:grid;gap:6px;text-align:left">
+ <button class="btn" data-cv="food" ${S.gold<60?"disabled":""}>食料を30買う（金貨60）</button><button class="btn" data-cv="ore" ${S.ore<10?"disabled":""}>鉱石を10売る（金貨+120）</button>
+ <button class="btn" data-cv="book" ${S.gold<150?"disabled":""}>魔法書を買う（研究+15・金貨150）</button><button class="btn" data-cv="none" style="background:transparent;color:var(--ink)">見送る</button></div>`)}
+let raidAnim=null;
+function raid(){const p=raidPow(),d=stat.def;S.raidN++;S.nextRaid=7;const who=pick(["ゴブリンの群れ","夜の狼","さまようスケルトン","オークの一団","影の魔物"]);
+ raidAnim={t0:performance.now(),win:d>=p,n:Math.min(12,3+S.raidN)};
+ if(d>=p){S.wins=(S.wins||0)+1;const g=20+S.raidN*10;S.gold+=g;setTimeout(()=>SE.win(),2000);log(`夜、${who}が襲ってきたが、守りきった！（防衛${d}・敵${p}）戦利品 ${g}金貨`,"good");setTimeout(()=>toast(`${who}を撃退しました！`),2000)}
+ else{const tg=S.grid.map((t,i)=>[t,i]).filter(([t])=>t&&B[t.t]&&t.t!=="road");const n=p-d<=6?0:Math.min(tg.length,2,1+Math.floor((p-d)/18));const hit=[];
+  for(let k=0;k<n;k++){const[t,i]=tg.splice(Math.floor(Math.random()*tg.length),1)[0];hit.push(B[t.t].n);S.grid[i]={t:"ruin"}}S.lastLoss=S.d;setTimeout(()=>SE.lose(),2000);
+  const fl=Math.min(S.food,10+S.raidN*3);S.food-=fl;log(`夜、${who}に攻めこまれた…（防衛${d}・敵${p}）${hit.join("・")}がこわされ、食料${fl}を奪われた。`,"bad");
+  const msg=`<h2>${who}の襲来</h2><p>防衛 ${d} に対して、敵の力は ${p} でした。<br>${hit.length?hit.join("・")+"がこわされ、":"建物は無事でしたが、"}食料を${fl}奪われました。</p><p class="k" style="color:var(--mute)">見張り塔を増やし、働き手を確保しましょう。</p><button class="btn">立て直す</button>`;setTimeout(()=>showOv(msg),2200)}
+ S.shield=0}
+/* ---------- 描画 ---------- */
+const cv=$("cv"),cx=cv.getContext("2d");let VW,VH,TS,OX,OY,DPR;
+function resize(){const r=$("mapw").getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);VW=r.width;VH=r.height;cv.width=VW*DPR;cv.height=VH*DPR;TS=Math.floor(Math.min(VW/GW,VH/GH));OX=Math.floor((VW-TS*GW)/2);OY=Math.floor((VH-TS*GH)/2)}
+new ResizeObserver(resize).observe($("mapw"));
+let hover=null;
+function draw(){if(!TS)return;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#2a3a24";cx.fillRect(0,0,VW,VH);const now=performance.now(),blink=(now/500|0)%2;
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const px=OX+x*TS,py=OY+y*TS,t=at(x,y);cx.fillStyle=(x+y)%2?"#5a8a48":"#548444";cx.fillRect(px,py,TS,TS);if(!t)continue;
+  if(t.t==="forest"){cx.fillStyle="#2e5a30";[[.3,.35],[.68,.3],[.5,.68],[.2,.72],[.8,.72]].forEach(([a,b])=>{cx.beginPath();cx.arc(px+TS*a,py+TS*b,TS*.16,0,7);cx.fill()});continue}
+  if(t.t==="mount"){cx.fillStyle="#7a7a88";cx.beginPath();cx.moveTo(px+TS*.08,py+TS*.9);cx.lineTo(px+TS*.5,py+TS*.12);cx.lineTo(px+TS*.92,py+TS*.9);cx.fill();cx.fillStyle="#eee";cx.beginPath();cx.moveTo(px+TS*.38,py+TS*.34);cx.lineTo(px+TS*.5,py+TS*.12);cx.lineTo(px+TS*.62,py+TS*.34);cx.fill();continue}
+  if(t.t==="spring"){const lk=linked(x,y);const r=TS*(.3+.04*Math.sin(now/300));const gr=cx.createRadialGradient(px+TS/2,py+TS/2,1,px+TS/2,py+TS/2,r*1.6);gr.addColorStop(0,lk?"#c0f8ff":"#88aab0");gr.addColorStop(1,"#5ad0e000");cx.fillStyle=gr;cx.fillRect(px,py,TS,TS);
+   cx.fillStyle=lk?"#5ad0e0":"#6a8a90";cx.beginPath();cx.arc(px+TS/2,py+TS/2,TS*.22,0,7);cx.fill();continue}
+  if(t.t==="castle"){cx.fillStyle="#6a4aa0";cx.fillRect(px+TS*.1,py+TS*.3,TS*.8,TS*.6);for(let k=0;k<3;k++)cx.fillRect(px+TS*(.1+k*.3),py+TS*.15,TS*.2,TS*.2);cx.fillStyle="#ffd36b";cx.fillRect(px+TS*.42,py+TS*.55,TS*.16,TS*.35);continue}
+  if(t.t==="ruin"){cx.fillStyle="#5a4a40";[[.2,.6],[.5,.5],[.7,.7]].forEach(([a,b])=>cx.fillRect(px+TS*a,py+TS*b,TS*.2,TS*.15));continue}
+  if(t.t==="road"){const on=conn.has(x+","+y);cx.fillStyle=on?"#5a4a7a":"#4a4a4a";cx.fillRect(px,py,TS,TS);cx.strokeStyle=on?`rgba(200,170,255,${.6+.3*Math.sin(now/250+x+y)})`:"#888";cx.lineWidth=3;cx.beginPath();
+   const R=(dx,dy)=>{const u=at(x+dx,y+dy);return u&&(u.t==="road"||u.t==="castle"||u.t==="spring"||B[u.t])};N4.forEach(([dx,dy])=>{if(R(dx,dy)){cx.moveTo(px+TS/2,py+TS/2);cx.lineTo(px+TS/2+dx*TS/2,py+TS/2+dy*TS/2)}});cx.stroke();continue}
+  const b=B[t.t];const lv=t.lv||0,pad=TS*(.14-lv*.04);cx.fillStyle="#0003";cx.fillRect(px+pad+2,py+pad+3,TS-pad*2,TS-pad*2);cx.fillStyle=b.c;cx.beginPath();cx.roundRect(px+pad,py+pad,TS-pad*2,TS-pad*2,TS*.14);cx.fill();
+  cx.fillStyle="#241c34";cx.font=`700 ${Math.round(TS*.36)}px 'Zen Maru Gothic',sans-serif`;cx.textAlign="center";cx.textBaseline="middle";cx.fillText(b.g,px+TS/2,py+TS*.55);
+  if(!t.ok&&blink){cx.strokeStyle="#ff6a5a";cx.lineWidth=3;cx.strokeRect(px+3,py+3,TS-6,TS-6)}
+  if(b.house&&t.pop){cx.fillStyle=t.h>=60?"#3f8a4a":t.h>=40?"#d9a53a":"#c84a3a";cx.beginPath();cx.arc(px+TS-pad-4,py+pad+4,4,0,7);cx.fill()}}
+ if(raidAnim){const k=(now-raidAnim.t0)/2200;if(k>1)raidAnim=null;else{cx.fillStyle="rgba(20,0,30,.35)";cx.fillRect(OX,OY,TS*GW,TS*GH);const cxs=OX+2.5*TS,cys=OY+5.5*TS;
+  for(let i=0;i<raidAnim.n;i++){const sy=OY+((i*37)%GH+.5)*TS,sx=OX+GW*TS;const f=Math.min(1,k*1.3+(i%3)*.05);let x=sx+(cxs-sx)*f*(raidAnim.win?Math.min(1,.65):1),y=sy+(cys-sy)*f*.6;
+   if(raidAnim.win&&k>.55&&(i%2===0||k>.8))continue;cx.fillStyle="#c03a5a";cx.beginPath();cx.arc(x,y,TS*.22,0,7);cx.fill();cx.fillStyle="#ffe";cx.fillRect(x-TS*.1,y-TS*.06,3,3);cx.fillRect(x+TS*.04,y-TS*.06,3,3)}
+  S.grid.forEach((t,i)=>{if(t&&(t.t==="tower"||t.t==="ward")&&t.ok&&k>.3&&k<.85&&((now/120|0)+i)%3===0){const tx=OX+(i%GW+.5)*TS,ty=OY+(Math.floor(i/GW)+.5)*TS;cx.strokeStyle=t.t==="ward"?"#8af0ff":"#fff3a0";cx.lineWidth=3;cx.beginPath();cx.moveTo(tx,ty);cx.lineTo(tx+TS*3*(1+(i%3)),ty+TS*(i%5-2));cx.stroke()}})}}
+ if(S.nextRaid<=1){cx.fillStyle=`rgba(80,0,40,${.12+.08*Math.sin(now/300)})`;cx.fillRect(OX,OY,TS*GW,TS*GH)}
+ if(sel){cx.strokeStyle="#fff";cx.lineWidth=3;cx.strokeRect(OX+sel[0]*TS+1,OY+sel[1]*TS+1,TS-2,TS-2)}
+ if(hover&&tool!=="info"){const b=B[tool];let ok=true;if(b){const t=at(...hover);ok=!t&&(!b.adj||adjT(hover[0],hover[1],b.adj))}cx.strokeStyle=tool==="bulldoze"?"#c84a3a":ok?"#c0a0ff":"#ff6a5a";cx.lineWidth=3;cx.setLineDash([5,4]);cx.strokeRect(OX+hover[0]*TS+2,OY+hover[1]*TS+2,TS-4,TS-4);cx.setLineDash([])}}
+function hud(){$("date").textContent=(S.d+1)+"日目";$("gold").textContent=S.gold;$("gold").style.color=S.gold<0?"#ff8a7a":"";$("food").textContent=S.food;$("food").style.color=S.food<10?"#ff8a7a":"";$("ore").textContent=S.ore;$("res").textContent=Math.floor(S.res);
+ $("mana").textContent=stat.demand+" / "+stat.supply;$("mana").style.color=stat.demand>stat.supply?"#ff8a7a":"";$("pop").textContent=stat.pop;$("ttl").textContent=TITLES[S.title][1];$("tax").textContent=S.tax+"%";
+ $("raid").textContent=`次の襲来まで ${S.nextRaid}日・防衛 ${stat.def} / 敵 ${raidPow()+(S.nextRaid>0?0:0)}`;$("raid").classList.toggle("near",S.nextRaid<=2||stat.def<raidPow())}
+function renderTools(){$("tools").innerHTML=TOOLS.map(k=>{const b=B[k];const lock=b&&b.need&&!(S.unl||{})[k];
+ return `<button data-tool="${k}" class="${tool===k?"on":""}" ${lock?"disabled":""}>${k==="info"?"調べる":k==="bulldoze"?"撤去":`<i style="background:${b.c}"></i>${b.n}`}<small>${k==="info"?"マスの様子":k==="bulldoze"?"がれきも片づける":lock?"研究"+b.need.slice(1)+"で":b.cost+"金・魔力"+b.mana}</small></button>`}).join("")}
+function renderGoals(){S.goals=S.goals||{};const L=GOALS.filter(g=>!S.goals[g.id]).slice(0,3);$("goals").innerHTML=(L.map(g=>`・${g.n}<span class="k">（ごほうび ${g.r}金貨）</span>`).join("<br>")||"すべての目標を達成しました！")+`<br><span class="k">達成 ${Object.keys(S.goals).length} / ${GOALS.length}</span>`}
+function renderSide(){renderGoals();$("spells").innerHTML=Object.entries(SPELLS).map(([k,sp])=>`<button data-sp="${k}" ${S.res<sp.c?"disabled":""}><span>${sp.n}<br><small>${sp.d}</small></span><b>研究${sp.c}</b></button>`).join("");
+ $("stat").innerHTML=`魔力 ${stat.demand} / ${stat.supply}（泉 ${stat.springs}か所とつながっている）${stat.eff<1?`<br><span style="color:var(--bad)">魔力が足りず、建物の力が ${Math.round(stat.eff*100)}% に落ちています。泉まで魔力の道をのばしましょう。</span>`:""}<br>
+  働き手 ${Math.round(stat.pop*.6)} / 仕事 ${stat.jobs}${stat.staff<1&&stat.jobs?`（人手不足 ${Math.round(stat.staff*100)}%）`:""}<br>民の幸福度 ${stat.hap}%・1日の収入 ${S.lastInc??0}金貨・食料 ${S.food}（1日に約${Math.ceil(stat.pop/6)}食べる）`;
+ if(sel){const[x,y]=sel,t=at(x,y);let h="";if(!t)h="草原です。";else if(t.t==="forest")h="森です。エルフの樹上家はとなりに建てます。";else if(t.t==="mount")h="山です。ドワーフの家と鉱山はとなりに建てます。";
+  else if(t.t==="spring")h=`魔力の泉。${linked(x,y)?"城とつながっていて、魔力 ＋25。":"<b>まだつながっていません。</b>魔力の道を泉のとなりまでのばすと、魔力が増えます。"}`;else if(t.t==="castle")h="領主の城。魔力の道はここから延びます。基本の魔力 ＋10。";
+  else if(t.t==="ruin")h="がれき。撤去すると片づきます。";else if(t.t==="road")h=conn.has(x+","+y)?"城とつながった魔力の道。":"<b style='color:var(--bad)'>城とつながっていない道です。</b>";
+  else{const b=B[t.t];h=`<b>${b.n}</b><br>`+(t.ok?"":"<span style='color:var(--bad)'>魔力の道につながっていません。</span><br>");
+   if(b.house){const r=RACE[b.house];h+=`住人 ${t.pop||0} / ${CAP[t.lv||0]}人・幸福度 ${t.h??"−"}%<br><span class="k">${r.n}は近くに${B[r.love].n}があると喜びます。${t.t==="elf"?"鍛冶場や鉱山のとなりはきらいます。":""}</span>`}
+   else h+=`<span class="k">${{farm:"食料をつくります。",mine:"鉱石を掘ります。",smith:"鉱石を金貨に変えます。ドワーフが喜びます。",market:"近くの家が多いほど金貨を生みます。人間が喜びます。",lib:"研究を進めます。エルフが喜びます。",temple:"まわり3マスに住むすべての種族が喜びます。",alch:"鉱石と少しの研究から、たくさんの金貨をつくります。",tower:"夜の魔物から領地を守ります。",acad:"研究を大きく進めます。",ward:"強い守りの力を持ちます。"}[t.t]}働き手 ${b.jobs}人</span>`}
+  $("info").innerHTML=h}}
+let speedBefore=1;function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.add("on");const b=$("ovBox").querySelector("button");if(b)b.focus()}
+$("ov").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const cv=b.dataset.cv;
+ if(cv==="food"&&S.gold>=60){S.gold-=60;S.food+=30;log("旅の商人から食料を買った。","req")}if(cv==="ore"&&S.ore>=10){S.ore-=10;S.gold+=120;log("旅の商人に鉱石を売った。","req")}if(cv==="book"&&S.gold>=150){S.gold-=150;S.res+=15;log("旅の商人から魔法書を買った。","req")}
+ if(cv&&cv!=="none")SE.unlock();$("ov").classList.remove("on");evalLand();hud();renderSide();save()});
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left-OX)/TS),y=Math.floor((e.clientY-r.top-OY)/TS);return x>=0&&y>=0&&x<GW&&y<GH?[x,y]:null}
+function apply(c){const[x,y]=c,i=y*GW+x,t=S.grid[i];
+ if(tool==="info"){sel=c;renderSide();return}
+ if(tool==="bulldoze"){if(t&&(t.t==="ruin"||t.t==="road"||B[t.t])){S.grid[i]=null;S.gold-=5;SE.crush();evalLand();hud();renderSide()}return}
+ const b=B[tool];if(t)return;if(b.adj&&!adjT(x,y,b.adj)){toast(b.n+"は"+(b.adj==="forest"?"森":"山")+"のとなりにしか建てられません");return}
+ if(S.gold<b.cost){toast("金貨が足りません");return}S.gold-=b.cost;S.grid[i]={t:tool,lv:0,pop:0};tool==="road"?SE.road():SE.build();evalLand();hud();renderSide()}
+let dragging=false,lastCell=null;
+cv.addEventListener("pointerdown",e=>{const c=cellAt(e);if(!c)return;dragging=true;lastCell=c+"";apply(c);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{const c=cellAt(e);hover=c;if(dragging&&c&&c+""!==lastCell&&(tool==="road"||tool==="bulldoze")){lastCell=c+"";apply(c)}});
+cv.addEventListener("pointerup",()=>{dragging=false;save()});cv.addEventListener("pointerleave",()=>{hover=null});
+$("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(!b)return;tool=b.dataset.tool;SE.click();renderTools()});
+$("spells").addEventListener("click",e=>{const b=e.target.closest("[data-sp]");if(!b||b.disabled)return;const k=b.dataset.sp,sp=SPELLS[k];if(S.res<sp.c)return;S.res-=sp.c;SE.spell();
+ if(k==="rain")S.food+=60;if(k==="light")S.shield+=30;if(k==="gold")S.gold+=250;if(k==="bless")S.bless=10;log(`魔法「${sp.n}」をとなえた。`,"req");toast(`「${sp.n}」！`);evalLand();hud();renderSide();save()});
+$("taxD").onclick=()=>{S.tax=Math.max(0,S.tax-1);evalLand();hud();save()};$("taxU").onclick=()=>{S.tax=Math.min(15,S.tax+1);evalLand();hud();save()};
+$("spd").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;speed=+b.dataset.s;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x===b))});
+let preSpd=1;addEventListener("gm-resume",()=>{speed=preSpd;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",+x.dataset.s===preSpd))});addEventListener("gm-save-request",save);
+addEventListener("gm-memo-open",()=>{if(speed)preSpd=speed;speed=0;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))});
+function audioStart(){AU.init();setTimeout(()=>{SEQ.start();AU.apply()},50)}
+addEventListener("pointerdown",audioStart);addEventListener("keydown",audioStart);
+try{if(JSON.parse(localStorage.getItem(KEY+"-snd"))===false)AU.on=false}catch(e){}
+$("sndBtn").classList.toggle("off",!AU.on);
+$("sndBtn").addEventListener("click",()=>{AU.init();AU.on=!AU.on;AU.apply();$("sndBtn").classList.toggle("off",!AU.on);try{localStorage.setItem(KEY+"-snd",JSON.stringify(AU.on))}catch(e){}});
+evalLand();hud();renderTools();renderSide();if(!S.log.length)log("領主さま、ようこそ。城から魔力の道をのばし、泉とつないで、民の住まいと畑をつくりましょう。","req");else log("おかえりなさいませ、領主さま。","req");
+let acc=0,last=performance.now();
+function loop(now){const dt=Math.min(.2,(now-last)/1000);last=now;if(speed>0&&!$("ov").classList.contains("on")){acc+=dt*speed;if(acc>=2.5){acc=0;day()}}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__mc={get S(){return S},day,apply,setTool:t=>{tool=t},stat:()=>stat};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小さな宿屋の主人</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 旅人をもてなす、あたたかい宿屋。一皿と一部屋で心をほどく
+   IDEA: 木のカウンター越しに旅人と話す。帳場の机に献立と鍵束
+   PICTURE: ランプの灯る食堂、訪れる旅人のドット絵、注文の吹き出し
+   COLOUR and TYPE: 夜の木の茶、ランプの琥珀、テーブルクロスの白。DotGothic16
+   LAYOUT: 日付と数字の帯、本体（朝：市場と改装／夜：カウンター）、1画面に収める */
+:root{color-scheme:light dark;--bg:light-dark(#f3ead8,#17120c);--ink:light-dark(#2e2216,#f0e4d0);--mute:light-dark(#7a6650,#ad9b80);
+--card:light-dark(#fffaf0,#221a12);--line:light-dark(#e0d0b4,#3a2e20);--accent:#d0782a;--ok:#3f8a4a;--bad:#c03a3a;--gold:#d9a53a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "DotGothic16",system-ui,sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(2vw,10px);margin:auto;width:100%;max-width:1100px}
+.topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hud{flex:none;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;background:#3a2a1a;color:#f6ead6;border-radius:12px;padding:6px 12px}
+.hud small{display:block;font-size:11px;color:#cdb796;line-height:1.2}.hud b{font-weight:400;font-size:18px;font-variant-numeric:tabular-nums}
+.stars{color:#ffd36b;letter-spacing:1px}
+.phase{margin-left:auto;border-radius:999px;padding:2px 12px;background:#ffd36b;color:#3a2a1a}
+#main{flex:1;min-height:0;overflow:auto}
+h2{font-size:16px;font-weight:400;margin:6px 0 4px;color:var(--mute)}
+.note{color:var(--mute);font-size:13px;margin:2px 0 6px}
+.btn{min-height:42px;padding:6px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.sm{min-height:36px;padding:2px 10px;border-radius:10px;border:2px solid var(--ink);background:transparent;font-size:13px}
+.cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.ing{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.ing div{border:1px solid var(--line);border-radius:10px;padding:4px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ing b{font-weight:400}.ing small{color:var(--mute)}
+.ing button{min-height:34px;min-width:34px;border-radius:8px;border:1px solid var(--ink);background:transparent}
+.rec{display:grid;gap:4px}.rec div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:14px}.rec .no{opacity:.45}
+.tagz span{font-size:11px;border-radius:6px;padding:0 5px;background:var(--line);margin-left:3px}
+.up{display:grid;gap:6px}.up button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;text-align:left;padding:2px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.up button small{color:var(--mute)}
+/* 夜のカウンター */
+.counter{background:linear-gradient(#5a3a22,#3a2414);border-radius:16px;padding:12px;color:#f6ead6;position:relative;min-height:220px}
+.lamp{position:absolute;top:8px;right:14px;width:16px;height:16px;border-radius:50%;background:#ffd36b;box-shadow:0 0 30px 12px #ffd36b66}
+.guest{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.guest img{width:96px;height:96px;image-rendering:pixelated;animation:in .5s}
+@keyframes in{from{transform:translateX(-30px);opacity:0}}
+.bub{background:#fffaf0;color:#2e2216;border-radius:14px;padding:8px 12px;position:relative;max-width:440px;flex:1 1 240px}
+.bub::before{content:"";position:absolute;left:-10px;bottom:14px;border:6px solid transparent;border-right:10px solid #fffaf0}
+.bub b{font-weight:400;color:#a0482a}.bub .meta{font-size:12px;color:#7a6650}
+.choose{display:grid;gap:8px;margin-top:10px}
+.choose .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.choose .row>span{font-size:13px;color:#e8d4b4;min-width:3em}
+.choose button{min-height:40px;border-radius:10px;border:2px solid #f6ead6aa;background:#0002;color:#f6ead6;padding:2px 10px;font-size:14px}
+.choose button.on{background:#ffd36b;color:#3a2a1a;border-color:#ffd36b}
+.choose button .tagz span{background:#0003}
+.queue{display:flex;gap:4px;align-items:center;font-size:12px;color:#e8d4b4;margin-top:6px}.queue img{width:32px;height:32px;image-rendering:pixelated;opacity:.8}
+.react{margin-top:8px;font-size:15px;min-height:24px}
+.reg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.reg .r{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;display:grid;grid-template-columns:64px 1fr;gap:2px 8px}
+.reg img{width:64px;height:64px;image-rendering:pixelated;grid-row:span 2}
+.reg .h{color:#e05a7a}
+.ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:8;padding:16px}.ov.on{display:grid}
+.ov .b2{background:var(--card);border-radius:16px;padding:18px;max-width:460px;width:100%;max-height:calc(100dvh - 32px);overflow:auto}
+.ov table{width:100%;border-collapse:collapse;margin:8px 0}.ov td{padding:4px 0;border-bottom:1px solid var(--line)}.ov td+td{text-align:right}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.tabs button{min-height:38px;padding:2px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card)}.tabs button.on{border-color:var(--accent);color:var(--accent)}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.phase{margin-left:0}}
+.snd{min-height:40px;min-width:44px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.snd.off{opacity:.5;text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>小さな宿屋の主人</h1><button class="snd" id="sndBtn" aria-label="音のオンとオフ">♪</button><div id="gm-tools"></div></div>
+<div class="hud"><div><small>日付</small><b id="day"></b></div><div><small>お金</small><b id="gold"></b></div><div><small>評判</small><b class="stars" id="star"></b></div><div><small>天気</small><b id="wx"></b></div><span class="phase" id="phase"></span></div>
+<div id="main"></div></div>
+<div class="ov" id="ov"><div class="b2" id="ovBox"></div></div>
+<script>
+{
+AUDIOENGINE
+PIXJS
+const ING={bread:{n:"パン",p:4},meat:{n:"肉",p:10},fish:{n:"魚",p:9},veg:{n:"野菜",p:4},mush:{n:"きのこ",p:6},cheese:{n:"チーズ",p:8},fruit:{n:"果物",p:6},herb:{n:"ハーブ",p:5},spice:{n:"香辛料",p:14}};
+const REC={soup:{n:"野菜スープ",i:["veg","herb"],t:["warm","light"],p:22,k:0},stew:{n:"肉の煮込み",i:["meat","veg"],t:["warm","hearty"],p:42,k:0},grill:{n:"焼き魚とパン",i:["fish","bread"],t:["light","hearty"],p:36,k:0},
+ gratin:{n:"きのこのグラタン",i:["mush","cheese"],t:["warm","rich"],p:44,k:0},tart:{n:"果物のタルト",i:["fruit","bread"],t:["sweet"],p:30,k:0},tea:{n:"ハーブティーと焼き菓子",i:["herb","bread"],t:["light","relax"],p:18,k:0},
+ curry:{n:"旅人のカレー",i:["meat","spice","veg"],t:["hearty","warm","spicy"],p:60,k:1},paella:{n:"港風パエリア",i:["fish","veg","spice"],t:["rich","spicy"],p:66,k:1},fondue:{n:"チーズフォンデュ",i:["cheese","bread","veg"],t:["warm","rich","relax"],p:58,k:1},
+ roast:{n:"祝いのローストチキン",i:["meat","herb","spice"],t:["hearty","fancy"],p:95,k:2},parfait:{n:"王宮風パフェ",i:["fruit","cheese","fruit"],t:["sweet","fancy"],p:88,k:2},bouil:{n:"漁師町のブイヤベース",i:["fish","herb","spice"],t:["warm","fancy","rich"],p:100,k:2}};
+const TAG={warm:"あったかい",light:"あっさり",hearty:"がっつり",rich:"こってり",sweet:"あまい",relax:"ほっとする",spicy:"からい",fancy:"ごうか"};
+const GT={adv:{n:"冒険者",cls:"war",likes:["hearty","spicy","warm"],budget:[40,80],grade:0},merch:{n:"商人",cls:"thf",likes:["rich","light","spicy"],budget:[60,110],grade:1},
+ bard:{n:"旅芸人",cls:"arc",likes:["sweet","light"],budget:[25,55],grade:0},pilgrim:{n:"巡礼者",cls:"cle",likes:["light","relax","warm"],budget:[25,50],grade:0},
+ mage:{n:"魔法使い",cls:"mag",likes:["sweet","relax","rich"],budget:[50,100],grade:1},noble:{n:"貴族",cls:"war",likes:["fancy","rich","sweet"],budget:[150,260],grade:2,promo:1,need:3}};
+const ROOMS=[{n:"ふつうの部屋",p:25},{n:"上等な部屋",p:55},{n:"特別室",p:120}];
+const LINES={warm:["体が冷えちゃって…あったかいものが食べたいな","温まるものをお願いできますか"],light:["今日は胃が重くて。あっさりしたものを","軽めのものがいいな"],hearty:["腹ぺこだ！ がっつり食べたい！","力の出るものを頼むよ"],
+ rich:["こってりしたものが食べたい気分です","濃いめの味が好きなんです"],sweet:["甘いものはありますか？","疲れたから甘いものがほしいな"],relax:["ほっとできるものがいいな","ゆっくり休みたくて"],spicy:["からいものはある？","ぴりっとしたのが食べたい"],fancy:["わたくしにふさわしい、ごうかな料理を","今夜は特別な食事を期待していますわ"]};
+const REGS=[{name:"ガルド",t:"adv",story:["「この宿の煮込みは、旅の途中で何度も思い出すんだ」","「実は、故郷の村を魔物から守るために旅をしている」","「村は守れた。帰る前に、どうしてもここに寄りたかったんだ」"],gift:"spice"},
+ {name:"ミラ",t:"bard",story:["「今夜は食堂で一曲歌ってもいい？」","「ここで歌うと、お客さんが笑ってくれるのがうれしいの」","「この宿のための歌ができたの。聴いてくれる？」"],gift:"fruit"},
+ {name:"老サイラス",t:"pilgrim",story:["「長い巡礼の旅も、ここでひと休みじゃ」","「若いころ、わしもこの町で宿をやっておってな」","「この宿は、わしの宿よりずっとあたたかい。安心したわい」"],gift:"herb"},
+ {name:"ローレン",t:"merch",story:["「この町の市場は品がいい。商売がはかどるよ」","「よかったら、うちの仕入れ先を紹介しようか」","「あんたの宿を、取引先にも宣伝しておいたよ」"],gift:"cheese"},
+ {name:"エルナ",t:"mage",story:["「魔法の研究で、ずっと徹夜続きなの…」","「ここのハーブティー、魔力の回復にいいみたい」","「新しい魔法ができたわ。この宿の名前をつけたの」"],gift:"mush"},
+ {name:"ノーラ",t:"merch",story:["「父の店を手伝いながら、いつか自分のお店を持つのが夢なんです」","「この宿の帳簿のつけ方、すごく参考になります」","「町に小さな雑貨屋を開きました。最初のお客さんになってくれますか？」"],gift:"fruit"},
+ {name:"騎士レオン",t:"noble",story:["「……身分は明かせぬが、静かに休める宿を探していた」","「この宿の料理は、城の料理より心がこもっている」","「旅の目的を果たせた。いつか正式に、礼をさせてほしい」"],gift:"spice"},
+ {name:"ティナ",t:"mage",story:["「見習い魔法使いのティナです！ 修行の旅の途中なの」","「失敗ばっかりだけど、ここのごはんを食べると元気が出るの」","「初めて大きな魔法が成功したよ！ 一番に報告したくて」"],gift:"herb"}];
+const UPS={room:{n:"ふつうの部屋を増やす",d:"泊まれる人が増える",c:()=>200+150*S.rooms[0],max:()=>S.rooms[0]>=5},good:{n:"上等な部屋をつくる",d:"商人や魔法使いが喜ぶ",c:()=>500+300*S.rooms[1],max:()=>S.rooms[1]>=3},
+ suite:{n:"特別室をつくる",d:"貴族が泊まれる",c:()=>1500,max:()=>S.rooms[2]>=1},kitchen:{n:"厨房を広げる",d:"新しい料理が作れる",c:()=>[400,1200][S.kitchen]||0,max:()=>S.kitchen>=2},
+ bath:{n:"お風呂をつくる",d:"泊まった人の満足度が上がる",c:()=>800,max:()=>S.bath},sign:{n:"看板を立派にする",d:"お客さんが増える",c:()=>300*(S.sign+1),max:()=>S.sign>=3}};
+const KEY="yadoya-v1";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const fresh=()=>({day:1,gold:300,rep:10,stock:{bread:4,veg:4,herb:2,meat:2},rooms:[2,0,0],kitchen:0,bath:false,sign:0,regs:{},phase:"morning",night:null,wx:0,known:{},hist:[]});
+if(!S)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WX=[{n:"晴れ",like:null},{n:"雨",like:"warm"},{n:"雪",like:"warm"},{n:"暑い日",like:"light"}];
+const starN=()=>Math.min(5,1+Math.floor(S.rep/40));const starS=()=>"★".repeat(starN())+"☆".repeat(5-starN());
+const mastLv=k=>Math.min(5,Math.floor(((S.mast||{})[k]||0)/3));const canCook=k=>{const r=REC[k];if(r.k>S.kitchen)return false;const need={};r.i.forEach(i=>need[i]=(need[i]||0)+1);return Object.entries(need).every(([i,n])=>(S.stock[i]||0)>=n)};
+const tagz=t=>`<span class="tagz">${t.map(x=>`<span>${TAG[x]}</span>`).join("")}</span>`;
+const prices=()=>{const p={};const seed=S.day*7;Object.keys(ING).forEach((k,i)=>{const f=.8+((seed*(i+3))%9)/20;p[k]=Math.max(2,Math.round(ING[k].p*f))});return p};
+/* ---------- お客さんをつくる ---------- */
+const festDay=()=>S.day%10===5,inspDay=()=>S.day%7===0;
+function makeGuests(){const n=Math.min(S.rooms[0]+S.rooms[1]+S.rooms[2]+(festDay()?4:2),2+Math.floor(S.rep/25)+S.sign+rnd(0,1)+(festDay()?2:0));const out=[];
+ const regPool=REGS.filter(r=>S.day>=3&&Math.random()<.35);
+ for(let k=0;k<n;k++){let g;if(regPool.length&&Math.random()<.4){const r=regPool.splice(Math.floor(Math.random()*regPool.length),1)[0];g={type:r.t,name:r.name,reg:true}}
+  else{const types=Object.keys(GT).filter(t=>!GT[t].need||starN()>=GT[t].need);g={type:pick(types),name:pick(["旅の人","若い旅人","ひげの旅人","にこやかな旅人","無口な旅人","ほがらかな旅人"])}}
+  const T=GT[g.type];const wl=WX[S.wx].like;g.want=wl&&Math.random()<.5&&T.likes.includes(wl)?wl:wl&&Math.random()<.3?wl:pick(T.likes);
+  g.budget=rnd(...T.budget);g.line=pick(LINES[g.want]);g.look={s:rnd(0,3),h:rnd(0,7)};if(g.reg){const rr=REGS.find(r=>r.name===g.name);g.look={s:rr.name.length%4,h:(rr.name.charCodeAt(0)%8)}}
+  if(g.reg){const st=S.regs[g.name];if(st&&st.fav&&Math.random()<.5){g.fav=st.fav;g.line=`いつもの「${REC[st.fav].n}」、あるかな？`}}out.push(g)}
+ return out}
+const guestImg=(g,k)=>advURL({cls:GT[g.type].cls,promo:GT[g.type].promo,look:g.look},k||6);
+/* ---------- 画面 ---------- */
+let mtab="market";
+/* ---------- 音 ---------- */
+const SE={click(){if(!AU.ok())return;AU.tone(700,AU.now(),.05,{v:.04,type:"triangle"})},
+ coin(){if(!AU.ok()||!AU.can("coin",60))return;const t=AU.now();AU.tone(1568,t,.08,{type:"square",v:.045,lp:4000});AU.tone(2093,t+.07,.2,{type:"square",v:.045,lp:4000})},
+ bell(){if(!AU.ok())return;const t=AU.now();AU.tone(1318,t,.6,{v:.05,type:"sine"});AU.tone(1760,t+.12,.7,{v:.04,type:"sine"})},
+ plate(){if(!AU.ok())return;const t=AU.now();AU.tone(2400,t,.12,{v:.04,type:"triangle"});AU.tone(3100,t+.02,.15,{v:.03,type:"sine"})},
+ happy(){if(!AU.ok())return;const t=AU.now();[72,76,79,84].forEach((m,i)=>AU.tone(mtof(m),t+.15+i*.07,.3,{v:.06,type:"triangle"}))},
+ ok(){if(!AU.ok())return;const t=AU.now();[72,76].forEach((m,i)=>AU.tone(mtof(m),t+.15+i*.09,.3,{v:.05,type:"triangle"}))},
+ sad(){if(!AU.ok())return;const t=AU.now();[64,62,59].forEach((m,i)=>AU.tone(mtof(m),t+.15+i*.16,.35,{v:.05,type:"triangle"}))},
+ story(){if(!AU.ok())return;const t=AU.now();for(let i=0;i<8;i++)AU.tone(mtof(84+[0,4,7,12,7,4,7,12][i]),t+.5+i*.08,.4,{v:.03,type:"sine"})},
+ build(){if(!AU.ok())return;const t=AU.now();for(let i=0;i<3;i++){AU.noise(t+i*.12,.06,{v:.1,f:1300,q:3});AU.tone(220,t+i*.12,.06,{v:.05,type:"square",lp:900})}},
+ close(){if(!AU.ok())return;const t=AU.now();[79,76,72,67,72].forEach((m,i)=>AU.tone(mtof(m),t+i*.18,.5,{v:.06,type:"triangle"}))}};
+/* BGM：朝は軽やかなワルツ（ヘ長調）、夜はランプの灯るゆったりした曲 */
+const WZ=[[41,53,57,60],[46,53,58,62],[48,52,55,58],[41,53,57,60]],NG=[[50,54,57,61],[47,50,54,57],[43,47,50,54],[45,49,52,57]];
+SEQ.bpm=126;SEQ.play=(st,t)=>{const D=AU.bgmG,night=S.phase==="night";
+ if(!night){SEQ.bpm=126;const pos=st%12,bar=Math.floor(st/12)%4,c=WZ[bar];if(pos===0)AU.tone(mtof(c[0]-12),t,.5,{type:"triangle",v:.12,dest:D});if(pos===4||pos===8)c.slice(1).forEach(n=>AU.tone(mtof(n),t,.16,{type:"triangle",v:.022,dest:D}));
+  const mel=[[3,null,2,1,null,2],[1,null,3,2,null,1]][bar%2];if(pos%2===0){const k=mel[pos/2];if(k!==null)AU.tone(mtof(c[k]+12),t,.3,{type:"sine",v:.045,dest:D})}}
+ else{SEQ.bpm=84;const pos=st%16,bar=Math.floor(st/16)%4,c=NG[bar];if(pos===0)c.forEach(n=>AU.tone(mtof(n),t,2.6,{type:"triangle",v:.03,a:.3,dest:D}));if(pos===0||pos===8)AU.tone(mtof(c[0]-12),t,1.2,{type:"sine",v:.1,dest:D});
+  if(pos%4===2)AU.tone(mtof(c[(pos/4|0)%4]+24),t,.8,{type:"sine",v:.02,dest:D})}};
+function render(){$("day").textContent=S.day+"日目";$("gold").textContent=S.gold+"G";$("star").textContent=starS();$("wx").textContent=WX[S.wx].n;$("phase").textContent=S.phase==="morning"?"朝の準備":"夜の営業";
+ const M=$("main");if(S.phase==="morning"){const pr=prices();
+  const tabs=`<div class="tabs">${[["market","市場と献立"],["inn","宿の改装"],["regs","常連さん"]].map(([k,n])=>`<button data-mt="${k}" class="${mtab===k?"on":""}">${n}</button>`).join("")}<span style="flex:1"></span><button class="btn main" id="open">夜の営業を始める ▶</button></div>`;
+  if(mtab==="market")M.innerHTML=tabs+`<div class="cols"><div class="box"><h2>市場（今日の値段）</h2><p class="note">料理には食材を2〜3つ使います。食材は次の日に持ちこせますが、3日たつと傷みます。</p><div class="ing">${Object.entries(ING).map(([k,it])=>`<div><span><b>${it.n}</b><br><small>${pr[k]}G・在庫 ${S.stock[k]||0}</small></span><span><button data-buy="${k}" data-n="1" ${S.gold<pr[k]?"disabled":""} aria-label="${it.n}を1つ買う">＋1</button> <button data-buy="${k}" data-n="3" ${S.gold<pr[k]*3?"disabled":""} aria-label="${it.n}を3つ買う">＋3</button></span></div>`).join("")}</div></div>
+   <div class="box"><h2>作れる料理</h2><div class="rec">${Object.entries(REC).filter(([,r])=>r.k<=S.kitchen).map(([k,r])=>`<div class="${canCook(k)?"":"no"}"><span>${r.n}${mastLv(k)?` <b style="font-weight:400;color:var(--gold)">${"★".repeat(mastLv(k))}</b>`:""}${tagz(r.t)}<br><small style="color:var(--mute)">${r.i.map(i=>ING[i].n).join("＋")}</small></span><span>${r.p}G</span></div>`).join("")}</div>${S.kitchen<2?`<p class="note">厨房を広げると、もっとごうかな料理が作れます。</p>`:""}</div></div>`;
+  if(mtab==="inn")M.innerHTML=tabs+`<div class="cols"><div class="box"><h2>改装</h2><div class="up">${Object.entries(UPS).map(([k,u])=>`<button data-up="${k}" ${u.max()||S.gold<u.c()?"disabled":""}><span>${u.n}<br><small>${u.d}</small></span><b style="font-weight:400">${u.max()?"済み":u.c()+"G"}</b></button>`).join("")}</div></div>
+   <div class="box"><h2>宿のようす</h2><p>ふつうの部屋 ${S.rooms[0]}・上等な部屋 ${S.rooms[1]}・特別室 ${S.rooms[2]}<br>厨房 ${["小さい","ふつう","大きい"][S.kitchen]}・お風呂 ${S.bath?"あり":"なし"}・看板 ${["手書き","木彫り","飾りつき","金の看板"][S.sign]}</p><p class="note">評判が★3になると、貴族のお客さんが来ることがあります（特別室が必要です）。</p></div></div>`;
+  if(mtab==="regs"){const list=REGS.filter(r=>S.regs[r.name]);M.innerHTML=tabs+(list.length?`<div class="reg">${list.map(r=>{const st=S.regs[r.name];const g={type:r.t,look:{s:r.name.length%4,h:r.name.charCodeAt(0)%8}};
+   return `<div class="r"><img src="${guestImg(g,3)}" alt=""><div><b style="font-weight:400">${r.name}</b>（${GT[r.t].n}）<br><span class="h">${"♥".repeat(Math.min(5,st.v))}</span> 来てくれた回数 ${st.v}</div><div class="note" style="grid-column:1/-1">${st.fav?"好きな料理："+REC[st.fav].n+"<br>":""}${r.story.slice(0,st.ch).map(s=>esc(s)).join("<br>")||"まだ多くを語らない。"}</div></div>`}).join("")}</div>`:`<p class="note">まだ常連さんはいません。何度も来てくれるお客さんを、心をこめてもてなしましょう。</p>`)}}
+ else renderNight()}
+function renderNight(){const N=S.night,g=N.q[N.i],M=$("main");
+ if(!g){M.innerHTML=`<div class="counter"><span class="lamp"></span><div class="react">${N.react||""}</div><p style="font-size:18px">今夜のお客さんは、これで全員です。</p><button class="btn main" id="close">店じまいする</button></div><p class="note">今夜の売り上げ ${N.inc}G・満足したお客さん ${N.happy}人</p>`;return}
+ const free=[0,1,2].map(i=>S.rooms[i]-N.used[i]);const dishes=Object.keys(REC).filter(k=>REC[k].k<=S.kitchen);
+ M.innerHTML=`<div class="counter"><span class="lamp"></span>${festDay()?`<div style="color:#ffd36b;margin-bottom:4px">今日は町のお祭り！ お客さんが多く、チップもはずみます。</div>`:""}${inspDay()?`<div style="color:#ffd36b;margin-bottom:4px">今夜は、ガイドブックの調査員がまぎれているらしい……</div>`:""}<div class="guest"><img src="${guestImg(g)}" alt=""><div class="bub"><div class="meta">${g.reg?"<b>常連の"+esc(g.name)+"さん</b>":esc(g.name)}（${GT[g.type].n}）・予算 およそ${g.budget}G</div>「${esc(g.line)}」</div></div>
+  <div class="choose"><div class="row"><span>料理</span>${dishes.map(k=>`<button data-dish="${k}" class="${N.dish===k?"on":""}" ${canCook(k)?"":"disabled"}>${REC[k].n} ${REC[k].p}G${tagz(REC[k].t)}</button>`).join("")}<button data-dish="none" class="${N.dish==="none"?"on":""}">出さない</button></div>
+  <div class="row"><span>部屋</span>${ROOMS.map((r,i)=>S.rooms[i]?`<button data-room="${i}" class="${N.room===i?"on":""}" ${free[i]<=0?"disabled":""}>${r.n} ${r.p}G（空き${free[i]}）</button>`:"").join("")}<button data-room="-1" class="${N.room===-1?"on":""}">泊めない</button></div>
+  <div class="row"><button class="btn main" id="serve" ${N.dish==null||N.room==null?"disabled":""}>おもてなしする</button><span class="note" style="color:#e8d4b4">${GT[g.type].grade===2?"貴族は特別室でないと満足しません。":GT[g.type].grade===1?"上等な部屋だと喜ばれます。":""}</span></div></div>
+  <div class="react" id="react" aria-live="polite">${N.react||""}</div>
+  <div class="queue">あとのお客さん：${N.q.slice(N.i+1).map(x=>`<img src="${guestImg(x,2)}" alt="">`).join("")||"なし"}</div></div>
+  <p class="note">今夜の売り上げ ${N.inc}G・満足したお客さん ${N.happy}人</p>`}
+/* ---------- おもてなし ---------- */
+function serve(){const N=S.night,g=N.q[N.i],T=GT[g.type];let score=0,pay=0;const notes=[];
+ if(N.dish!=="none"){const r=REC[N.dish];const need={};r.i.forEach(i=>need[i]=(need[i]||0)+1);Object.entries(need).forEach(([i,n])=>S.stock[i]-=n);
+  let s=r.t.includes(g.want)?3:0;s+=r.t.filter(t=>T.likes.includes(t)&&t!==g.want).length;if(g.fav&&g.fav===N.dish)s+=3;if(r.p>g.budget*1.2)s-=2;if(T.grade===2&&!r.t.includes("fancy"))s-=2;
+  const ml=mastLv(N.dish);if(ml>=3)s+=1;S.mast=S.mast||{};S.mast[N.dish]=(S.mast[N.dish]||0)+1;const ml2=mastLv(N.dish);if(ml2>ml)notes.push(`「${r.n}」の腕前が★${ml2}に上がった`);
+  score+=s;pay+=Math.min(Math.round(r.p*(1+.06*ml)),Math.round(g.budget*1.3));if(s>=3)notes.push("料理に大満足");else if(s>=1)notes.push("料理はまずまず");else notes.push("料理はいまひとつ")}else{score-=2;notes.push("食事なし")}
+ if(N.room>=0){N.used[N.room]++;pay+=ROOMS[N.room].p;const d=N.room-T.grade;score+=d>=0?1+d:-3;if(S.bath)score+=1;notes.push(d>=0?"部屋に満足":"部屋が不満")}else{score-=3;notes.push("泊まれなかった")}
+ const tip=score>=5?Math.round(pay*(festDay()?.35:.2)):0;let insp="";if(g.insp){if(score>=5){S.rep+=12;insp="<div style='color:#ffd36b'>実はこのお客さん、旅のガイドブックの調査員でした！「すばらしい宿です。本に載せましょう」 評判が大きく上がった！</div>"}else if(score<=2){S.rep=Math.max(0,S.rep-8);insp="<div style='color:#ff9a8a'>実はこのお客さん、ガイドブックの調査員でした……。きびしい評価をつけられてしまった。</div>"}else insp="<div>実はこのお客さん、ガイドブックの調査員でした。評価はまずまずのようだ。</div>"}pay+=tip;S.gold+=pay;N.inc+=pay;const happy=score>=4;if(happy)N.happy++;S.rep=Math.max(0,S.rep+(score>=5?3:score>=3?2:score<=0?-2:0));
+ const face=score>=5?"とっても満足":score>=3?"満足":score>=1?"ふつう":"がっかり";
+ const reactLine=score>=5?pick(["「最高の夜だった！ また来るよ」","「こんな宿があったなんて！」","「心まであったまったよ」"]):score>=3?pick(["「おいしかった、ありがとう」","「いい宿だね」"]):score>=1?pick(["「まあまあかな」","「ありがとう」"]):pick(["「うーん…」","「次はもう少し…」"]);
+ let extra="";if(g.reg){const st=S.regs[g.name]=S.regs[g.name]||{v:0,ch:0};if(score>=3){st.v++;if(N.dish!=="none"&&score>=5)st.fav=N.dish}
+  const R=REGS.find(r=>r.name===g.name);const need=[1,3,5][st.ch];if(need&&st.v>=need){extra=`<div style="margin-top:6px;color:#ffd36b">${esc(g.name)}さん：${esc(R.story[st.ch])}</div>`;st.ch++;if(st.ch===3){S.stock[R.gift]=(S.stock[R.gift]||0)+5;S.rep+=5;extra+=`<div style="color:#ffd36b">お礼に${ING[R.gift].n}を5つもらった！ 評判も上がった。</div>`}}}
+ extra+=insp;N.react=`<b style="font-weight:400;color:${score>=3?"#9be0a0":score>=1?"#f6ead6":"#ff9a8a"}">${face}</b>　${reactLine}（${notes.join("・")}）　＋${pay}G${tip?"（チップ"+tip+"G）":""}${extra}`;
+ setTimeout(()=>{score>=5?SE.happy():score>=3?SE.ok():score<=0?SE.sad():0;if(extra)SE.story()},0);SE.plate();SE.coin();
+ N.i++;N.dish=null;N.room=null;save();render();if(N.q[N.i])setTimeout(()=>SE.bell(),900)}
+function openNight(){const q=makeGuests();if(inspDay()&&q.length)pick(q).insp=true;S.night={q,i:0,used:[0,0,0],inc:0,happy:0,dish:null,room:null,react:""};S.phase="night";save();SE.bell();render()}
+function closeDay(){SE.close();const N=S.night;let spoil=0;S.age=S.age||{};Object.keys(S.stock).forEach(k=>{S.age[k]=(S.age[k]||0)+1;if(S.age[k]>=3&&S.stock[k]>0){spoil+=S.stock[k];S.stock[k]=0;S.age[k]=0}});
+ const up=10+S.rooms[0]*3+S.rooms[1]*6+S.rooms[2]*12+(S.bath?10:0);S.gold-=up;S.hist.push({d:S.day,inc:N.inc,h:N.happy,n:N.q.length});
+ $("ovBox").innerHTML=`<h2 style="margin:0;color:var(--ink);font-size:20px">${S.day}日目の帳簿</h2><table><tr><td>お客さん</td><td>${N.q.length}人（満足 ${N.happy}人）</td></tr><tr><td>売り上げ</td><td>${N.inc}G</td></tr><tr><td>宿の維持費</td><td>−${up}G</td></tr>${spoil?`<tr><td>傷んで捨てた食材</td><td>${spoil}個</td></tr>`:""}<tr><td>お金</td><td>${S.gold}G</td></tr><tr><td>評判</td><td>${starS()}</td></tr></table><p class="note">明日の天気：${WX[S.wx=pick([0,0,0,1,2,3])].n}</p><button class="btn main">${S.day+1}日目の朝へ</button>`;
+ S.day++;S.phase="morning";S.night=null;save();$("ov").classList.add("on");render()}
+$("ov").addEventListener("click",e=>{if(e.target.closest("button"))$("ov").classList.remove("on")});
+$("main").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
+ if(b.dataset.mt){SE.click();mtab=b.dataset.mt;render();return}
+ if(b.dataset.buy){const k=b.dataset.buy,n=+b.dataset.n,p=prices()[k]*n;if(S.gold<p)return;S.gold-=p;SE.coin();S.stock[k]=(S.stock[k]||0)+n;S.age=S.age||{};S.age[k]=0;save();render();return}
+ if(b.dataset.up){const u=UPS[b.dataset.up];if(u.max()||S.gold<u.c())return;S.gold-=u.c();SE.build();const k=b.dataset.up;if(k==="room")S.rooms[0]++;if(k==="good")S.rooms[1]++;if(k==="suite")S.rooms[2]++;if(k==="kitchen")S.kitchen++;if(k==="bath")S.bath=true;if(k==="sign")S.sign++;save();render();return}
+ if(b.id==="open"){openNight();return}
+ if(b.dataset.dish){SE.click();S.night.dish=b.dataset.dish;renderNight();return}
+ if(b.dataset.room){SE.click();S.night.room=+b.dataset.room;renderNight();return}
+ if(b.id==="serve"){serve();return}
+ if(b.id==="close"){closeDay();return}});
+function audioStart(){AU.init();setTimeout(()=>{SEQ.start();AU.apply()},50)}
+addEventListener("pointerdown",audioStart);addEventListener("keydown",audioStart);
+try{if(JSON.parse(localStorage.getItem(KEY+"-snd"))===false)AU.on=false}catch(e){}
+$("sndBtn").classList.toggle("off",!AU.on);
+$("sndBtn").addEventListener("click",()=>{AU.init();AU.on=!AU.on;AU.apply();$("sndBtn").classList.toggle("off",!AU.on);try{localStorage.setItem(KEY+"-snd",JSON.stringify(AU.on))}catch(e){}});
+render();
+window.__inn={get S(){return S},serve,openNight,closeDay,canCook};
+addEventListener("gm-save-request",()=>{try{save()}catch(e){}});
+}
+</script>
+</body>
+</html>

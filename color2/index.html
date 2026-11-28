@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いろぬりの国</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 白い世界に色をのせて、意味を生み出すひらめきのパズル
+   IDEA: まっ白な画用紙の上の迷路。塗った物だけが色を持ち、性質が変わる
+   PICTURE: マス目の盤面。主人公の筆と、色ごとに変わる氷・つる・水・魔物
+   COLOUR and TYPE: 画用紙の白と鉛筆の灰色。色は絵の具の5色だけ。DotGothic16
+   LAYOUT: ステージ名とヒント、盤面、絵の具の選択と操作ボタン、ステージ一覧 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#151513);--ink:light-dark(#2a2a26,#ecebe4);--mute:light-dark(#77756c,#a5a399);--card:light-dark(#fff,#1f1f1c);--line:light-dark(#dddad0,#36352f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,2.5vw,30px) max(3vw,12px);max-width:960px;margin:auto}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 4px;font-weight:400}
+.lead{margin:0 0 12px;color:var(--mute)}
+.head{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-bottom:6px}.head b{font-weight:400;font-size:22px}.head span{color:var(--mute)}
+.hint{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.boardwrap{background:#fff;border-radius:16px;padding:10px;box-shadow:0 10px 30px -18px #0007,inset 0 0 0 2px #e6e2d6;display:grid;place-items:center}
+canvas{display:block;max-width:100%;image-rendering:pixelated;touch-action:manipulation;cursor:pointer}
+.msg{min-height:28px;margin:8px 0;text-align:center}
+.pal{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+button{font:inherit;color:inherit}
+.pc{min-width:84px;min-height:56px;border-radius:14px;border:3px solid var(--line);background:var(--card);cursor:pointer;display:grid;justify-items:center;padding:4px 8px}
+.pc i{width:26px;height:26px;border-radius:50%;box-shadow:inset -3px -3px 0 #0003}
+.pc small{font-size:12px;color:var(--mute)}
+.pc.on{border-color:var(--ink);transform:translateY(-3px)}
+.pc:disabled{opacity:.35;cursor:not-allowed}
+.ctrl{display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin:8px auto}
+.ctrl button,.btn{min-height:48px;border-radius:12px;border:2px solid var(--ink);background:transparent;cursor:pointer}
+.ctrl .paint{background:var(--ink);color:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.btn{padding:6px 16px}
+button:focus-visible{outline:3px solid #3a7ee0;outline-offset:2px}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
+.lv{min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer}
+.lv.on{border-color:var(--ink)}.lv.done{background:#e8f6e0}.lv:disabled{opacity:.4;cursor:not-allowed}
+:root[data-theme=dark] .lv.done{background:#24361f}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:14px;font-size:14px}
+.legend div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.legend b{font-weight:400}
+.ov{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:8;padding:16px}.ov.on{display:grid}
+.ov .box{background:var(--card);border-radius:16px;padding:22px;max-width:400px;width:100%;text-align:center}
+@media(max-width:600px){.levels{grid-template-columns:repeat(5,minmax(0,1fr))}.pc{min-width:60px}}
+
+html,body{height:100%}body{overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px max(2vw,10px);margin:auto;width:100%}
+.topbar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+.fill{flex:1;min-height:0}
+.scrolly{overflow:auto}
+.app{max-width:1200px}.game{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:12px}.boardwrap{min-height:0;height:100%;padding:10px}.side{min-height:0;display:flex;flex-direction:column;gap:6px}.side .pal{justify-content:flex-start;margin:0}.side .row{justify-content:flex-start;margin:0}.ctrl{margin:0;justify-content:start}.levels{margin-top:0;grid-template-columns:repeat(5,minmax(0,1fr))}.lv{min-height:44px}.msg{margin:0;text-align:left;min-height:24px}.hint{margin:0}.head{margin:0}.legend{grid-template-columns:1fr;margin-top:6px}details.lg summary{cursor:pointer;color:var(--mute);min-height:30px}
+@media(max-width:760px){.game{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.side{max-height:50vh}}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>いろぬりの国</h1><div id="gm-tools"></div></div>
+<div class="game fill"><div class="boardwrap" id="bw"><canvas id="cv" aria-label="盤面"></canvas></div>
+<div class="side scrolly"><div class="head"><b id="lvName"></b><span id="lvNo"></span></div><div class="hint" id="hint"></div><div class="msg" id="msg" aria-live="polite"></div><div class="pal" id="pal"></div><div class="ctrl"><span></span><button data-d="0,-1" aria-label="上">↑</button><span></span><button data-d="-1,0" aria-label="左">←</button><button class="paint" id="paintBtn" aria-label="前のマスに塗る">塗る</button><button data-d="1,0" aria-label="右">→</button><span></span><button data-d="0,1" aria-label="下">↓</button><span></span></div><div class="row"><button class="btn" id="undo">1手もどす</button><button class="btn" id="reset">やり直す</button></div><div class="levels" id="levels"></div><details class="lg"><summary>これまでに出てきた物と色の効きめ</summary><div class="legend" id="legend"></div></details></div></div>
+</div>
+<div class="ov" id="ov"><div class="box" id="ovBox"></div></div>
+<script>
+{
+/* 色ぬりパズルのルールとステージ（HTMLにも同じものを埋め込む） */
+const COL={r:{n:"赤",m:"炎・熱",c:"#e0483a"},b:{n:"青",m:"水・冷たさ",c:"#3a7ee0"},n:{n:"茶",m:"木・土",c:"#9a6a3a"},y:{n:"黄",m:"雷・光",c:"#e8c23a"},p:{n:"桃",m:"心・やさしさ",c:"#f08ab0"}};
+const PAINTRULE={I:{r:"."},V:{r:"."},C:{r:"."},F:{b:"."},L:{b:"."},W:{b:"_",n:"="},H:{n:"="},M:{y:"m"},E:{p:".",r:"F",b:"I"}};
+const WALK=new Set([".","S","G","_","="]);
+const LEVELS=[
+ {n:"赤い絵の具",t:"赤は炎の色。氷の壁を溶かせます。",p:{r:1},m:["#########","#S..I..G#","#########"]},
+ {n:"燃えるもの",t:"赤で、つるや木箱も燃やせます。",p:{r:2},m:["##########","#S.V..C.G#","##########"]},
+ {n:"水と火",t:"青は水の色。火を消し、溶岩を冷やして固めます。",p:{b:2},m:["#########","#S.F....#","#####L###","#G......#","#########"]},
+ {n:"橋をかける",t:"茶は木の色。穴や水に橋をかけられます。",p:{n:2},m:["##########","#S.H.....#","#######W##","#G.......#","##########"]},
+ {n:"氷の上を",t:"水は青で凍らせても渡れます。でも、絵の具は限られています。",p:{b:1,n:1},m:["###########","#S.W...L.G#","###########"]},
+ {n:"からくり",t:"黄は雷の色。からくりを動かすと、扉が開きます。",p:{y:1,r:1},m:["##########","#S...#I.G#","#.M..D.I.#","##########"]},
+ {n:"やさしい色",t:"桃は心の色。影の魔物と仲よくなれます。",p:{p:1},m:["#########","#S..E..G#","#########"]},
+ {n:"えらびかた",t:"魔物に赤を塗ると燃えだし、青を塗ると凍ってしまいます。",p:{r:1,p:1},m:["###########","#S.E...I.G#","###########"]},
+ {n:"回り道",t:"上の道と下の道。絵の具が足りるのはどちらでしょう。",p:{r:1,b:1},m:["###########","#S..W..I.G#","#.#######.#","#..E...L..#","###########"]},
+ {n:"総仕上げ",t:"これまでの色をすべて使いましょう。",p:{r:1,b:1,n:1,y:1,p:1},m:["############","#S.V..#..#G#","####.##..#D#","#..M.E.L.H.#","############"]}];
+function solve(L){const g0=L.m.map(r=>r.split(""));let sx,sy;g0.forEach((r,y)=>r.forEach((c,x)=>{if(c==="S"){sx=x;sy=y}}));
+ const key=(x,y,g,p)=>x+","+y+"|"+g.map(r=>r.join("")).join("/")+"|"+JSON.stringify(p);
+ const q=[[sx,sy,g0,Object.assign({},L.p),0]];const seen=new Set([key(sx,sy,g0,L.p)]);
+ while(q.length){const [x,y,g,p,d]=q.shift();if(g[y][x]==="G")return d;
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;const t=g[ny][nx];
+   if(WALK.has(t)){const k=key(nx,ny,g,p);if(!seen.has(k)){seen.add(k);q.push([nx,ny,g,p,d+1])}}
+   const R=PAINTRULE[t];if(R)for(const c in R){if(!(p[c]>0))continue;const g2=g.map(r=>r.slice());g2[ny][nx]=R[c];if(t==="M"&&c==="y")g2.forEach(r=>r.forEach((v,i)=>{if(v==="D")r[i]="."}));const p2=Object.assign({},p);p2[c]--;const k=key(x,y,g2,p2);if(!seen.has(k)){seen.add(k);q.push([x,y,g2,p2,d+1])}}}}
+ return -1}
+
+
+const MSG={"I r":"氷の壁が溶けた！","V r":"つるが燃えつきた！","C r":"木箱が燃えてなくなった！","F b":"火が消えた！","L b":"溶岩が冷えて固まった！","W b":"水が凍って、上を歩けるようになった！","W n":"水に木の橋がかかった！","H n":"穴に木の橋がかかった！","M y":"からくりが動きだし、扉が開いた！","E p":"魔物と仲よくなった！ 道をゆずってくれた","E r":"魔物が燃えて、炎になってしまった…","E b":"魔物が凍りついて、氷の壁になってしまった…"};
+const NAME={I:"氷の壁",V:"つる",C:"木箱",F:"火",L:"溶岩",W:"水",H:"穴",M:"からくり",m:"からくり",D:"扉",E:"影の魔物","#":"壁"};
+const KEY="iro-nuri-v1";let SV;try{SV=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!SV)SV={done:{},cur:0};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}}
+const $=id=>document.getElementById(id);const cv=$("cv"),ctx=cv.getContext("2d");
+let L,g,px,py,face,paints,sel,hist,cs,anim=[],t0=performance.now();
+function load(i){SV.cur=i;save();L=LEVELS[i];g=L.m.map(r=>r.split(""));g.forEach((r,y)=>r.forEach((c,x)=>{if(c==="S"){px=x;py=y;r[x]="."}}));face=[1,0];paints=Object.assign({},L.p);sel=Object.keys(paints)[0];hist=[];
+ cs=fitCs();cv.width=g[0].length*cs;cv.height=g.length*cs;$("lvName").textContent=L.n;$("lvNo").textContent="ステージ "+(i+1)+" / "+LEVELS.length;$("hint").textContent=L.t;msg("");ui()}
+function fitCs(){const bw=$("bw");const w=bw.clientWidth-20,h=bw.clientHeight-20;return Math.max(16,Math.min(64,Math.floor(w/g[0].length),Math.floor(h/g.length)))}
+const refit=()=>{if(!g)return;const c=fitCs();if(c!==cs){cs=c;cv.width=g[0].length*cs;cv.height=g.length*cs}};addEventListener("resize",refit);try{new ResizeObserver(refit).observe($("bw"))}catch(e){}
+function msg(t){$("msg").textContent=t}
+function snap(){hist.push({g:g.map(r=>r.slice()),px,py,face:face.slice(),paints:Object.assign({},paints)})}
+function ui(){$("pal").innerHTML=Object.keys(COL).filter(c=>c in L.p).map((c,i)=>`<button class="pc${sel===c?" on":""}" data-c="${c}" ${paints[c]>0?"":"disabled"}><i style="background:${COL[c].c}"></i>${COL[c].n} ×${paints[c]}<small>${COL[c].m}</small></button>`).join("");
+ $("levels").innerHTML=LEVELS.map((l,i)=>`<button class="lv${i===SV.cur?" on":""}${SV.done[i]?" done":""}" data-lv="${i}" ${i===0||SV.done[i-1]||SV.done[i]?"":"disabled"}>${i+1}${SV.done[i]?" ✓":""}</button>`).join("");
+ const seen=new Set();LEVELS.slice(0,SV.cur+1).forEach(l=>l.m.join("").split("").forEach(c=>seen.add(c)));
+ $("legend").innerHTML=Object.entries(PAINTRULE).filter(([t])=>seen.has(t)).map(([t,r])=>`<div><b>${NAME[t]}</b>：${Object.entries(r).map(([c,to])=>`<span style="color:${COL[c].c}">${COL[c].n}</span>→${to==="."?"消える":to==="_"?"氷の床":to==="="?"橋":to==="F"?"炎に":to==="I"?"氷の壁に":to==="m"?"動く":""}`).join("、")}</div>`).join("")}
+function step(dx,dy){face=[dx,dy];const nx=px+dx,ny=py+dy,t=g[ny][nx];if(WALK.has(t)){snap();px=nx;py=ny;if(t==="G")clear()}else if(NAME[t])msg(NAME[t]+"がある。");draw()}
+function paint(){const nx=px+face[0],ny=py+face[1],t=g[ny][nx];if(!sel||!(paints[sel]>0)){msg("その色はもう残っていない");return}
+ const R=PAINTRULE[t];anim.push({x:nx,y:ny,c:COL[sel].c,t:0});
+ if(!R||!R[sel]){msg(t==="."?"床を塗っても何も起きない":`${NAME[t]||"そこ"}に${COL[sel].n}を塗っても、何も起きないようだ`);draw();return}
+ snap();g[ny][nx]=R[sel];if(t==="M")g.forEach(r=>r.forEach((v,i)=>{if(v==="D")r[i]="."}));paints[sel]--;msg(MSG[t+" "+sel]||"");
+ if(!(paints[sel]>0)){const nxt=Object.keys(paints).find(c=>paints[c]>0);if(nxt)sel=nxt}
+ if(solveFrom()<0)msg($("msg").textContent+"　……もう先に進めないかも。やり直してみよう");ui();draw()}
+function solveFrom(){const m=g.map((r,y)=>r.map((c,x)=>x===px&&y===py?"S":c).join(""));return solve({m,p:paints})}
+function clear(){SV.done[SV.cur]=true;save();const last=SV.cur>=LEVELS.length-1;$("ovBox").innerHTML=`<h2>ステージクリア！</h2><p>${L.n}</p>${last?"<p>すべてのステージをクリアしました！ おめでとうございます。</p>":""}<div class="row">${last?"":`<button class="btn" id="nextLv" style="background:var(--ink);color:var(--bg)">次のステージへ</button>`}<button class="btn" id="closeOv">盤面を見る</button></div>`;$("ov").classList.add("on");($("nextLv")||$("closeOv")).focus();ui()}
+$("ov").addEventListener("click",e=>{if(e.target.id==="nextLv"){$("ov").classList.remove("on");load(SV.cur+1)}if(e.target.id==="closeOv")$("ov").classList.remove("on")});
+/* 描画 */
+function draw(){const now=(performance.now()-t0)/1000;ctx.clearRect(0,0,cv.width,cv.height);
+ g.forEach((r,y)=>r.forEach((c,x)=>tile(c,x*cs,y*cs,now)));
+ drawPlayer(px*cs,py*cs,now);
+ anim.forEach(a=>{const k=a.t/.4;ctx.globalAlpha=1-k;ctx.fillStyle=a.c;for(let i=0;i<8;i++){const an=i*Math.PI/4;ctx.fillRect(a.x*cs+cs/2+Math.cos(an)*k*cs*.6-3,a.y*cs+cs/2+Math.sin(an)*k*cs*.6-3,6,6)}ctx.globalAlpha=1})}
+function R_(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function tile(c,x,y,t){const s=cs,u=s/16;R_(x,y,s,s,"#fbfaf6");ctx.strokeStyle="#ecebe4";ctx.strokeRect(x+.5,y+.5,s-1,s-1);
+ switch(c){
+ case"#":R_(x,y,s,s,"#bdbab0");R_(x,y,s,u*2,"#d6d3c9");for(let i=0;i<2;i++)R_(x+(i?u*8:0),y+u*(i?11:5),u*7,u,"#a8a59b");break;
+ case"G":{const b=Math.sin(t*3)*u;ctx.fillStyle="#f2c23a";ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?u*3:u*6.5;ctx.lineTo(x+s/2+Math.cos(a)*r,y+s/2+b+Math.sin(a)*r)}ctx.fill();ctx.strokeStyle="#9a7a1a";ctx.lineWidth=u;ctx.stroke();break}
+ case"I":R_(x+u,y+u,s-2*u,s-2*u,"#bfe6f6");R_(x+u,y+u,s-2*u,u*2,"#e6f7ff");R_(x+u*3,y+u*4,u*2,u*6,"#ffffff");R_(x+u,y+s-3*u,s-2*u,u*2,"#8ac4e0");break;
+ case"V":for(let i=0;i<4;i++){ctx.strokeStyle=i%2?"#3a8a3a":"#5aaa4a";ctx.lineWidth=u*1.6;ctx.beginPath();ctx.moveTo(x+u*(2+i*4),y);for(let k=1;k<=4;k++)ctx.lineTo(x+u*(2+i*4)+(k%2?u*2:-u*2),y+k*u*4);ctx.stroke()}R_(x+u*5,y+u*5,u*2,u*2,"#7acc5a");R_(x+u*11,y+u*10,u*2,u*2,"#7acc5a");break;
+ case"C":R_(x+u*2,y+u*2,u*12,u*12,"#b07a3a");R_(x+u*2,y+u*2,u*12,u*1.5,"#d09a5a");ctx.strokeStyle="#7a4a1a";ctx.lineWidth=u*1.2;ctx.strokeRect(x+u*2,y+u*2,u*12,u*12);ctx.beginPath();ctx.moveTo(x+u*2,y+u*2);ctx.lineTo(x+u*14,y+u*14);ctx.moveTo(x+u*14,y+u*2);ctx.lineTo(x+u*2,y+u*14);ctx.stroke();break;
+ case"F":for(let i=0;i<3;i++){const h=u*(8+Math.sin(t*10+i*2)*2);ctx.fillStyle=["#e0483a","#f08a3a","#f6d24a"][i];ctx.beginPath();ctx.moveTo(x+u*(3+i*1.5),y+u*14);ctx.quadraticCurveTo(x+s/2,y+u*14-h*(1.6-i*.3),x+u*(13-i*1.5),y+u*14);ctx.fill()}break;
+ case"L":R_(x,y,s,s,"#e0582a");R_(x,y+u*(3+Math.sin(t*2)),s,u*2,"#f6a03a");R_(x+u*(4+Math.sin(t*3)*2),y+u*9,u*3,u*3,"#ffd24a");R_(x+u*11,y+u*(6+Math.cos(t*2)*2),u*2,u*2,"#ffd24a");break;
+ case"W":R_(x,y,s,s,"#5aa0e0");for(let k=0;k<3;k++){const o=((t*8+k*5)%16)*u;R_(x+o%s,y+u*(3+k*5),u*4,u,"#a8d4ff")}break;
+ case"_":R_(x,y,s,s,"#d8f0fa");R_(x+u*2,y+u*2,u*5,u,"#ffffff");R_(x+u*9,y+u*10,u*4,u,"#ffffff");ctx.strokeStyle="#a8d4ea";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,s-1,s-1);break;
+ case"=":for(let k=0;k<4;k++){R_(x,y+u*(k*4),s,u*3.4,k%2?"#b8844a":"#c8945a");R_(x+u*2,y+u*(k*4+1),u,u,"#7a4a1a")}break;
+ case"H":R_(x+u,y+u,s-2*u,s-2*u,"#2a2a2a");R_(x+u*2,y+u*2,s-4*u,u*2,"#151515");break;
+ case"M":case"m":{const on=c==="m";R_(x+u*2,y+u*2,u*12,u*12,on?"#e8c23a":"#9a9a9a");ctx.save();ctx.translate(x+s/2,y+s/2);ctx.rotate(on?t*2:0);ctx.fillStyle=on?"#fff3b0":"#6a6a6a";for(let i=0;i<8;i++){ctx.rotate(Math.PI/4);ctx.fillRect(-u,-u*5,u*2,u*2)}ctx.beginPath();ctx.arc(0,0,u*3.5,0,7);ctx.fill();ctx.restore();break}
+ case"D":R_(x+u,y,u*14,s,"#7a7a8a");for(let k=0;k<4;k++)R_(x+u*(2+k*3.4),y+u,u*1.6,s-2*u,"#5a5a6a");break;
+ case"E":{const b=Math.sin(t*4)*u;R_(x+u*3,y+u*4+b,u*10,u*10,"#4a3a6a");R_(x+u*4,y+u*3+b,u*8,u,"#4a3a6a");R_(x+u*5,y+u*7+b,u*2,u*2,"#ffd34a");R_(x+u*9,y+u*7+b,u*2,u*2,"#ffd34a");R_(x+u*3,y+u*14+b,u*2,u,"#4a3a6a");R_(x+u*11,y+u*14+b,u*2,u,"#4a3a6a");break}}}
+function drawPlayer(x,y,t){const u=cs/16,b=Math.abs(Math.sin(t*4))*u*.6;R_(x+u*4,y+u*14,u*8,u,"#0002");
+ R_(x+u*5,y+u*7-b,u*6,u*7,"#3a3a46");R_(x+u*5,y+u*3-b,u*6,u*5,"#f1d7b8");R_(x+u*4,y+u*2-b,u*8,u*2,COL[sel]?COL[sel].c:"#555");R_(x+u*6,y+u*1-b,u*3,u,COL[sel]?COL[sel].c:"#555");
+ const ex=face[0]>0?u*8:face[0]<0?u*6:u*7;R_(x+ex,y+u*5-b,u,u,"#222");R_(x+ex+(face[0]?0:u*2),y+u*5-b,u,u,face[1]<0?"#f1d7b8":"#222");
+ const hx=x+s2(face[0]),hy=y+s2(face[1]);ctx.strokeStyle="#8a5a2a";ctx.lineWidth=u*1.2;ctx.beginPath();ctx.moveTo(x+cs/2,y+cs*.6-b);ctx.lineTo(hx,hy-b);ctx.stroke();R_(hx-u,hy-u-b,u*2.4,u*2.4,COL[sel]?COL[sel].c:"#555")}
+function s2(d){return cs/2+d*cs*.45}
+let last=performance.now();function loop(now){const dt=(now-last)/1000;last=now;anim.forEach(a=>a.t+=dt);anim=anim.filter(a=>a.t<.4);draw();requestAnimationFrame(loop)}
+addEventListener("keydown",e=>{if($("ov").classList.contains("on"))return;const k=e.key;const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[k];
+ if(D){e.preventDefault();step(...D)}else if(k===" "||k==="Enter"){if(e.target.tagName==="BUTTON"&&k==="Enter")return;e.preventDefault();paint()}else if(/^[1-5]$/.test(k)){const c=Object.keys(COL).filter(c=>c in L.p)[+k-1];if(c&&paints[c]>0){sel=c;ui()}}
+ else if(k==="z"){undo()}});
+function undo(){const h=hist.pop();if(!h)return;g=h.g;px=h.px;py=h.py;face=h.face;paints=h.paints;msg("1手もどした");ui()}
+document.querySelector(".ctrl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="paintBtn")paint();else step(...b.dataset.d.split(",").map(Number))});
+$("pal").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;sel=b.dataset.c;ui()});
+$("levels").addEventListener("click",e=>{const b=e.target.closest("[data-lv]");if(!b)return;load(+b.dataset.lv)});
+$("undo").addEventListener("click",undo);$("reset").addEventListener("click",()=>load(SV.cur));
+cv.addEventListener("click",e=>{const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*g[0].length),y=Math.floor((e.clientY-r.top)/r.height*g.length);const dx=x-px,dy=y-py;
+ if(Math.abs(dx)+Math.abs(dy)!==1)return;const t=g[y][x];if(WALK.has(t))step(dx,dy);else{face=[dx,dy];paint()}});
+load(Math.min(SV.cur||0,LEVELS.length-1));requestAnimationFrame(loop);
+}
+</script>
+
+<template id="gm-help-tpl"><h2>いろぬりの国</h2><p>まっ白な国では、色を塗ると物の性質が変わります。限られた絵の具で、ゴールの星までたどり着きましょう。</p><h3>操作</h3><ul><li>矢印キーかWASDで移動。スペースで、向いている方向のマスに色を塗ります。</li><li>1〜5キーで色を選べます。Zキーか「1手もどす」で1手もどせます。</li><li>となりのマスを押しても、移動や塗りができます。</li></ul><h3>色の意味</h3><ul><li><b style="color:#e0483a">赤</b>（炎・熱）：氷の壁を溶かす。つるや木箱を燃やす。</li><li><b style="color:#3a7ee0">青</b>（水・冷たさ）：火を消す。溶岩を固める。水を凍らせて歩けるようにする。</li><li><b style="color:#9a6a3a">茶</b>（木・土）：穴や水に橋をかける。</li><li><b style="color:#e8c23a">黄</b>（雷・光）：からくりを動かし、扉を開ける。</li><li><b style="color:#f08ab0">桃</b>（心・やさしさ）：影の魔物と仲よくなる。</li></ul><p>魔物に赤を塗ると炎に、青を塗ると氷の壁になってしまいます。絵の具はいつもぎりぎりなので、どこに使うかよく考えましょう。</p></template>
+<!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
+<style>
+.gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
+.gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel.on{display:flex}
+#gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
+#gm-panel header span{font-size:13px;color:#b8b2c4}
+#gm-panel .gm-in{padding:10px 12px;display:grid;gap:8px}
+#gm-panel textarea{width:100%;min-height:60px;resize:vertical;font-size:16px;font-family:inherit;border-radius:10px;border:2px solid #4a4656;background:#121117;color:#fff;padding:6px 8px}
+#gm-panel button,#gm-help-box button{font:inherit;min-height:40px;padding:4px 12px;border-radius:10px;border:2px solid #6a6478;background:transparent;color:inherit;cursor:pointer}
+#gm-panel .gm-main,#gm-help-box .gm-main{background:#d9a53a;border-color:#d9a53a;color:#231a05}
+#gm-list{list-style:none;margin:0;padding:0 12px 4px;overflow:auto;flex:1}
+#gm-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 0;border-top:1px dashed #3a3644;font-size:14px}
+#gm-list li small{display:block;color:#8f889c;font-size:12px}
+#gm-list li button{min-height:32px;padding:0 8px;border-color:#4a4656;font-size:13px}
+#gm-panel footer{padding:10px 12px;border-top:1px solid #3a3644;display:grid;gap:6px}
+#gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
+#gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
+#gm-help.on{display:grid}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
+#gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
+#gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
+</style>
+<section id="gm-panel" aria-label="直したいことのメモ">
+ <header><div>直したいことメモ<br><span id="gm-title"></span></div><button type="button" id="gm-close" aria-label="閉じる">×</button></header>
+ <div class="gm-in"><textarea id="gm-text" placeholder="気づいたことをその場で（例：ボスが強すぎる）"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="gm-main" id="gm-add">メモする</button><span style="font-size:12px;color:#8f889c;align-self:center">Ctrl＋Enterでも書けます</span></div></div>
+ <ul id="gm-list"></ul>
+ <footer><button type="button" class="gm-main" id="gm-copy">Claudeへの頼み方を写す</button><span style="font-size:12px;color:#8f889c">新しい会話に貼り付けて送ると、そのまま直してもらえます。メモはこのブラウザにだけ保存されます。</span></footer>
+</section>
+<div id="gm-help" role="dialog" aria-modal="true" aria-label="遊び方"><div id="gm-help-box"></div></div>
+<script>
+(()=>{const GAME="いろぬりの国",URL=location.href,KEY="gm-memo-v1:"+GAME;
+ const $=id=>document.getElementById(id);let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+ const tools=$("gm-tools")||document.body;const mk=(id,html,label)=>{const b=document.createElement("button");b.type="button";b.id=id;b.className="gm-tb";b.innerHTML=html;b.setAttribute("aria-label",label);tools.appendChild(b);return b};
+ const hb=$("gm-tools")&&$("gm-tools").dataset.nohelp?null:mk("gm-hbtn","？ 遊び方","遊び方を見る");const btn=mk("gm-btn",'✎ メモ <b id="gm-count" hidden>0</b>',"直したいことのメモ");
+ const panel=$("gm-panel");$("gm-title").textContent=GAME;
+ const tpl=$("gm-help-tpl");$("gm-help-box").innerHTML=(tpl?tpl.innerHTML:"<p>説明はまだありません。</p>")+'<div style="text-align:right;margin-top:8px"><button type="button" class="gm-main" id="gm-hclose">閉じる</button></div>';
+ function draw(){const ul=$("gm-list");ul.innerHTML="";list.forEach((m,i)=>{const li=document.createElement("li");const d=document.createElement("div");d.textContent=m.t;const sm=document.createElement("small");sm.textContent=m.d;d.appendChild(sm);
+  const del=document.createElement("button");del.type="button";del.textContent="消す";del.setAttribute("aria-label","このメモを消す");del.onclick=()=>{list.splice(i,1);save();draw()};li.append(d,del);ul.appendChild(li)});
+  if(!list.length){const li=document.createElement("li");li.style.gridTemplateColumns="1fr";li.textContent="まだメモはありません";li.style.color="#8f889c";ul.appendChild(li)}
+  $("gm-count").textContent=list.length;$("gm-count").hidden=!list.length}
+ function open(v){panel.classList.toggle("on",v);btn.setAttribute("aria-expanded",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-text").focus(),30)}else btn.focus()}
+ function help(v){$("gm-help").classList.toggle("on",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-hclose").focus(),30)}else if(hb)hb.focus()}
+ function add(){const t=$("gm-text").value.trim();if(!t)return;const n=new Date();list.push({t,d:(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});$("gm-text").value="";save();draw()}
+ btn.addEventListener("click",()=>open(!panel.classList.contains("on")));$("gm-close").onclick=()=>open(false);$("gm-add").onclick=add;
+ if(hb)hb.addEventListener("click",()=>help(true));$("gm-hclose").onclick=()=>help(false);$("gm-help").addEventListener("click",e=>{if(e.target.id==="gm-help")help(false)});
+ [panel,$("gm-help")].forEach(el=>["keydown","keyup","keypress"].forEach(ev=>el.addEventListener(ev,e=>{e.stopPropagation();if(ev==="keydown"){if(e.key==="Escape"){el===panel?open(false):help(false)}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="gm-text"){e.preventDefault();add()}}})));
+ [panel,$("gm-help"),btn,hb].filter(Boolean).forEach(el=>["pointerdown","mousedown","touchstart"].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+ [btn,hb].filter(Boolean).forEach(b=>b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")e.stopPropagation()}));
+ $("gm-copy").onclick=()=>{const pending=$("gm-text").value.trim();const items=list.map(m=>"・"+m.t);if(pending)items.push("・"+pending);
+  const text="「"+GAME+"」（"+URL+"）を直してください。\n"+(items.length?items.join("\n"):"直したいこと：");const b=$("gm-copy");
+  const ok=()=>{b.textContent="写しました！ 新しい会話に貼り付けてください";b.classList.add("gm-ok");setTimeout(()=>{b.textContent="Claudeへの頼み方を写す";b.classList.remove("gm-ok")},2600)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(()=>{$("gm-text").value=text;$("gm-text").select();b.textContent="選択しました。コピーしてください"});else{$("gm-text").value=text;$("gm-text").select()}};
+ draw()})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- タイトル画面とセーブデータ管理（どのゲームにも同じものを入れる。["iro-nuri-v1"] にそのゲームの保存キーが入る） -->
+<style>
+.gs-ov{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:16px;background:#0b0a10e6;color:#f2eee6;font-family:inherit}
+.gs-ov.on{display:grid}
+.gs-box{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
+.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,6vw,34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
+.gs-title p{color:#b8b0c8;margin:0 0 16px;font-size:14px}
+.gs-box button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border-radius:12px;border:2px solid #4a4260;background:#2a2538;width:100%;margin:5px 0;padding:6px 14px;text-align:center}
+.gs-box button.main{background:#e08a3a;border-color:#e08a3a;color:#1b1206;font-weight:700}
+.gs-box button.warn{border-color:#c84a3a}
+.gs-box button:disabled{opacity:.4;cursor:not-allowed}
+.gs-box button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.gs-box h3{font-size:15px;margin:14px 0 4px;color:#b8b0c8;font-weight:400}
+.gs-slot{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #3a3448;border-radius:12px;padding:6px 8px;margin:6px 0;font-size:14px}
+.gs-slot button{width:auto;min-height:38px;margin:0;padding:2px 10px;font-size:13px}
+.gs-slot small{display:block;color:#b8b0c8;font-size:12px}
+.gs-box textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #4a4260;background:#121018;color:#f2eee6;font:12px/1.4 monospace;padding:8px}
+.gs-note{font-size:13px;color:#b8b0c8;margin:6px 0}
+.gs-row{display:flex;gap:6px}.gs-row button{flex:1}
+.gs-msg{min-height:20px;font-size:13px;color:#ffd36b;text-align:center}
+</style>
+<div class="gs-ov" id="gs-ov" role="dialog" aria-modal="true" aria-label="セーブデータ"><div class="gs-box" id="gs-box"></div></div>
+<script>
+(()=>{const KEYS=["iro-nuri-v1"];const SK="gm-slots:"+KEYS[0];const $=id=>document.getElementById(id);
+ const NAME=(document.querySelector(".topbar h1")||document.querySelector("h1")||{}).textContent||document.title;
+ const has=()=>KEYS.some(k=>{try{return localStorage.getItem(k)!=null}catch(e){return false}});
+ const snap=()=>{const o={};KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o};
+ const restore=o=>{KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});Object.entries(o).forEach(([k,v])=>{if(KEYS.includes(k))try{localStorage.setItem(k,v)}catch(e){}})};
+ const slots=()=>{try{return JSON.parse(localStorage.getItem(SK))||[null,null,null]}catch(e){return[null,null,null]}};
+ const setSlots=a=>{try{localStorage.setItem(SK,JSON.stringify(a))}catch(e){}};
+ const fmt=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`};
+ const pause=()=>dispatchEvent(new Event("gm-memo-open"));const askSave=()=>dispatchEvent(new Event("gm-save-request"));
+ const reload=()=>{try{sessionStorage.setItem("gm-skiptitle","1")}catch(e){}location.reload()};
+ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify({g:KEYS[0],d:o}))));const dec=s=>{const j=JSON.parse(decodeURIComponent(escape(atob(s.trim()))));if(j.g!==KEYS[0])throw new Error("ちがうゲームのデータです");return j.d};
+ const PK="gm-play:"+KEYS[0];const pl=()=>{try{return Object.assign({sec:0,n:0,first:Date.now(),last:0},JSON.parse(localStorage.getItem(PK))||{})}catch(e){return{sec:0,n:0,first:Date.now(),last:0}}};
+ const setPl=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
+ {const o=pl();o.n++;o.last=Date.now();setPl(o)}
+ let lastIn=Date.now();["pointerdown","keydown","pointermove","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{lastIn=Date.now()},{passive:true,capture:true}));
+ setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastIn<120000){const o=pl();o.sec+=15;o.last=Date.now();setPl(o)}},15000);
+ const fmtT=sec=>{const m=Math.floor(sec/60);return m<1?"1分未満":m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")};
+ const playLine=()=>{const o=pl();return `これまでのプレイ時間 <b>${fmtT(o.sec)}</b>・開いた回数 ${o.n}回`};
+ let mode="title",confirmNew=false,msg="";
+ function view(){const sl=slots();let h="";
+  if(mode==="title"){h=`<div class="gs-title"><p>― ゲームの棚 ―</p><h2>${NAME}</h2><p>${has()?"前回の続きから遊べます。":"はじめて遊びます。"}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   ${has()?`<button class="main" data-a="cont">つづきから</button>`:""}
+   <button class="${has()?"warn":"main"}" data-a="new">${has()?(confirmNew?"本当に最初から？（今のデータは消えます）":"はじめから"):"はじめる"}</button>
+   ${has()&&confirmNew?`<p class="gs-note">今のデータを残したいときは、先に「セーブデータ」からスロットに保存してください。プレイ時間の記録は消えません。</p>`:""}
+   <button data-a="menu">セーブデータ</button>`}
+  else{h=`<div class="gs-title"><h2 style="font-size:22px">セーブデータ</h2><p>${NAME}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   <p class="gs-note">ゲームは遊んでいる間も自動で保存されています。ここでは、今の状態をスロットに取っておいたり、取っておいた状態に戻したりできます。</p>
+   ${sl.map((x,i)=>`<div class="gs-slot"><span>スロット${i+1}<small>${x?fmt(x.t)+" に保存":"空き"}</small></span><button data-a="save" data-i="${i}" ${has()?"":"disabled"}>ここに保存</button><button data-a="load" data-i="${i}" ${x?"":"disabled"}>${confirmNew===("l"+i)?"本当に読みこむ？":"読みこむ"}</button></div>`).join("")}
+   <h3>ほかの端末へ移す</h3><div class="gs-row"><button data-a="exp" ${has()?"":"disabled"}>書き出す</button><button data-a="imp">読みこむ</button></div>
+   <textarea id="gs-txt" aria-label="セーブデータの文字列" placeholder="書き出した文字列がここに出ます。読みこむときは、ここに貼りつけてから「読みこむ」を押してください。"></textarea>
+   <div class="gs-msg" id="gs-msg" aria-live="polite">${msg}</div>
+   <button class="warn" data-a="new">${confirmNew===true?"本当に最初から？（今のデータは消えます）":"はじめから遊ぶ"}</button>
+   <button class="main" data-a="close">${opened==="title"?"もどる":"ゲームにもどる"}</button>`}
+  $("gs-box").innerHTML=h;msg="";const f=$("gs-box").querySelector("button.main")||$("gs-box").querySelector("button");if(f)f.focus()}
+ let opened="title";
+ function open(m){mode=m;opened=m;confirmNew=false;pause();$("gs-ov").classList.add("on");view()}
+ function close(){$("gs-ov").classList.remove("on");dispatchEvent(new Event("gm-resume"))}
+ $("gs-box").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a==="cont"){close();return}
+  if(a==="new"){if(has()&&confirmNew!==true){confirmNew=true;view();return}KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});reload();return}
+  if(a==="menu"){mode="menu";confirmNew=false;view();return}
+  if(a==="close"){if(opened==="title"){mode="title";confirmNew=false;view()}else close();return}
+  if(a==="save"){askSave();setTimeout(()=>{const sl=slots();sl[i]={t:Date.now(),d:snap()};setSlots(sl);msg=`スロット${i+1}に保存しました。`;confirmNew=false;view()},60);return}
+  if(a==="load"){if(confirmNew!==("l"+i)){confirmNew="l"+i;view();return}const x=slots()[i];if(x){restore(x.d);reload()}return}
+  if(a==="exp"){askSave();setTimeout(()=>{$("gs-txt").value=enc(snap());$("gs-txt").select();try{navigator.clipboard.writeText($("gs-txt").value);$("gs-msg").textContent="書き出してコピーしました。メモ帳などに貼って取っておけます。"}catch(err){$("gs-msg").textContent="書き出しました。文字列をコピーして取っておいてください。"}},60);return}
+  if(a==="imp"){try{const d=dec($("gs-txt").value);restore(d);reload()}catch(err){$("gs-msg").textContent="読みこめませんでした："+(err.message||"文字列を確かめてください")}return}});
+ $("gs-ov").addEventListener("keydown",e=>e.stopPropagation());$("gs-ov").addEventListener("keyup",e=>e.stopPropagation());
+ const tools=$("gm-tools");if(tools){const b=document.createElement("button");b.type="button";b.className="gm-tb";b.id="gs-btn";b.textContent="セーブ";b.setAttribute("aria-label","セーブデータの管理");b.addEventListener("click",()=>open("menu"));tools.insertBefore(b,tools.firstChild)}
+ let skip=false;try{skip=sessionStorage.getItem("gm-skiptitle")==="1";sessionStorage.removeItem("gm-skiptitle")}catch(e){}
+ if(!skip)open("title");
+})();
+</script>
+
+<script>(()=>{const t=document.getElementById("gm-tools");if(!t)return;const a=document.createElement("a");a.href="../";a.className="gm-tb";a.textContent="棚へ";a.style.textDecoration="none";t.insertBefore(a,t.firstChild)})();</script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いろのない世界</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 静かでさみしい灰色の世界が、少しずつ色づいていく感動
+   IDEA: 古いゲーム機の見下ろし画面。色を取り戻すと、波紋のように世界が色づく
+   PICTURE: 画面いっぱいのタイルの世界。上に色のかけら3つとハート、下に会話の窓
+   COLOUR and TYPE: 最初は灰色だけ。取り戻した色だけが画面に戻る。DotGothic16
+   LAYOUT: 小さな見出し、ゲーム画面、スマートフォン用の操作ボタン、遊び方 */
+:root{color-scheme:light dark;--bg:light-dark(#e6e6e6,#111);--ink:light-dark(#222,#e6e6e6);--mute:light-dark(#666,#999);--card:light-dark(#fff,#1b1b1b);--line:light-dark(#d0d0d0,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,2.5vw,30px) max(3vw,12px);max-width:960px;margin:auto}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0 0 4px;font-weight:400}
+.lead{margin:0 0 12px;color:var(--mute)}
+.cab{background:#1d1d20;border-radius:18px;padding:10px;box-shadow:inset 0 0 0 3px #2e2e33}
+.scr{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:5/3}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.hud{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;pointer-events:none;color:#fff;text-shadow:0 1px 2px #000;font-size:15px}
+.orbs{display:flex;gap:6px}.orbs i{width:22px;height:22px;border-radius:50%;box-shadow:inset -3px -3px 0 #0005,0 0 0 2px #0008;background:#666}
+.hearts{display:flex;gap:4px;font-size:22px;line-height:1}
+.talk{position:absolute;left:10px;right:10px;bottom:10px;background:#0d0d10ee;color:#f2f2f2;border:2px solid #fff6;border-radius:10px;padding:10px 14px;display:none;min-height:70px}
+.talk.on{display:block}.talk b{font-weight:400;color:#ffd36b;display:block;font-size:14px}
+.talk small{position:absolute;right:12px;bottom:6px;color:#aaa}
+.pad{display:none;grid-template-columns:repeat(3,58px);gap:6px;justify-content:center;margin-top:10px}
+.pad button{min-height:52px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:inherit;font:inherit;touch-action:none}
+.pad .act{background:var(--ink);color:var(--bg)}
+@media(pointer:coarse){.pad{display:grid}}
+.btn{min-height:44px;padding:6px 16px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:inherit;font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;font-size:14px}
+.help div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.help b{font-weight:400;display:block}
+@media(max-width:700px){.help{grid-template-columns:1fr}}
+
+html,body{height:100%}body{overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px max(2vw,10px);margin:auto;width:100%}
+.topbar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+.fill{flex:1;min-height:0}
+.scrolly{overflow:auto}
+.app{max-width:1300px}.topbar .btn{min-height:40px;padding:2px 12px}.cab{display:flex;padding:8px}.scr{flex:1;aspect-ratio:auto;height:100%}canvas{object-fit:contain}.pad{position:absolute;right:10px;bottom:10px;margin:0;z-index:3;grid-template-columns:repeat(3,52px)}.pad button{background:#000a;color:#fff;border-color:#fff8;min-height:48px}.pad .act{background:#fffc;color:#000}@media(pointer:coarse){.talk{right:190px}}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>いろのない世界</h1><button class="btn" id="resetBtn">はじめから</button><div id="gm-tools"></div></div>
+<div class="cab fill"><div class="scr"><canvas id="cv" width="800" height="480"></canvas>
+ <div class="hud"><div class="hearts" id="hearts"></div><div class="orbs" id="orbs"></div></div>
+ <div class="talk" id="talk" aria-live="polite"><b id="who"></b><span id="say"></span><small>スペースで閉じる</small></div><div class="pad" id="pad"><span></span><button data-d="0,-1" aria-label="上">↑</button><span></span><button data-d="-1,0" aria-label="左">←</button><button class="act" id="act" aria-label="調べる・使う">◎</button><button data-d="1,0" aria-label="右">→</button><span></span><button data-d="0,1" aria-label="下">↓</button><span></span></div></div></div>
+</div>
+<script>
+{
+const W=40,H=28,TS=32,VW=25,VH=15;
+/* ---------- 地図をつくる ---------- */
+function buildMap(){const m=Array.from({length:H},()=>Array(W).fill("."));const rect=(x0,y0,x1,y1,c)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)m[y][x]=c};
+ rect(0,0,W-1,0,"T");rect(0,H-1,W-1,H-1,"T");rect(0,0,0,H-1,"T");rect(W-1,0,W-1,H-1,"T");
+ rect(12,1,27,7,"R");rect(13,2,26,6,"c");m[7][19]="c";m[7][20]="c";rect(16,3,17,5,"R");rect(23,2,24,4,"R");rect(13,4,14,4,"R");m[3][20]="1";
+ rect(1,15,32,15,",");rect(20,8,20,20,",");
+ [[9,10],[27,10],[9,17],[25,17]].forEach(([x,y])=>{rect(x,y,x+3,y+2,"H")});
+ m[13][15]="B";[[14,12],[16,12],[14,14],[16,14],[15,11],[17,13]].forEach(([x,y])=>m[y][x]=Math.random()<.5?"r":"b");
+ rect(33,1,33,H-2,"v");[[35,3],[38,5],[34,12],[37,14],[36,22],[38,24],[35,18]].forEach(([x,y])=>m[y][x]="T");m[8][36]="2";
+ rect(3,21,31,26,"~");rect(15,23,19,25,".");m[24][17]="3";m[23][15]="T";m[25][19]="T";
+ rect(1,8,6,8,"w");rect(1,14,6,14,"w");rect(6,9,6,13,"w");m[11][3]="+";
+ [[3,3],[7,4],[5,18],[29,3],[30,19],[8,24],[24,9],[22,18],[11,6],[2,5]].forEach(([x,y])=>{if(m[y][x]===".")m[y][x]="T"});
+ [[7,16],[13,19],[23,13],[29,14],[8,13],[30,8]].forEach(([x,y])=>{if(m[y][x]===".")m[y][x]=Math.random()<.5?"r":"b"});
+ return m}
+const NPC=[{x:18,y:16,n:"長老",c:"#8a6a4a",s:["世界から色が消えて、ずいぶんたつのう。北の洞窟から、かすかに赤い光が見えると聞いた。","おお、赤が戻った！ 東の森はつるに覆われておる。その赤い力なら、焼きはらえるかもしれん。","水の上を歩けるとは！ 南の湖の小島に、最後のかけらがあるはずじゃ。","さあ、村の西にある大樹に緑の力を。あれは世界の色の源なのじゃ。"]},
+ {x:23,y:14,n:"少女",c:"#c86a8a",s:["お花がぜんぶ灰色なの。むかしは、赤や青のお花が咲いてたんだって。","見て！ 赤いお花が咲いた！ それに、あなたのほっぺも赤いよ。","空と水が青くなった！ 湖が光ってる！","草が緑になった！ ほんとうの春みたい！"]},
+ {x:10,y:20,n:"漁師",c:"#4a6a8a",s:["湖に出たいんだが、水が灰色で底なしに見えてな……近づくのが怖いんだ。","赤いのは戻ったが、水はまだ灰色だ。青さえ戻れば、湖の小島にも渡れるんだがなあ。","青い湖！ これだよ、これ！ 小島に何か光るものが見えるぞ。","湖も森も色を取り戻した。いい世界になったな。"]},
+ {x:31,y:8,n:"木こり",c:"#6a8a4a",s:["この先の森はつるでふさがれちまった。斧じゃ歯が立たねえ。","その赤い光……つるに向かってスペースで『灯して』みな。燃えるかもしれねえ。","森の奥にあったかけら、見つけたんだな！","木が緑に戻った。また仕事ができるぜ。"]},
+ {x:5,y:16,n:"庭師",c:"#6a6a4a",s:["西の庭は枯れ木で閉ざされている。中に大事なものがあったはずなんだが……","枯れ木をよみがえらせるには、緑の力がいるんだ。","枯れ木をよみがえらせるには、緑の力がいるんだ。","緑の力！ 枯れ木に使ってみてくれ。庭の中に、心のかけらがあるはずだ。"]}];
+const SHADOW0=[[14,5],[25,5],[22,3],[35,15],[37,20],[36,6],[6,19],[28,5],[26,19]];
+const KEY="iro-no-nai-v1";
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function fresh(){const m=buildMap();return{m:m.map(r=>r.join("")),x:20,y:17,col:{},hp:3,max:3,end:false}}
+if(!S)S=fresh();
+let M=S.m.map(r=>r.split(""));
+function save(){S.m=M.map(r=>r.join(""));try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);const cv=$("cv"),ctx=cv.getContext("2d");ctx.imageSmoothingEnabled=false;
+let face=[0,1],moveT=0,inv=0,talk=null,t=0,shadows=SHADOW0.map(([x,y])=>({x,y,ox:x,oy:y,fx:x,fy:y,cd:Math.random()})),waves={},parts=[];
+for(const k in S.col)waves[k]={x:S.x,y:S.y,t:99};
+/* ---------- 色 ---------- */
+function gray(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;const l=Math.round(r*.3+g*.59+b*.11);return[l,l,l]}
+function rgbOf(h){const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]}
+function C(h,cat,x,y){if(!cat)return h;const w=waves[cat];let f=0;if(w){const d=Math.hypot(x-w.x,y-w.y);f=Math.max(0,Math.min(1,(w.t*10-d)/3))}if(f>=1)return h;const a=gray(h),b=rgbOf(h);return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(",")})`}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function tile(c,tx,ty,sx,sy){const u=TS/16,g=(h)=>C(h,"g",tx,ty),r=(h)=>C(h,"r",tx,ty),b=(h)=>C(h,"b",tx,ty);
+ const grass=()=>{rect(sx,sy,TS,TS,g("#6abf4a"));if((tx*7+ty*13)%5===0){rect(sx+u*3,sy+u*5,u,u*2,g("#4a9a3a"));rect(sx+u*11,sy+u*10,u,u*2,g("#4a9a3a"))}};
+ switch(c){
+ case".":case"1":case"2":case"3":case"+":grass();break;
+ case",":rect(sx,sy,TS,TS,"#cdb98f");if((tx+ty)%3===0)rect(sx+u*5,sy+u*7,u*2,u,"#b8a27a");break;
+ case"T":grass();rect(sx+u*7,sy+u*10,u*2,u*5,"#7a5a3a");rect(sx+u*3,sy+u*2,u*10,u*9,g("#2f8a3a"));rect(sx+u*4,sy+u*3,u*4,u*2,g("#4aaa4a"));rect(sx+u*2,sy+u*5,u*12,u*4,g("#2a7a34"));break;
+ case"R":rect(sx,sy,TS,TS,"#6a6a70");rect(sx+u,sy+u,u*6,u*5,"#7c7c84");rect(sx+u*9,sy+u*8,u*6,u*6,"#5c5c62");break;
+ case"c":rect(sx,sy,TS,TS,"#3a3a40");if((tx*3+ty)%4===0)rect(sx+u*6,sy+u*6,u*2,u*2,"#4a4a52");break;
+ case"H":{rect(sx,sy,TS,TS,"#d8c8a8");rect(sx,sy,TS,u*7,r("#c8483a"));rect(sx,sy+u*6,TS,u,r("#8a2a22"));rect(sx+u*5,sy+u*9,u*4,u*4,b("#7ab0e0"));rect(sx+u*5,sy+u*9,u*4,u,"#8a7a5a");break}
+ case"~":{rect(sx,sy,TS,TS,b("#3a8ae0"));const o=((t*6+tx*3)%16)*u;rect(sx+o%TS,sy+u*(4+(tx+ty)%3*4),u*4,u,b("#9ccaff"));break}
+ case"v":grass();for(let i=0;i<4;i++){rect(sx+u*(1+i*4),sy,u*2,TS,g("#2a6a2a"));rect(sx+u*(2+i*4),sy+u*((i*5)%12),u*3,u*2,g("#4a9a3a"))}break;
+ case"w":grass();rect(sx+u*7,sy+u*4,u*2,u*11,"#6a5a4a");rect(sx+u*3,sy+u*5,u*4,u,"#6a5a4a");rect(sx+u*9,sy+u*3,u*4,u,"#6a5a4a");rect(sx+u*4,sy+u*2,u,u*3,"#6a5a4a");break;
+ case"f":grass();[[4,5,"r"],[10,9,"b"],[6,11,"r"],[11,4,"b"]].forEach(([x,y,k])=>{rect(sx+u*x,sy+u*y,u*2,u*2,k==="r"?r("#e0484a"):b("#4a7ae0"));rect(sx+u*x+u*.5,sy+u*y+u*.5,u,u,"#fff3a0")});break;
+ case"r":grass();[[4,5],[10,9],[6,11]].forEach(([x,y])=>{rect(sx+u*x,sy+u*y,u*2,u*2,r("#e0484a"))});break;
+ case"b":grass();[[5,4],[11,8],[4,11]].forEach(([x,y])=>{rect(sx+u*x,sy+u*y,u*2,u*2,b("#4a7ae0"))});break;
+ case"B":grass();rect(sx+u*6,sy+u*5,u*4,u*10,"#5a4a3a");rect(sx+u*2,sy+u*3,u*12,u,"#5a4a3a");rect(sx+u*3,sy,u,u*4,"#5a4a3a");rect(sx+u*12,sy+u,u,u*3,"#5a4a3a");break;
+ case"G":grass();rect(sx+u*6,sy+u*8,u*4,u*7,"#7a5a3a");rect(sx,sy-u*2,TS,u*11,g("#3a9a3a"));rect(sx+u*2,sy,u*5,u*3,g("#6acc5a"));[[3,2,"r"],[11,4,"b"],[7,6,"r"]].forEach(([x,y,k])=>rect(sx+u*x,sy+u*y,u*2,u*2,k==="r"?r("#ff7a8a"):b("#7ab0ff")));break}
+ if(c==="1"||c==="2"||c==="3"){const col={"1":"#ff3a3a","2":"#3a7aff","3":"#3acc4a"}[c];const bb=Math.sin(t*4)*u;ctx.save();ctx.shadowColor=col;ctx.shadowBlur=16;rect(sx+u*5,sy+u*4+bb,u*6,u*8,col);rect(sx+u*6,sy+u*5+bb,u*2,u*3,"#fff");ctx.restore()}
+ if(c==="+"){rect(sx+u*4,sy+u*5,u*3,u*3,r("#ff4a6a"));rect(sx+u*9,sy+u*5,u*3,u*3,r("#ff4a6a"));rect(sx+u*4,sy+u*7,u*8,u*3,r("#ff4a6a"));rect(sx+u*6,sy+u*10,u*4,u*2,r("#ff4a6a"))}}
+function person(sx,sy,col,hurt,isP){const u=TS/16,bob=Math.floor(t*3)%2?u:0;rect(sx+u*4,sy+u*14,u*8,u,"#0003");
+ rect(sx+u*4,sy+u*7-bob,u*8,u*7,isP?C(col,"r",0,0):col);rect(sx+u*5,sy+u*3-bob,u*6,u*5,hurt?"#fff":"#f1d7b8");rect(sx+u*4,sy+u*2-bob,u*8,u*2,"#4a3a2a");
+ rect(sx+u*6,sy+u*5-bob,u,u,"#222");rect(sx+u*9,sy+u*5-bob,u,u,"#222")}
+/* ---------- 動き ---------- */
+const walk=c=>c==="."||c===","||c==="c"||c==="f"||c==="r"||c==="b"||c==="1"||c==="2"||c==="3"||c==="+"||(c==="~"&&S.col.b);
+function npcAt(x,y){return NPC.find(n=>n.x===x&&n.y===y)}
+function stage(){return(S.col.r?1:0)+(S.col.b?1:0)+(S.col.g?1:0)}
+function say(who,text){talk={who,text};$("who").textContent=who;$("say").textContent=text;$("talk").classList.add("on")}
+function close(){talk=null;$("talk").classList.remove("on")}
+function tryMove(dx,dy){face=[dx,dy];const nx=S.x+dx,ny=S.y+dy;if(nx<0||ny<0||nx>=W||ny>=H)return;const c=M[ny][nx];if(npcAt(nx,ny)){action();return}
+ if(!walk(c)){if(c==="~")say("","灰色の水は、底なしの穴のように見える。とても入れない。");else if(c==="v")say("","つるがびっしりと道をふさいでいる。");else if(c==="w"||c==="B")say("","枯れた木だ。ぴくりとも動かない。");return}
+ S.x=nx;S.y=ny;
+ if(c==="1"||c==="2"||c==="3"){const k={"1":"r","2":"b","3":"g"}[c];S.col[k]=true;waves[k]={x:nx,y:ny,t:0};M[ny][nx]=".";
+  for(let i=0;i<40;i++){const a=Math.random()*Math.PI*2;parts.push({x:nx+.5,y:ny+.5,vx:Math.cos(a)*4,vy:Math.sin(a)*4,l:1,c:{r:"#ff4a4a",b:"#4a8aff",g:"#4acc4a"}[k]})}
+  say("色のかけら",{r:"赤のかけらを手に入れた！ 炎・血・ハートの色が戻ってきた。スペースで『灯す』と、つるを燃やしたり影を追いはらったりできる。",b:"青のかけらを手に入れた！ 水と空の色が戻ってきた。水の上を歩けるようになった。",g:"緑のかけらを手に入れた！ 草木の色が戻ってきた。枯れた木にスペースで命を吹き込めるようになった。"}[k]);if(k==="r")S.hp=S.max}
+ if(c==="+"){M[ny][nx]=".";S.max++;S.hp=S.max;say("心のかけら","ハートの器を手に入れた！ ハートが1つ増えた。")}
+ save()}
+function action(){if(talk){close();return}const nx=S.x+face[0],ny=S.y+face[1];const n=npcAt(nx,ny);if(n){say(n.n,n.s[Math.min(3,stage())]);return}
+ const c=M[ny]&&M[ny][nx];
+ if(S.col.g&&(c==="w")){M[ny][nx]="f";burst(nx,ny,"#4acc4a");save();return}
+ if(S.col.g&&c==="B"){M[ny][nx]="G";burst(nx,ny,"#4acc4a");S.end=true;waves={r:{x:nx,y:ny,t:0},b:{x:nx,y:ny,t:0},g:{x:nx,y:ny,t:0}};save();say("大樹","大樹がよみがえり、世界じゅうに色があふれだした。……ありがとう。世界はもう、色を忘れない。　（おしまい。最後まで遊んでくださり、ありがとうございました）");return}
+ if(S.col.r){let did=false;if(c==="v"){M[ny][nx]=",";burst(nx,ny,"#ff7a3a");did=true;
+   for(let k=1;k<4;k++){const yy=ny+k,yy2=ny-k;[yy,yy2].forEach(y=>{if(M[y]&&M[y][nx]==="v"&&Math.abs(y-ny)<=1){M[y][nx]=",";burst(nx,y,"#ff7a3a")}})}}
+  shadows.forEach(s=>{if(Math.abs(s.x-S.x)<=1&&Math.abs(s.y-S.y)<=1&&!s.gone){s.gone=true;burst(s.x,s.y,"#ff9a6a");did=true}});
+  parts.push({x:S.x+.5,y:S.y+.5,vx:0,vy:0,l:.5,c:"#ffb04a",ring:true});if(did)save();return}
+ if(c==="~")say("","灰色の水だ……。");}
+function burst(x,y,c){for(let i=0;i<16;i++){const a=Math.random()*Math.PI*2;parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*3,vy:Math.sin(a)*3,l:.7,c})}}
+/* ---------- 入力 ---------- */
+const keys={};let padDir=null;
+addEventListener("keydown",e=>{const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(D){e.preventDefault();keys[e.key]=D}
+ if(e.key===" "||e.key==="Enter"){if(e.target.tagName==="BUTTON")return;e.preventDefault();action()}});
+addEventListener("keyup",e=>{delete keys[e.key]});addEventListener("blur",()=>{for(const k in keys)delete keys[k]});
+$("pad").addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="act"){action();return}padDir=b.dataset.d.split(",").map(Number);moveT=0});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>$("pad").addEventListener(ev,()=>{padDir=null}));
+$("resetBtn").addEventListener("click",e=>{const b=e.currentTarget;if(!b.dataset.c){b.dataset.c=1;b.textContent="本当にはじめから？（もう一度押す）";return}S=fresh();M=S.m.map(r=>r.split(""));waves={};shadows=SHADOW0.map(([x,y])=>({x,y,ox:x,oy:y,fx:x,fy:y,cd:1}));save();b.dataset.c="";b.textContent="はじめから";close();say("","世界から、色が消えた……。")});
+/* ---------- 更新と描画 ---------- */
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;for(const k in waves)waves[k].t+=dt;
+ moveT-=dt;const dir=padDir||Object.values(keys)[0];if(dir&&moveT<=0&&!talk){tryMove(dir[0],dir[1]);moveT=.14}
+ if(inv>0)inv-=dt;
+ shadows.forEach(s=>{if(s.gone)return;s.cd-=dt;if(s.cd<=0){s.cd=.5+Math.random()*.5;const dirs=[[1,0],[-1,0],[0,1],[0,-1]];const chase=Math.hypot(S.x-s.x,S.y-s.y)<5&&Math.random()<.5;
+  const d=chase?[Math.sign(S.x-s.x),0].some(v=>v)&&Math.random()<.5?[Math.sign(S.x-s.x),0]:[0,Math.sign(S.y-s.y)]:dirs[Math.floor(Math.random()*4)];const nx=s.x+d[0],ny=s.y+d[1];
+  if(M[ny]&&walk(M[ny][nx])&&M[ny][nx]!=="~"&&Math.abs(nx-s.ox)<=5&&Math.abs(ny-s.oy)<=5&&!npcAt(nx,ny)){s.x=nx;s.y=ny}}
+  s.fx+=(s.x-s.fx)*Math.min(1,dt*10);s.fy+=(s.y-s.fy)*Math.min(1,dt*10);
+  if(s.x===S.x&&s.y===S.y&&inv<=0){S.hp--;inv=1.2;burst(S.x,S.y,"#ffffff");if(S.hp<=0){S.hp=S.max;S.x=20;S.y=17;say("","目の前が真っ暗になった……。気がつくと、村に戻っていた。")}save()}});
+ parts.forEach(p=>{p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95});parts=parts.filter(p=>p.l>0);
+ /* 描画 */
+ const camX=Math.max(0,Math.min(W-VW,S.x-Math.floor(VW/2))),camY=Math.max(0,Math.min(H-VH,S.y-Math.floor(VH/2)));
+ ctx.fillStyle="#000";ctx.fillRect(0,0,cv.width,cv.height);
+ for(let y=0;y<VH;y++)for(let x=0;x<VW;x++){const tx=camX+x,ty=camY+y;tile(M[ty][tx],tx,ty,x*TS,y*TS)}
+ NPC.forEach(n=>{if(n.x>=camX&&n.x<camX+VW&&n.y>=camY&&n.y<camY+VH)person((n.x-camX)*TS,(n.y-camY)*TS,C(n.c,"r",n.x,n.y),false)});
+ shadows.forEach(s=>{if(s.gone)return;const sx=(s.fx-camX)*TS,sy=(s.fy-camY)*TS;if(sx<-TS||sy<-TS||sx>cv.width||sy>cv.height)return;const u=TS/16,b=Math.sin(t*5+s.ox)*u;
+  ctx.globalAlpha=.85;rect(sx+u*3,sy+u*3+b,u*10,u*11,"#2a2a30");rect(sx+u*2,sy+u*12+b,u*3,u*3,"#2a2a30");rect(sx+u*11,sy+u*12+b,u*3,u*3,"#2a2a30");ctx.globalAlpha=1;rect(sx+u*5,sy+u*7+b,u*2,u*2,"#ddd");rect(sx+u*9,sy+u*7+b,u*2,u*2,"#ddd")});
+ if(!(inv>0&&Math.floor(inv*12)%2))person((S.x-camX)*TS,(S.y-camY)*TS,"#c8483a",false,true);
+ const fx=(S.x+face[0]-camX)*TS,fy=(S.y+face[1]-camY)*TS;ctx.strokeStyle="#ffffff55";ctx.lineWidth=2;ctx.strokeRect(fx+2,fy+2,TS-4,TS-4);
+ parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l);if(p.ring){ctx.strokeStyle=p.c;ctx.lineWidth=3;ctx.beginPath();ctx.arc((p.x-camX)*TS,(p.y-camY)*TS,(1-p.l*2)*TS*1.6+4,0,7);ctx.stroke()}else{ctx.fillStyle=p.c;ctx.fillRect((p.x-camX)*TS-3,(p.y-camY)*TS-3,6,6)}});ctx.globalAlpha=1;
+ if(!S.end&&stage()<3){const a=.18*(1-stage()/3);ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.fillRect(0,0,cv.width,cv.height)}
+ $("hearts").innerHTML=Array.from({length:S.max},(_,i)=>`<span style="color:${i<S.hp?(S.col.r?"#ff4a6a":"#bbb"):"#444"}">♥</span>`).join("");
+ $("orbs").innerHTML=["r","b","g"].map(k=>`<i style="background:${S.col[k]?{r:"#ff3a3a",b:"#3a7aff",g:"#3acc4a"}[k]:"#555"}" title="${{r:"赤",b:"青",g:"緑"}[k]}"></i>`).join("");
+ requestAnimationFrame(loop)}
+if(!S.col.r&&!S.end&&S.x===20&&S.y===17)say("","ある朝、目を覚ますと、世界から色が消えていた。……村の人に話を聞いてみよう。");
+requestAnimationFrame(loop);
+}
+</script>
+
+<template id="gm-help-tpl"><h2>いろのない世界</h2><p>ある日、世界から色が消えてしまいました。散らばった3つの「色のかけら」を探して、世界に色を取り戻しましょう。色が戻るたびに、できることも増えていきます。</p><h3>操作</h3><ul><li>矢印キーかWASDで移動。スペースで、目の前の人と話したり、手に入れた色の力を使ったりします。</li><li>スマートフォンでは、画面右下のボタンで操作します。</li></ul><h3>色の力</h3><ul><li><b style="color:#ff4a4a">赤</b>：つるを燃やし、近くの影を追いはらう。</li><li><b style="color:#4a8aff">青</b>：水の上を歩ける。</li><li><b style="color:#4acc4a">緑</b>：枯れた木をよみがえらせる。</li></ul><h3>影とハート</h3><p>灰色の影にふれるとハートが減ります。0になると村に戻されます。記録はこのブラウザに保存されます。上の「はじめから」で最初からやり直せます。</p></template>
+<!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
+<style>
+.gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
+.gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel.on{display:flex}
+#gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
+#gm-panel header span{font-size:13px;color:#b8b2c4}
+#gm-panel .gm-in{padding:10px 12px;display:grid;gap:8px}
+#gm-panel textarea{width:100%;min-height:60px;resize:vertical;font-size:16px;font-family:inherit;border-radius:10px;border:2px solid #4a4656;background:#121117;color:#fff;padding:6px 8px}
+#gm-panel button,#gm-help-box button{font:inherit;min-height:40px;padding:4px 12px;border-radius:10px;border:2px solid #6a6478;background:transparent;color:inherit;cursor:pointer}
+#gm-panel .gm-main,#gm-help-box .gm-main{background:#d9a53a;border-color:#d9a53a;color:#231a05}
+#gm-list{list-style:none;margin:0;padding:0 12px 4px;overflow:auto;flex:1}
+#gm-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 0;border-top:1px dashed #3a3644;font-size:14px}
+#gm-list li small{display:block;color:#8f889c;font-size:12px}
+#gm-list li button{min-height:32px;padding:0 8px;border-color:#4a4656;font-size:13px}
+#gm-panel footer{padding:10px 12px;border-top:1px solid #3a3644;display:grid;gap:6px}
+#gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
+#gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
+#gm-help.on{display:grid}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
+#gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
+#gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
+</style>
+<section id="gm-panel" aria-label="直したいことのメモ">
+ <header><div>直したいことメモ<br><span id="gm-title"></span></div><button type="button" id="gm-close" aria-label="閉じる">×</button></header>
+ <div class="gm-in"><textarea id="gm-text" placeholder="気づいたことをその場で（例：ボスが強すぎる）"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="gm-main" id="gm-add">メモする</button><span style="font-size:12px;color:#8f889c;align-self:center">Ctrl＋Enterでも書けます</span></div></div>
+ <ul id="gm-list"></ul>
+ <footer><button type="button" class="gm-main" id="gm-copy">Claudeへの頼み方を写す</button><span style="font-size:12px;color:#8f889c">新しい会話に貼り付けて送ると、そのまま直してもらえます。メモはこのブラウザにだけ保存されます。</span></footer>
+</section>
+<div id="gm-help" role="dialog" aria-modal="true" aria-label="遊び方"><div id="gm-help-box"></div></div>
+<script>
+(()=>{const GAME="いろのない世界",URL=location.href,KEY="gm-memo-v1:"+GAME;
+ const $=id=>document.getElementById(id);let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+ const tools=$("gm-tools")||document.body;const mk=(id,html,label)=>{const b=document.createElement("button");b.type="button";b.id=id;b.className="gm-tb";b.innerHTML=html;b.setAttribute("aria-label",label);tools.appendChild(b);return b};
+ const hb=$("gm-tools")&&$("gm-tools").dataset.nohelp?null:mk("gm-hbtn","？ 遊び方","遊び方を見る");const btn=mk("gm-btn",'✎ メモ <b id="gm-count" hidden>0</b>',"直したいことのメモ");
+ const panel=$("gm-panel");$("gm-title").textContent=GAME;
+ const tpl=$("gm-help-tpl");$("gm-help-box").innerHTML=(tpl?tpl.innerHTML:"<p>説明はまだありません。</p>")+'<div style="text-align:right;margin-top:8px"><button type="button" class="gm-main" id="gm-hclose">閉じる</button></div>';
+ function draw(){const ul=$("gm-list");ul.innerHTML="";list.forEach((m,i)=>{const li=document.createElement("li");const d=document.createElement("div");d.textContent=m.t;const sm=document.createElement("small");sm.textContent=m.d;d.appendChild(sm);
+  const del=document.createElement("button");del.type="button";del.textContent="消す";del.setAttribute("aria-label","このメモを消す");del.onclick=()=>{list.splice(i,1);save();draw()};li.append(d,del);ul.appendChild(li)});
+  if(!list.length){const li=document.createElement("li");li.style.gridTemplateColumns="1fr";li.textContent="まだメモはありません";li.style.color="#8f889c";ul.appendChild(li)}
+  $("gm-count").textContent=list.length;$("gm-count").hidden=!list.length}
+ function open(v){panel.classList.toggle("on",v);btn.setAttribute("aria-expanded",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-text").focus(),30)}else btn.focus()}
+ function help(v){$("gm-help").classList.toggle("on",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-hclose").focus(),30)}else if(hb)hb.focus()}
+ function add(){const t=$("gm-text").value.trim();if(!t)return;const n=new Date();list.push({t,d:(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});$("gm-text").value="";save();draw()}
+ btn.addEventListener("click",()=>open(!panel.classList.contains("on")));$("gm-close").onclick=()=>open(false);$("gm-add").onclick=add;
+ if(hb)hb.addEventListener("click",()=>help(true));$("gm-hclose").onclick=()=>help(false);$("gm-help").addEventListener("click",e=>{if(e.target.id==="gm-help")help(false)});
+ [panel,$("gm-help")].forEach(el=>["keydown","keyup","keypress"].forEach(ev=>el.addEventListener(ev,e=>{e.stopPropagation();if(ev==="keydown"){if(e.key==="Escape"){el===panel?open(false):help(false)}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="gm-text"){e.preventDefault();add()}}})));
+ [panel,$("gm-help"),btn,hb].filter(Boolean).forEach(el=>["pointerdown","mousedown","touchstart"].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+ [btn,hb].filter(Boolean).forEach(b=>b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")e.stopPropagation()}));
+ $("gm-copy").onclick=()=>{const pending=$("gm-text").value.trim();const items=list.map(m=>"・"+m.t);if(pending)items.push("・"+pending);
+  const text="「"+GAME+"」（"+URL+"）を直してください。\n"+(items.length?items.join("\n"):"直したいこと：");const b=$("gm-copy");
+  const ok=()=>{b.textContent="写しました！ 新しい会話に貼り付けてください";b.classList.add("gm-ok");setTimeout(()=>{b.textContent="Claudeへの頼み方を写す";b.classList.remove("gm-ok")},2600)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(()=>{$("gm-text").value=text;$("gm-text").select();b.textContent="選択しました。コピーしてください"});else{$("gm-text").value=text;$("gm-text").select()}};
+ draw()})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- タイトル画面とセーブデータ管理（どのゲームにも同じものを入れる。["iro-no-nai-v1"] にそのゲームの保存キーが入る） -->
+<style>
+.gs-ov{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:16px;background:#0b0a10e6;color:#f2eee6;font-family:inherit}
+.gs-ov.on{display:grid}
+.gs-box{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
+.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,6vw,34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
+.gs-title p{color:#b8b0c8;margin:0 0 16px;font-size:14px}
+.gs-box button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border-radius:12px;border:2px solid #4a4260;background:#2a2538;width:100%;margin:5px 0;padding:6px 14px;text-align:center}
+.gs-box button.main{background:#e08a3a;border-color:#e08a3a;color:#1b1206;font-weight:700}
+.gs-box button.warn{border-color:#c84a3a}
+.gs-box button:disabled{opacity:.4;cursor:not-allowed}
+.gs-box button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.gs-box h3{font-size:15px;margin:14px 0 4px;color:#b8b0c8;font-weight:400}
+.gs-slot{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #3a3448;border-radius:12px;padding:6px 8px;margin:6px 0;font-size:14px}
+.gs-slot button{width:auto;min-height:38px;margin:0;padding:2px 10px;font-size:13px}
+.gs-slot small{display:block;color:#b8b0c8;font-size:12px}
+.gs-box textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #4a4260;background:#121018;color:#f2eee6;font:12px/1.4 monospace;padding:8px}
+.gs-note{font-size:13px;color:#b8b0c8;margin:6px 0}
+.gs-row{display:flex;gap:6px}.gs-row button{flex:1}
+.gs-msg{min-height:20px;font-size:13px;color:#ffd36b;text-align:center}
+</style>
+<div class="gs-ov" id="gs-ov" role="dialog" aria-modal="true" aria-label="セーブデータ"><div class="gs-box" id="gs-box"></div></div>
+<script>
+(()=>{const KEYS=["iro-no-nai-v1"];const SK="gm-slots:"+KEYS[0];const $=id=>document.getElementById(id);
+ const NAME=(document.querySelector(".topbar h1")||document.querySelector("h1")||{}).textContent||document.title;
+ const has=()=>KEYS.some(k=>{try{return localStorage.getItem(k)!=null}catch(e){return false}});
+ const snap=()=>{const o={};KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o};
+ const restore=o=>{KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});Object.entries(o).forEach(([k,v])=>{if(KEYS.includes(k))try{localStorage.setItem(k,v)}catch(e){}})};
+ const slots=()=>{try{return JSON.parse(localStorage.getItem(SK))||[null,null,null]}catch(e){return[null,null,null]}};
+ const setSlots=a=>{try{localStorage.setItem(SK,JSON.stringify(a))}catch(e){}};
+ const fmt=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`};
+ const pause=()=>dispatchEvent(new Event("gm-memo-open"));const askSave=()=>dispatchEvent(new Event("gm-save-request"));
+ const reload=()=>{try{sessionStorage.setItem("gm-skiptitle","1")}catch(e){}location.reload()};
+ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify({g:KEYS[0],d:o}))));const dec=s=>{const j=JSON.parse(decodeURIComponent(escape(atob(s.trim()))));if(j.g!==KEYS[0])throw new Error("ちがうゲームのデータです");return j.d};
+ const PK="gm-play:"+KEYS[0];const pl=()=>{try{return Object.assign({sec:0,n:0,first:Date.now(),last:0},JSON.parse(localStorage.getItem(PK))||{})}catch(e){return{sec:0,n:0,first:Date.now(),last:0}}};
+ const setPl=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
+ {const o=pl();o.n++;o.last=Date.now();setPl(o)}
+ let lastIn=Date.now();["pointerdown","keydown","pointermove","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{lastIn=Date.now()},{passive:true,capture:true}));
+ setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastIn<120000){const o=pl();o.sec+=15;o.last=Date.now();setPl(o)}},15000);
+ const fmtT=sec=>{const m=Math.floor(sec/60);return m<1?"1分未満":m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")};
+ const playLine=()=>{const o=pl();return `これまでのプレイ時間 <b>${fmtT(o.sec)}</b>・開いた回数 ${o.n}回`};
+ let mode="title",confirmNew=false,msg="";
+ function view(){const sl=slots();let h="";
+  if(mode==="title"){h=`<div class="gs-title"><p>― ゲームの棚 ―</p><h2>${NAME}</h2><p>${has()?"前回の続きから遊べます。":"はじめて遊びます。"}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   ${has()?`<button class="main" data-a="cont">つづきから</button>`:""}
+   <button class="${has()?"warn":"main"}" data-a="new">${has()?(confirmNew?"本当に最初から？（今のデータは消えます）":"はじめから"):"はじめる"}</button>
+   ${has()&&confirmNew?`<p class="gs-note">今のデータを残したいときは、先に「セーブデータ」からスロットに保存してください。プレイ時間の記録は消えません。</p>`:""}
+   <button data-a="menu">セーブデータ</button>`}
+  else{h=`<div class="gs-title"><h2 style="font-size:22px">セーブデータ</h2><p>${NAME}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   <p class="gs-note">ゲームは遊んでいる間も自動で保存されています。ここでは、今の状態をスロットに取っておいたり、取っておいた状態に戻したりできます。</p>
+   ${sl.map((x,i)=>`<div class="gs-slot"><span>スロット${i+1}<small>${x?fmt(x.t)+" に保存":"空き"}</small></span><button data-a="save" data-i="${i}" ${has()?"":"disabled"}>ここに保存</button><button data-a="load" data-i="${i}" ${x?"":"disabled"}>${confirmNew===("l"+i)?"本当に読みこむ？":"読みこむ"}</button></div>`).join("")}
+   <h3>ほかの端末へ移す</h3><div class="gs-row"><button data-a="exp" ${has()?"":"disabled"}>書き出す</button><button data-a="imp">読みこむ</button></div>
+   <textarea id="gs-txt" aria-label="セーブデータの文字列" placeholder="書き出した文字列がここに出ます。読みこむときは、ここに貼りつけてから「読みこむ」を押してください。"></textarea>
+   <div class="gs-msg" id="gs-msg" aria-live="polite">${msg}</div>
+   <button class="warn" data-a="new">${confirmNew===true?"本当に最初から？（今のデータは消えます）":"はじめから遊ぶ"}</button>
+   <button class="main" data-a="close">${opened==="title"?"もどる":"ゲームにもどる"}</button>`}
+  $("gs-box").innerHTML=h;msg="";const f=$("gs-box").querySelector("button.main")||$("gs-box").querySelector("button");if(f)f.focus()}
+ let opened="title";
+ function open(m){mode=m;opened=m;confirmNew=false;pause();$("gs-ov").classList.add("on");view()}
+ function close(){$("gs-ov").classList.remove("on");dispatchEvent(new Event("gm-resume"))}
+ $("gs-box").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a==="cont"){close();return}
+  if(a==="new"){if(has()&&confirmNew!==true){confirmNew=true;view();return}KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});reload();return}
+  if(a==="menu"){mode="menu";confirmNew=false;view();return}
+  if(a==="close"){if(opened==="title"){mode="title";confirmNew=false;view()}else close();return}
+  if(a==="save"){askSave();setTimeout(()=>{const sl=slots();sl[i]={t:Date.now(),d:snap()};setSlots(sl);msg=`スロット${i+1}に保存しました。`;confirmNew=false;view()},60);return}
+  if(a==="load"){if(confirmNew!==("l"+i)){confirmNew="l"+i;view();return}const x=slots()[i];if(x){restore(x.d);reload()}return}
+  if(a==="exp"){askSave();setTimeout(()=>{$("gs-txt").value=enc(snap());$("gs-txt").select();try{navigator.clipboard.writeText($("gs-txt").value);$("gs-msg").textContent="書き出してコピーしました。メモ帳などに貼って取っておけます。"}catch(err){$("gs-msg").textContent="書き出しました。文字列をコピーして取っておいてください。"}},60);return}
+  if(a==="imp"){try{const d=dec($("gs-txt").value);restore(d);reload()}catch(err){$("gs-msg").textContent="読みこめませんでした："+(err.message||"文字列を確かめてください")}return}});
+ $("gs-ov").addEventListener("keydown",e=>e.stopPropagation());$("gs-ov").addEventListener("keyup",e=>e.stopPropagation());
+ const tools=$("gm-tools");if(tools){const b=document.createElement("button");b.type="button";b.className="gm-tb";b.id="gs-btn";b.textContent="セーブ";b.setAttribute("aria-label","セーブデータの管理");b.addEventListener("click",()=>open("menu"));tools.insertBefore(b,tools.firstChild)}
+ let skip=false;try{skip=sessionStorage.getItem("gm-skiptitle")==="1";sessionStorage.removeItem("gm-skiptitle")}catch(e){}
+ if(!skip)open("title");
+})();
+</script>
+
+<script>(()=>{const t=document.getElementById("gm-tools");if(!t)return;const a=document.createElement("a");a.href="../";a.className="gm-tb";a.textContent="棚へ";a.style.textDecoration="none";t.insertBefore(a,t.firstChild)})();</script>
+</body>
+</html>

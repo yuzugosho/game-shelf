@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夜明けまでの灯守り</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜の庭で灯を守る、手に汗にぎるサバイバル
+   IDEA: 古いゲーム機の筐体に収まった、夜の見下ろし画面。灯の届くところだけが明るい
+   PICTURE: 画面いっぱいのキャンバス。闇の中で灯守りのまわりだけが照らされ、影の群れが押し寄せる
+   COLOUR and TYPE: 夜の深緑と墨、灯の琥珀、経験値の水色、金貨の金、危険の紅。DotGothic16
+   LAYOUT: 小さな見出し、筐体の中の画面（タイトル・強化・図鑑・設定もこの中）、操作説明 */
+:root{color-scheme:light dark;--bg:light-dark(#e7e3da,#0a0b0d);--ink:light-dark(#1d1b17,#ece6da);--mute:light-dark(#6d665a,#9c958a);
+--amber:#ffb84d;--xp:#59d7ff;--gold:#ffd36b;--red:#ff4d5a;--card:light-dark(#fffdf8,#15171b);--line:light-dark(#d6cfc2,#2b2e34)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(14px,2.5vw,30px) max(3vw,10px);max-width:1140px;margin:auto}
+h1{font-size:clamp(26px,4.5vw,40px);line-height:1.05;margin:0 0 4px;font-weight:400}
+.lead{margin:0 0 12px;color:var(--mute)}
+.cab{background:linear-gradient(#22252b,#16181c);border-radius:20px;padding:12px;box-shadow:inset 0 0 0 3px #2e323a,inset 0 2px 0 #3a3f48,0 24px 50px -28px #000}
+.scr{position:relative;border-radius:12px;overflow:hidden;background:#05070a;height:100%;min-height:0;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 0 0 2px #000}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* HUD */
+#hud{position:absolute;left:0;right:0;top:0;pointer-events:none;color:#fff;text-shadow:0 1px 2px #000;transition:opacity .4s}
+#hud.hide{opacity:0}
+.xpbar{position:relative;height:16px;background:#000b;border-bottom:1px solid #ffffff22}
+.xpbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#1d7fb0,#59d7ff 70%,#bff6ff);box-shadow:0 0 10px #59d7ff88;transition:width .15s}
+.xpbar span{position:absolute;right:8px;top:0;font-size:13px;line-height:16px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;padding:8px 12px}
+.hpw{display:flex;align-items:center;gap:8px;max-width:240px}
+.bar{height:12px;border-radius:7px;background:#000a;overflow:hidden;border:1px solid #ffffff33;flex:1}
+.bar i{display:block;height:100%;transition:width .15s}
+.hp i{background:linear-gradient(#ff8a8a,#e23a4a)}
+.hpw span{font-size:13px;font-variant-numeric:tabular-nums;min-width:4.6em}
+.slots{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.slot{width:32px;height:32px;border:1px solid #ffffff40;border-radius:8px;background:#000b;display:grid;place-items:center;font-size:16px;position:relative;line-height:1}
+.slot.sm{width:25px;height:25px;font-size:12px;border-radius:6px}
+.slot .pp{position:absolute;bottom:2px;left:3px;right:3px;display:flex;gap:1px}.slot .pp i{flex:1;height:3px;border-radius:1px;background:#ffffff30}.slot .pp i.on{background:var(--amber)}
+.slot.ev{border-color:var(--gold);box-shadow:0 0 10px #ffd36b88,inset 0 0 8px #ffd36b44}.slot.empty{opacity:.3}
+.timebox{text-align:center}
+.time{font-size:34px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:1px}.time.dawn{color:var(--amber);text-shadow:0 0 12px #ffb84d}
+#stageN{font-size:12px;color:#c9c0ae;display:block;margin-top:2px}
+.right{text-align:right;font-size:15px;display:grid;justify-items:end;gap:2px}
+.right .k{display:flex;gap:6px;align-items:center}.right .k i{font-style:normal;font-size:12px;color:#c9c0ae}
+.right .g{color:var(--gold)}
+.bossbar{position:absolute;left:50%;top:72px;transform:translateX(-50%);width:min(460px,72%);display:none;text-align:center;font-size:15px}
+.bossbar.on{display:block}.bossbar .bar{height:12px;margin-top:4px;border-color:#ff8a9a66}.bossbar i{background:linear-gradient(90deg,#ff3348,#ff8a5c)}
+.hb{position:absolute;bottom:10px;pointer-events:auto;background:#000b;color:#fff;border:1px solid #ffffff55;border-radius:12px;min-height:44px;min-width:44px;font:inherit;cursor:pointer}
+.hb:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+#pauseBtn{right:10px}#muteBtn{right:62px}#muteBtn.off{color:#777;text-decoration:line-through}
+/* モーダル */
+.modal{position:absolute;inset:0;background:radial-gradient(ellipse at center,#000a,#000d);display:none;place-items:center;padding:14px;z-index:5;overflow:auto}
+.modal.on{display:grid}
+.box{background:linear-gradient(#1a1d23,#14161a);color:#f1eadc;border:2px solid #3a3f48;border-radius:16px;padding:20px;width:min(720px,100%);max-height:100%;overflow:auto;box-shadow:0 30px 60px -20px #000,inset 0 1px 0 #ffffff12}
+.box.anim{animation:pop .28s cubic-bezier(.2,1.3,.4,1)}
+@keyframes pop{from{transform:translateY(14px) scale(.97);opacity:0}}
+.box h2{margin:0 0 4px;font-weight:400;font-size:28px;color:var(--amber)}
+.box h2.red{color:#ff8a8a}
+.box h3{font-weight:400;font-size:16px;color:#c9c0ae;margin:16px 0 8px;border-bottom:1px solid #2e323a;padding-bottom:4px}
+.box p{margin:0 0 12px;color:#bdb5a6}
+.c{text-align:center}.sm{font-size:14px}.g{color:var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row.c{justify-content:center}
+.logo{font-size:clamp(26px,5vw,40px);text-align:center;color:#f1eadc;margin:4px 0 14px;line-height:1.1;text-shadow:0 0 24px #ffb84d55}
+.logo span{display:block;font-size:1.4em;color:var(--amber);text-shadow:0 0 18px #ffb84d,0 2px 0 #7a4a10}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.tabs button{background:#20242b;border:2px solid #3a3f48;color:#f1eadc;border-radius:10px;min-height:44px;padding:6px 16px;font:inherit;cursor:pointer}
+.tabs button.on{border-color:var(--amber);color:var(--amber);background:#2a2418}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stg{border:2px solid #3a3f48;border-radius:12px;padding:12px;text-align:left;color:#f1eadc;font:inherit;cursor:pointer;min-height:96px;background-size:cover;position:relative;overflow:hidden}
+.stg b{font-weight:400;font-size:18px;display:block}.stg small{display:block;color:#d6cdbd;font-size:13px;margin-top:4px}
+.stg.sel{border-color:var(--amber);box-shadow:0 0 0 2px #ffb84d55}
+.stg:disabled{opacity:.45;cursor:not-allowed}
+.st-grave{background:radial-gradient(circle at 80% 20%,#ffb84d33,transparent 40%),linear-gradient(160deg,#1a2a1e,#0b130e)}
+.st-forest{background:radial-gradient(circle at 20% 30%,#bfe8d033,transparent 45%),linear-gradient(160deg,#1b2a20,#0a1410)}
+.st-lake{background:radial-gradient(circle at 70% 30%,#bfeeff44,transparent 45%),linear-gradient(160deg,#22384a,#101c28)}
+.chars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:#20242b;border:2px solid #3a3f48;border-radius:12px;padding:10px 12px;color:inherit;font:inherit;cursor:pointer;min-height:64px;width:100%;transition:border-color .15s,transform .15s}
+.opt:hover:not(:disabled),.opt:focus-visible{border-color:var(--amber);outline:none;transform:translateY(-2px)}
+.opt:disabled{opacity:.45;cursor:not-allowed}
+.opt.sel{border-color:var(--amber);background:#2a2618}
+.opt .ic{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:#0c0e11;box-shadow:inset 0 0 0 1px #ffffff14}
+.opt b{font-weight:400;color:#fff;font-size:17px}.opt small{display:block;color:#bdb5a6;font-size:13px}
+.opt em{font-style:normal;color:var(--amber);font-size:13px;margin-left:6px}
+.opt .pr{color:var(--gold);font-size:14px;white-space:nowrap}
+.opt.new{border-color:#4a5a6a}
+.pips{display:flex;gap:3px;margin:4px 0 2px}.pips i{width:12px;height:5px;border-radius:2px;background:#ffffff22}.pips i.on{background:var(--amber)}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cards .opt{grid-template-columns:1fr;justify-items:center;text-align:center;min-height:210px;align-content:start;padding:16px 12px;position:relative;animation:card .35s both cubic-bezier(.2,1.2,.4,1)}
+.cards .opt .pips{justify-content:center}
+.cards .opt .ic{width:64px;height:64px;font-size:32px;margin-bottom:4px}
+.cards .opt .key{position:absolute;left:8px;top:6px;font-size:12px;color:#8d8576;border:1px solid #4a4f58;border-radius:5px;padding:0 5px}
+.cards .opt.new::after{content:"NEW";position:absolute;right:8px;top:6px;font-size:11px;color:#06210f;background:#5be39b;border-radius:5px;padding:0 5px}
+@keyframes card{from{transform:translateY(24px);opacity:0}}
+.go{background:linear-gradient(#ffcb6b,#f0a030);color:#231505;border:0;border-radius:12px;min-height:48px;padding:10px 26px;font:inherit;font-size:18px;cursor:pointer;box-shadow:0 4px 0 #a0601a}
+.go.big{font-size:22px;padding:12px 40px}
+.go:active{transform:translateY(2px);box-shadow:0 2px 0 #a0601a}
+.sub{background:transparent;color:#f1eadc;border:2px solid #5a606b;border-radius:12px;min-height:48px;padding:10px 18px;font:inherit;cursor:pointer}
+.sub:disabled{opacity:.4;cursor:not-allowed}
+.go:focus-visible,.sub:focus-visible,.tabs button:focus-visible,.stg:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.chestCv{display:block;width:min(360px,100%);height:auto;margin:0 auto;image-rendering:pixelated;cursor:pointer}
+.chestRes{min-height:40px;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s}.chestRes.on{opacity:1;transform:none}
+.skipHint{color:#8d8576!important;margin:6px 0 0!important}
+.chest{width:96px;height:96px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#ffd36b55,transparent 70%);animation:glow 1.2s ease-in-out infinite alternate}
+.chest.gold{background:radial-gradient(circle,#ffd36baa,transparent 70%)}
+.chestIc{font-size:44px;color:#fff;text-shadow:0 0 18px var(--gold);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes glow{to{transform:scale(1.08)}}
+.evo{display:flex;justify-content:center;gap:12px;align-items:center;font-size:20px;margin-bottom:8px}.evo b{font-weight:400;color:#8d8576}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}
+.res div{background:#20242b;border-radius:10px;padding:8px 10px;text-align:center}.res small{display:block;color:#a9a191;font-size:12px}.res b{font-weight:400;font-size:24px;color:#fff}.res b.g{color:var(--gold)}
+.dmg{display:grid;gap:5px;font-size:14px}
+.dmg div{display:grid;grid-template-columns:9em minmax(0,1fr) 5em;gap:8px;align-items:center}
+.dmg div span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.dmg .b{height:8px;background:#ffffff14;border-radius:5px;overflow:hidden}.dmg .b i{display:block;height:100%;border-radius:5px}
+.achRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;background:#20242b;border:1px solid #3a3f48;border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:14px}
+.achRow b{font-weight:400;color:#fff}.achRow small{grid-column:1;color:#a9a191}.achRow span{grid-row:1/3;grid-column:2;align-self:center}
+.achRow.got{border-color:#8a7330}
+.dex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dex div{background:#20242b;border:1px solid #3a3f48;border-radius:10px;padding:8px 10px;font-size:14px}
+.dex div.got{border-color:#8a7330}
+.dex b{font-weight:400;color:#fff}.dex small{display:block;color:#a9a191}
+.dex.en{grid-template-columns:repeat(4,minmax(0,1fr))}.dex.en div{text-align:center;display:grid;justify-items:center;gap:2px}
+.dex.en canvas{width:56px;height:56px}.dex .q{width:56px;height:56px;display:grid;place-items:center;font-size:26px;color:#555}
+.dexsum{display:grid;gap:6px;background:#20242b;border-radius:10px;padding:10px 12px}.dexsum div{display:grid;grid-template-columns:6em minmax(0,1fr) 4.5em;gap:10px;align-items:center}.dexsum small{color:#c9c0ae;font-size:14px}
+.pbar{height:10px;background:#0c0e11;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff14}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#c98a2a,#ffd36b)}.pnum{text-align:right;font-variant-numeric:tabular-nums}
+.dex div.miss,.achRow.miss{border-style:dashed;border-color:#4a4f58;background:#181a1f}.dex div.miss b{color:#8d8576}
+.dex .tag{float:right;font-size:11px;border-radius:5px;padding:0 6px;background:#3a3f48;color:#c9c0ae}.dex div.got .tag{background:#8a7330;color:#fff3cf}
+.dim{color:#5a606b!important}.sub.on{border-color:var(--amber);color:var(--amber)}
+.goldline{color:var(--gold);margin:0 0 10px;font-size:18px;text-align:center}
+.vol{display:grid;gap:10px;margin:8px 0 12px}
+.vol label{display:grid;grid-template-columns:6em minmax(0,1fr) 3em;gap:10px;align-items:center}
+.vol input{accent-color:var(--amber);width:100%;min-height:28px}
+.build{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 12px;font-size:14px}
+.build div{background:#20242b;border-radius:8px;padding:6px 10px}.build small{color:#a9a191;display:block}.build .pips{display:inline-flex;vertical-align:middle}
+.help{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;font-size:14px}
+.help div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.help b{font-weight:400;display:block}
+@media(max-width:760px){.help,.stages{grid-template-columns:1fr}.time{font-size:24px}.dex,.chars,.build{grid-template-columns:1fr}.dex.en{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cards{grid-template-columns:1fr}.cards .opt{min-height:0;grid-template-columns:56px minmax(0,1fr);text-align:left;justify-items:start}.cards .opt .ic{width:52px;height:52px;font-size:26px}.cards .opt .pips{justify-content:flex-start}
+ .res{grid-template-columns:repeat(2,minmax(0,1fr))}.slot{width:27px;height:27px}.dmg div{grid-template-columns:7em minmax(0,1fr) 4em}}
+@media(prefers-reduced-motion:reduce){.box.anim,.cards .opt,.chest,.chestIc{animation:none}}
+
+html,body{height:100%}body{overflow:hidden}
+.app{height:100dvh;display:flex;flex-direction:column;gap:8px;padding:8px max(2vw,10px);margin:auto;width:100%}
+.topbar{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:400}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+.fill{flex:1;min-height:0}
+.scrolly{overflow:auto}
+.app{max-width:1400px}.cab{display:flex;padding:8px}.cab .scr{flex:1}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>夜明けまでの灯守り</h1><div id="gm-tools"></div></div>
+<div class="cab fill"><div class="scr" id="scr">
+ <canvas id="cv"></canvas>
+ <div id="hud" class="hide">
+  <div class="xpbar"><i id="xpBar"></i><span id="lv">Lv 1</span></div>
+  <div class="hrow">
+   <div><div class="hpw"><div class="bar hp"><i id="hpBar"></i></div><span id="hpN"></span></div><div class="slots" id="wslots"></div><div class="slots" id="pslots"></div></div>
+   <div class="timebox"><div class="time" id="time">8:00</div><span id="stageN"></span></div>
+   <div class="right"><div class="k"><i>撃破</i><span id="kills">0</span></div><div class="k g"><i>金貨</i><span id="goldH">0</span></div></div>
+  </div>
+  <div class="bossbar" id="bossbar"><span id="bossN"></span><div class="bar"><i id="bossHp"></i></div></div>
+ </div>
+ <button class="hb" id="muteBtn" aria-label="音のオンとオフ">♪</button>
+ <button class="hb" id="pauseBtn" aria-label="一時停止">II</button>
+ <div class="modal on" id="modal"><div class="box" id="box"></div></div>
+</div></div>
+</div>
+<script src="audio.js"></script>
+<script src="data.js"></script>
+<script src="sprites.js"></script>
+<script src="pixel.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+
+<template id="gm-help-tpl"><h2>夜明けまでの灯守り</h2><p>攻撃は自動で、プレイヤーは動くだけです。灯の届くところだけが見える夜を、8分後の夜明けまで生き延びてください。武器を育てて進化させ、3つのステージに挑みます。</p><h3>操作</h3><ul><li>WASD か矢印キーで移動。スマートフォンは画面をなぞった方向へ進みます。</li><li>P か Esc で一時停止。画面右下の ♪ で音のオンとオフ。</li><li>レベルアップの選択肢は 1・2・3 キーでも選べます。</li></ul><h3>進化と灯籠</h3><ul><li>武器をLv5にして、対応する強化を持った状態で宝箱を開けると進化します。条件はタイトルの「図鑑」で確認できます。</li><li>宝箱は1分ごとの強敵と、7分に現れるボスが落とします。</li><li>灯籠を壊すと、金貨・回復のお団子・磁石・聖なる火・砂時計のどれかが出ます。</li></ul><h3>持ち越し</h3><ul><li>金貨はタイトルの「強化」で永続強化やキャラクター解放に使えます。</li><li>ステージをクリアすると次のステージが開きます。記録はこのブラウザにだけ保存されます。</li></ul></template>
+<!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
+<style>
+.gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
+.gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel.on{display:flex}
+#gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
+#gm-panel header span{font-size:13px;color:#b8b2c4}
+#gm-panel .gm-in{padding:10px 12px;display:grid;gap:8px}
+#gm-panel textarea{width:100%;min-height:60px;resize:vertical;font-size:16px;font-family:inherit;border-radius:10px;border:2px solid #4a4656;background:#121117;color:#fff;padding:6px 8px}
+#gm-panel button,#gm-help-box button{font:inherit;min-height:40px;padding:4px 12px;border-radius:10px;border:2px solid #6a6478;background:transparent;color:inherit;cursor:pointer}
+#gm-panel .gm-main,#gm-help-box .gm-main{background:#d9a53a;border-color:#d9a53a;color:#231a05}
+#gm-list{list-style:none;margin:0;padding:0 12px 4px;overflow:auto;flex:1}
+#gm-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 0;border-top:1px dashed #3a3644;font-size:14px}
+#gm-list li small{display:block;color:#8f889c;font-size:12px}
+#gm-list li button{min-height:32px;padding:0 8px;border-color:#4a4656;font-size:13px}
+#gm-panel footer{padding:10px 12px;border-top:1px solid #3a3644;display:grid;gap:6px}
+#gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
+#gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
+#gm-help.on{display:grid}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
+#gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
+#gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
+</style>
+<section id="gm-panel" aria-label="直したいことのメモ">
+ <header><div>直したいことメモ<br><span id="gm-title"></span></div><button type="button" id="gm-close" aria-label="閉じる">×</button></header>
+ <div class="gm-in"><textarea id="gm-text" placeholder="気づいたことをその場で（例：ボスが強すぎる）"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="gm-main" id="gm-add">メモする</button><span style="font-size:12px;color:#8f889c;align-self:center">Ctrl＋Enterでも書けます</span></div></div>
+ <ul id="gm-list"></ul>
+ <footer><button type="button" class="gm-main" id="gm-copy">Claudeへの頼み方を写す</button><span style="font-size:12px;color:#8f889c">新しい会話に貼り付けて送ると、そのまま直してもらえます。メモはこのブラウザにだけ保存されます。</span></footer>
+</section>
+<div id="gm-help" role="dialog" aria-modal="true" aria-label="遊び方"><div id="gm-help-box"></div></div>
+<script>
+(()=>{const GAME="夜明けまでの灯守り",URL=location.href,KEY="gm-memo-v1:"+GAME;
+ const $=id=>document.getElementById(id);let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+ const tools=$("gm-tools")||document.body;const mk=(id,html,label)=>{const b=document.createElement("button");b.type="button";b.id=id;b.className="gm-tb";b.innerHTML=html;b.setAttribute("aria-label",label);tools.appendChild(b);return b};
+ const hb=$("gm-tools")&&$("gm-tools").dataset.nohelp?null:mk("gm-hbtn","？ 遊び方","遊び方を見る");const btn=mk("gm-btn",'✎ メモ <b id="gm-count" hidden>0</b>',"直したいことのメモ");
+ const panel=$("gm-panel");$("gm-title").textContent=GAME;
+ const tpl=$("gm-help-tpl");$("gm-help-box").innerHTML=(tpl?tpl.innerHTML:"<p>説明はまだありません。</p>")+'<div style="text-align:right;margin-top:8px"><button type="button" class="gm-main" id="gm-hclose">閉じる</button></div>';
+ function draw(){const ul=$("gm-list");ul.innerHTML="";list.forEach((m,i)=>{const li=document.createElement("li");const d=document.createElement("div");d.textContent=m.t;const sm=document.createElement("small");sm.textContent=m.d;d.appendChild(sm);
+  const del=document.createElement("button");del.type="button";del.textContent="消す";del.setAttribute("aria-label","このメモを消す");del.onclick=()=>{list.splice(i,1);save();draw()};li.append(d,del);ul.appendChild(li)});
+  if(!list.length){const li=document.createElement("li");li.style.gridTemplateColumns="1fr";li.textContent="まだメモはありません";li.style.color="#8f889c";ul.appendChild(li)}
+  $("gm-count").textContent=list.length;$("gm-count").hidden=!list.length}
+ function open(v){panel.classList.toggle("on",v);btn.setAttribute("aria-expanded",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-text").focus(),30)}else btn.focus()}
+ function help(v){$("gm-help").classList.toggle("on",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-hclose").focus(),30)}else if(hb)hb.focus()}
+ function add(){const t=$("gm-text").value.trim();if(!t)return;const n=new Date();list.push({t,d:(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});$("gm-text").value="";save();draw()}
+ btn.addEventListener("click",()=>open(!panel.classList.contains("on")));$("gm-close").onclick=()=>open(false);$("gm-add").onclick=add;
+ if(hb)hb.addEventListener("click",()=>help(true));$("gm-hclose").onclick=()=>help(false);$("gm-help").addEventListener("click",e=>{if(e.target.id==="gm-help")help(false)});
+ [panel,$("gm-help")].forEach(el=>["keydown","keyup","keypress"].forEach(ev=>el.addEventListener(ev,e=>{e.stopPropagation();if(ev==="keydown"){if(e.key==="Escape"){el===panel?open(false):help(false)}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="gm-text"){e.preventDefault();add()}}})));
+ [panel,$("gm-help"),btn,hb].filter(Boolean).forEach(el=>["pointerdown","mousedown","touchstart"].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+ [btn,hb].filter(Boolean).forEach(b=>b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")e.stopPropagation()}));
+ $("gm-copy").onclick=()=>{const pending=$("gm-text").value.trim();const items=list.map(m=>"・"+m.t);if(pending)items.push("・"+pending);
+  const text="「"+GAME+"」（"+URL+"）を直してください。\n"+(items.length?items.join("\n"):"直したいこと：");const b=$("gm-copy");
+  const ok=()=>{b.textContent="写しました！ 新しい会話に貼り付けてください";b.classList.add("gm-ok");setTimeout(()=>{b.textContent="Claudeへの頼み方を写す";b.classList.remove("gm-ok")},2600)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(()=>{$("gm-text").value=text;$("gm-text").select();b.textContent="選択しました。コピーしてください"});else{$("gm-text").value=text;$("gm-text").select()}};
+ draw()})();
+</script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- タイトル画面とセーブデータ管理（どのゲームにも同じものを入れる。["akari-mamori-save-v1"] にそのゲームの保存キーが入る） -->
+<style>
+.gs-ov{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:16px;background:#0b0a10e6;color:#f2eee6;font-family:inherit}
+.gs-ov.on{display:grid}
+.gs-box{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
+.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,6vw,34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
+.gs-title p{color:#b8b0c8;margin:0 0 16px;font-size:14px}
+.gs-box button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border-radius:12px;border:2px solid #4a4260;background:#2a2538;width:100%;margin:5px 0;padding:6px 14px;text-align:center}
+.gs-box button.main{background:#e08a3a;border-color:#e08a3a;color:#1b1206;font-weight:700}
+.gs-box button.warn{border-color:#c84a3a}
+.gs-box button:disabled{opacity:.4;cursor:not-allowed}
+.gs-box button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.gs-box h3{font-size:15px;margin:14px 0 4px;color:#b8b0c8;font-weight:400}
+.gs-slot{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #3a3448;border-radius:12px;padding:6px 8px;margin:6px 0;font-size:14px}
+.gs-slot button{width:auto;min-height:38px;margin:0;padding:2px 10px;font-size:13px}
+.gs-slot small{display:block;color:#b8b0c8;font-size:12px}
+.gs-box textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #4a4260;background:#121018;color:#f2eee6;font:12px/1.4 monospace;padding:8px}
+.gs-note{font-size:13px;color:#b8b0c8;margin:6px 0}
+.gs-row{display:flex;gap:6px}.gs-row button{flex:1}
+.gs-msg{min-height:20px;font-size:13px;color:#ffd36b;text-align:center}
+</style>
+<div class="gs-ov" id="gs-ov" role="dialog" aria-modal="true" aria-label="セーブデータ"><div class="gs-box" id="gs-box"></div></div>
+<script>
+(()=>{const KEYS=["akari-mamori-save-v1"];const SK="gm-slots:"+KEYS[0];const $=id=>document.getElementById(id);
+ const NAME=(document.querySelector(".topbar h1")||document.querySelector("h1")||{}).textContent||document.title;
+ const has=()=>KEYS.some(k=>{try{return localStorage.getItem(k)!=null}catch(e){return false}});
+ const snap=()=>{const o={};KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o};
+ const restore=o=>{KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});Object.entries(o).forEach(([k,v])=>{if(KEYS.includes(k))try{localStorage.setItem(k,v)}catch(e){}})};
+ const slots=()=>{try{return JSON.parse(localStorage.getItem(SK))||[null,null,null]}catch(e){return[null,null,null]}};
+ const setSlots=a=>{try{localStorage.setItem(SK,JSON.stringify(a))}catch(e){}};
+ const fmt=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`};
+ const pause=()=>dispatchEvent(new Event("gm-memo-open"));const askSave=()=>dispatchEvent(new Event("gm-save-request"));
+ const reload=()=>{try{sessionStorage.setItem("gm-skiptitle","1")}catch(e){}location.reload()};
+ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify({g:KEYS[0],d:o}))));const dec=s=>{const j=JSON.parse(decodeURIComponent(escape(atob(s.trim()))));if(j.g!==KEYS[0])throw new Error("ちがうゲームのデータです");return j.d};
+ const PK="gm-play:"+KEYS[0];const pl=()=>{try{return Object.assign({sec:0,n:0,first:Date.now(),last:0},JSON.parse(localStorage.getItem(PK))||{})}catch(e){return{sec:0,n:0,first:Date.now(),last:0}}};
+ const setPl=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
+ {const o=pl();o.n++;o.last=Date.now();setPl(o)}
+ let lastIn=Date.now();["pointerdown","keydown","pointermove","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{lastIn=Date.now()},{passive:true,capture:true}));
+ setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastIn<120000){const o=pl();o.sec+=15;o.last=Date.now();setPl(o)}},15000);
+ const fmtT=sec=>{const m=Math.floor(sec/60);return m<1?"1分未満":m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")};
+ const playLine=()=>{const o=pl();return `これまでのプレイ時間 <b>${fmtT(o.sec)}</b>・開いた回数 ${o.n}回`};
+ let mode="title",confirmNew=false,msg="";
+ function view(){const sl=slots();let h="";
+  if(mode==="title"){h=`<div class="gs-title"><p>― ゲームの棚 ―</p><h2>${NAME}</h2><p>${has()?"前回の続きから遊べます。":"はじめて遊びます。"}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   ${has()?`<button class="main" data-a="cont">つづきから</button>`:""}
+   <button class="${has()?"warn":"main"}" data-a="new">${has()?(confirmNew?"本当に最初から？（今のデータは消えます）":"はじめから"):"はじめる"}</button>
+   ${has()&&confirmNew?`<p class="gs-note">今のデータを残したいときは、先に「セーブデータ」からスロットに保存してください。プレイ時間の記録は消えません。</p>`:""}
+   <button data-a="menu">セーブデータ</button>`}
+  else{h=`<div class="gs-title"><h2 style="font-size:22px">セーブデータ</h2><p>${NAME}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   <p class="gs-note">ゲームは遊んでいる間も自動で保存されています。ここでは、今の状態をスロットに取っておいたり、取っておいた状態に戻したりできます。</p>
+   ${sl.map((x,i)=>`<div class="gs-slot"><span>スロット${i+1}<small>${x?fmt(x.t)+" に保存":"空き"}</small></span><button data-a="save" data-i="${i}" ${has()?"":"disabled"}>ここに保存</button><button data-a="load" data-i="${i}" ${x?"":"disabled"}>${confirmNew===("l"+i)?"本当に読みこむ？":"読みこむ"}</button></div>`).join("")}
+   <h3>ほかの端末へ移す</h3><div class="gs-row"><button data-a="exp" ${has()?"":"disabled"}>書き出す</button><button data-a="imp">読みこむ</button></div>
+   <textarea id="gs-txt" aria-label="セーブデータの文字列" placeholder="書き出した文字列がここに出ます。読みこむときは、ここに貼りつけてから「読みこむ」を押してください。"></textarea>
+   <div class="gs-msg" id="gs-msg" aria-live="polite">${msg}</div>
+   <button class="warn" data-a="new">${confirmNew===true?"本当に最初から？（今のデータは消えます）":"はじめから遊ぶ"}</button>
+   <button class="main" data-a="close">${opened==="title"?"もどる":"ゲームにもどる"}</button>`}
+  $("gs-box").innerHTML=h;msg="";const f=$("gs-box").querySelector("button.main")||$("gs-box").querySelector("button");if(f)f.focus()}
+ let opened="title";
+ function open(m){mode=m;opened=m;confirmNew=false;pause();$("gs-ov").classList.add("on");view()}
+ function close(){$("gs-ov").classList.remove("on");dispatchEvent(new Event("gm-resume"))}
+ $("gs-box").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a==="cont"){close();return}
+  if(a==="new"){if(has()&&confirmNew!==true){confirmNew=true;view();return}KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});reload();return}
+  if(a==="menu"){mode="menu";confirmNew=false;view();return}
+  if(a==="close"){if(opened==="title"){mode="title";confirmNew=false;view()}else close();return}
+  if(a==="save"){askSave();setTimeout(()=>{const sl=slots();sl[i]={t:Date.now(),d:snap()};setSlots(sl);msg=`スロット${i+1}に保存しました。`;confirmNew=false;view()},60);return}
+  if(a==="load"){if(confirmNew!==("l"+i)){confirmNew="l"+i;view();return}const x=slots()[i];if(x){restore(x.d);reload()}return}
+  if(a==="exp"){askSave();setTimeout(()=>{$("gs-txt").value=enc(snap());$("gs-txt").select();try{navigator.clipboard.writeText($("gs-txt").value);$("gs-msg").textContent="書き出してコピーしました。メモ帳などに貼って取っておけます。"}catch(err){$("gs-msg").textContent="書き出しました。文字列をコピーして取っておいてください。"}},60);return}
+  if(a==="imp"){try{const d=dec($("gs-txt").value);restore(d);reload()}catch(err){$("gs-msg").textContent="読みこめませんでした："+(err.message||"文字列を確かめてください")}return}});
+ $("gs-ov").addEventListener("keydown",e=>e.stopPropagation());$("gs-ov").addEventListener("keyup",e=>e.stopPropagation());
+ const tools=$("gm-tools");if(tools){const b=document.createElement("button");b.type="button";b.className="gm-tb";b.id="gs-btn";b.textContent="セーブ";b.setAttribute("aria-label","セーブデータの管理");b.addEventListener("click",()=>open("menu"));tools.insertBefore(b,tools.firstChild)}
+ let skip=false;try{skip=sessionStorage.getItem("gm-skiptitle")==="1";sessionStorage.removeItem("gm-skiptitle")}catch(e){}
+ if(!skip)open("title");
+})();
+</script>
+
+<script>(()=>{const t=document.getElementById("gm-tools");if(!t)return;const a=document.createElement("a");a.href="../";a.className="gm-tb";a.textContent="棚へ";a.style.textDecoration="none";t.insertBefore(a,t.firstChild)})();</script>
+</body>
+</html>

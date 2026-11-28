@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ちいさな町の町長さん</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: のんびりした町づくり。住民の声に耳を傾ける町長さん
+   IDEA: 町役場の机に広げた町の地図と、住民からの要望の手紙
+   PICTURE: マス目の町、道路でつながる家とお店、育つ建物
+   COLOUR and TYPE: 芝生の緑、道路の灰、建物ごとの色。Zen Maru Gothic
+   LAYOUT: 数字の帯、地図（左）、道具と町の様子（右）。1画面に収める */
+:root{color-scheme:light dark;--bg:light-dark(#eef2e6,#11160f);--ink:light-dark(#22301c,#e6eedc);--mute:light-dark(#62705a,#9aa78e);
+--card:light-dark(#fffef8,#1a2016);--line:light-dark(#d6dec8,#2c3626);--accent:#e07a2e;--ok:#3f8a4a;--bad:#c84a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Zen Maru Gothic",system-ui,sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column;gap:6px;padding:8px max(1.5vw,8px);margin:auto;width:100%;max-width:1400px}
+.topbar{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;flex:none}
+.topbar h1{font-size:clamp(18px,2.4vw,24px);line-height:1.1;margin:0;font-weight:700}
+#gm-tools{margin-left:auto;display:flex;gap:6px}
+button{font:inherit;color:inherit;cursor:pointer}button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hud{flex:none;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.hud small{display:block;font-size:11px;color:var(--mute);line-height:1.2}.hud b{font-size:17px;font-variant-numeric:tabular-nums}
+.ttl{font-size:13px;border-radius:999px;padding:2px 10px;background:var(--accent);color:#fff}
+.ctrl{margin-left:auto;display:flex;gap:6px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:transparent;min-height:36px;min-width:40px}.seg button.on{background:var(--accent);color:#fff}
+.main{flex:1;min-height:0;display:flex;gap:8px}
+.mapw{flex:1;min-width:0;position:relative;border-radius:12px;overflow:hidden;background:#8cc46a}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.side{width:330px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.box h2{font-size:14px;margin:0 0 4px;color:var(--mute)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tools button{min-height:52px;border-radius:10px;border:2px solid var(--line);background:transparent;padding:2px 4px;font-size:13px;line-height:1.25}
+.tools button.on{border-color:var(--accent);background:light-dark(#fff1e4,#2a1e14)}
+.tools button i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+.tools button small{display:block;color:var(--mute);font-size:11px}
+.dem{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;align-items:center;font-size:13px}
+.dem span.b{height:9px;background:var(--line);border-radius:5px;overflow:hidden;position:relative}.dem span.b i{position:absolute;top:0;bottom:0;left:50%}
+.info{font-size:13px}.info .k{color:var(--mute)}
+.tax{display:flex;gap:6px;align-items:center;font-size:13px}.tax button{min-height:34px;min-width:36px;border-radius:8px;border:1px solid var(--line);background:transparent}
+.log{font-size:13px;max-height:180px;overflow:auto}.log p{margin:2px 0}.log .good{color:var(--ok)}.log .bad{color:var(--bad)}.log .req{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#22301c;color:#fff;border-radius:12px;padding:10px 18px;z-index:9;max-width:90vw;text-align:center}
+.ov{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:8;padding:16px}.ov.on{display:grid}
+.ov .box2{background:var(--card);border-radius:16px;padding:18px;max-width:420px;width:100%;text-align:center}
+.btn{min-height:42px;padding:6px 16px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff}
+@media(max-width:820px){.main{flex-direction:column}.mapw{flex:none;height:44dvh}.side{width:auto;flex:1}.ctrl{margin-left:0}}
+.snd{min-height:40px;min-width:44px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.snd.off{opacity:.5;text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="app"><div class="topbar"><h1>ちいさな町の町長さん</h1><button class="snd" id="sndBtn" aria-label="音のオンとオフ">♪</button><div id="gm-tools"></div></div>
+<div class="hud"><span class="ttl" id="ttl">村</span><div><small>日付</small><b id="date"></b></div><div><small>お金</small><b id="money"></b></div><div><small>人口</small><b id="pop"></b></div><div><small>幸福度</small><b id="hap"></b></div><div><small>働き口</small><b id="jobs"></b></div><div><small>先月の収支</small><b id="bal"></b></div>
+ <div class="ctrl"><div class="seg" id="spd"><button data-s="0" aria-label="一時停止">❚❚</button><button data-s="1" class="on">×1</button><button data-s="2">×2</button><button data-s="4">×4</button></div></div></div>
+<div class="main"><div class="mapw" id="mapw"><canvas id="cv" aria-label="町の地図。道具を選んでマスをタップすると建てられます"></canvas></div><div class="side" id="side">
+ <div class="box"><h2>道具</h2><div class="tools" id="tools"></div></div>
+ <div class="box" id="infoBox"><h2>選んだマス</h2><div class="info" id="info">「調べる」でマスをタップすると、様子がわかります。</div></div>
+ <div class="box"><h2>町の需要</h2><div class="dem" id="dem"></div><div class="tax" style="margin-top:6px">税率 <button id="taxD" aria-label="税率を下げる">−</button><b id="tax"></b><button id="taxU" aria-label="税率を上げる">＋</button><span class="k" style="color:var(--mute)">上げると収入が増え、幸福度が下がる</span></div></div>
+ <div class="box"><h2>目標</h2><div class="info" id="goals"></div></div>
+ <div class="box"><h2>町の声</h2><div class="log" id="log" aria-live="polite"></div></div>
+</div></div></div>
+<div class="ov" id="ov"><div class="box2" id="ovBox"></div></div>
+<script>
+{
+/* ---------- 音（Web Audioで合成。外部ファイルなし） ---------- */
+const AU={ctx:null,master:null,bgmG:null,seG:null,nb:null,vol:{bgm:.5,se:.7},on:true,last:{},
+ init(){if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();return}
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();const c=this.ctx;
+   this.master=c.createGain();this.master.gain.value=2.4;const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.2;this.master.connect(lim);lim.connect(c.destination);this.bgmG=c.createGain();this.seG=c.createGain();this.bgmG.connect(this.master);this.seG.connect(this.master);
+   const b=c.createBuffer(1,c.sampleRate,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;this.nb=b;this.apply()}catch(e){this.ctx=null}},
+ apply(){if(!this.ctx)return;const t=this.ctx.currentTime;this.bgmG.gain.setTargetAtTime(this.on?this.vol.bgm*.32:0,t,.05);this.seG.gain.setTargetAtTime(this.on?this.vol.se*.55:0,t,.05)},
+ ok(){return this.ctx&&this.ctx.state==="running"},
+ now(){return this.ctx.currentTime},
+ tone(f,t0,d,o={}){const c=this.ctx;const os=c.createOscillator(),g=c.createGain();os.type=o.type||"sine";os.frequency.setValueAtTime(f,t0);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t0+d);
+  const v=o.v??.3,a=o.a??.005;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  let node=os;if(o.lp){const f2=c.createBiquadFilter();f2.type="lowpass";f2.frequency.value=o.lp;os.connect(f2);node=f2}node.connect(g);g.connect(o.dest||this.seG);os.start(t0);os.stop(t0+d+.05)},
+ noise(t0,d,o={}){const c=this.ctx;const s=c.createBufferSource();s.buffer=this.nb;const bf=c.createBiquadFilter();bf.type=o.type||"bandpass";bf.frequency.setValueAtTime(o.f||1000,t0);
+  if(o.to)bf.frequency.exponentialRampToValueAtTime(o.to,t0+d);bf.Q.value=o.q||1;const g=c.createGain();g.gain.setValueAtTime(o.v??.3,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);
+  s.connect(bf);bf.connect(g);g.connect(o.dest||this.seG);s.start(t0,Math.random()*.5);s.stop(t0+d+.05)},
+ can(k,ms){const n=performance.now();if(this.last[k]&&n-this.last[k]<ms)return false;this.last[k]=n;return true}};
+const SEQ={bpm:90,step:0,next:0,timer:null,play:null,
+ start(){if(!AU.ok()||this.timer)return;this.next=AU.now()+.08;this.timer=setInterval(()=>this.sched(),25)},
+ stop(){clearInterval(this.timer);this.timer=null},
+ sched(){if(!AU.ok())return;while(this.next<AU.now()+.15){if(this.play)this.play(this.step,this.next);this.next+=60/this.bpm/4;this.step++}}};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+
+const GW=16,GH=11,KEY="machi-chou-v1";
+const B={road:{n:"道路",c:"#9aa0a6",cost:10,up:1,g:""},house:{n:"住宅",c:"#7fc8f0",cost:50,up:0,g:"住"},shop:{n:"商店",c:"#e48be0",cost:80,up:2,g:"商"},ind:{n:"工場",c:"#c8a050",cost:120,up:3,g:"工"},
+ park:{n:"公園",c:"#5fbf5a",cost:60,up:2,g:"公"},school:{n:"学校",c:"#f2c84a",cost:300,up:12,g:"学",need:60},hosp:{n:"病院",c:"#f07a7a",cost:500,up:20,g:"病",need:150},
+ fire:{n:"消防署",c:"#e05a4a",cost:300,up:10,g:"消",need:80},clean:{n:"清掃工場",c:"#8ab0b8",cost:350,up:14,g:"清",need:120},
+ police:{n:"交番",c:"#5a7ad0",cost:250,up:10,g:"警",need:100},station:{n:"駅",c:"#ff9a4a",cost:1200,up:30,g:"駅",need:400},plaza:{n:"広場",c:"#b0e07a",cost:400,up:6,g:"広",need:250}};
+const TOOLS=["info","road","house","shop","ind","park","school","police","fire","clean","hosp","plaza","station","bulldoze"];
+const SEASON=m=>{const k=m%12;return k<2||k===11?"冬":k<5?"春":k<8?"夏":"秋"};
+const GOALS=[{id:"p30",n:"人口30人",f:()=>stat.pop>=30,r:200},{id:"park3",n:"公園を3つつくる",f:()=>S.grid.filter(t=>t&&t.t==="park").length>=3,r:150},{id:"sch",n:"学校を建てる",f:()=>S.grid.some(t=>t&&t.t==="school"),r:300},
+ {id:"hap",n:"人口80人で幸福度70%以上",f:()=>stat.pop>=80&&stat.hap>=70,r:400},{id:"req5",n:"住民の要望を5回かなえる",f:()=>(S.reqDone||0)>=5,r:500},{id:"p200",n:"人口200人",f:()=>stat.pop>=200,r:800},
+ {id:"apt",n:"マンションを3棟",f:()=>S.grid.filter(t=>t&&t.t==="house"&&t.lv===2).length>=3,r:700},{id:"sta",n:"駅を建てる",f:()=>S.grid.some(t=>t&&t.t==="station"),r:1000},{id:"p500",n:"人口500人",f:()=>stat.pop>=500,r:2000},{id:"p1000",n:"人口1000人",f:()=>stat.pop>=1000,r:5000}];
+const CAP=[6,14,28],SJOB=[4,8,14],IJOB=[10,16,24];
+const NAMES=["佐藤","鈴木","高橋","田中","伊藤","渡辺","山本","中村","小林","加藤","吉田","山田","松本","井上","木村","林","清水","山口","森","池田","橋本","石川","前田","藤田","岡田","後藤","長谷川","村上","近藤","坂本"];
+const TITLES=[[0,"村"],[100,"町"],[500,"市"],[1500,"大都市"]];
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+function fresh(){const g=[];for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){let t=null;if(x===0&&y===5)t={t:"road"};g.push(t)}
+ const river=[];for(let y=0;y<GH;y++){const x=11+Math.round(Math.sin(y*.7)*1);river.push(x);g[y*GW+x]={t:"water"}}
+ return{m:0,money:2000,tax:9,grid:g,log:[],reqs:[],bal:0,title:0,hap:50}}
+if(!S)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));const pick=a=>a[Math.floor(Math.random()*a.length)];
+const at=(x,y)=>x<0||y<0||x>=GW||y>=GH?undefined:S.grid[y*GW+x];
+const popOf=()=>S.grid.reduce((a,t)=>a+(t&&t.t==="house"?t.pop||0:0),0);
+let tool="info",sel=null,speed=1;
+/* ---------- 音 ---------- */
+const SE={click(){if(!AU.ok())return;AU.tone(760,AU.now(),.05,{v:.04,type:"triangle"})},
+ road(){if(!AU.ok()||!AU.can("road",70))return;AU.noise(AU.now(),.05,{v:.05,f:2400,q:2})},
+ build(){if(!AU.ok())return;const t=AU.now();AU.tone(220,t,.08,{v:.12,type:"square",lp:900});AU.tone(330,t+.09,.1,{v:.1,type:"square",lp:1100});AU.noise(t,.06,{v:.08,f:1200,q:3});AU.tone(mtof(79),t+.2,.3,{v:.05,type:"triangle"})},
+ crush(){if(!AU.ok()||!AU.can("crush",90))return;AU.noise(AU.now(),.2,{v:.14,f:600,to:200,q:1})},
+ month(){if(!AU.ok())return;const t=AU.now();AU.tone(mtof(84),t,.18,{v:.03,type:"sine"});AU.tone(mtof(88),t+.08,.25,{v:.025,type:"sine"})},
+ req(){if(!AU.ok())return;const t=AU.now();[76,81,84].forEach((m,i)=>AU.tone(mtof(m),t+i*.09,.3,{v:.06,type:"triangle"}))},
+ coin(){if(!AU.ok())return;const t=AU.now();AU.tone(1568,t,.08,{type:"square",v:.05,lp:4000});AU.tone(2093,t+.07,.22,{type:"square",v:.05,lp:4000})},
+ grow(){if(!AU.ok()||!AU.can("grow",600))return;const t=AU.now();[72,76,79].forEach((m,i)=>AU.tone(mtof(m),t+i*.06,.25,{v:.05,type:"square",lp:2500}))},
+ bad(){if(!AU.ok())return;const t=AU.now();[60,58,55].forEach((m,i)=>AU.tone(mtof(m),t+i*.15,.3,{v:.06,type:"triangle"}))},
+ fanfare(){if(!AU.ok())return;const t=AU.now();[[67,0],[67,.12],[67,.24],[72,.36],[76,.6],[79,.72],[84,.84]].forEach(([m,d])=>AU.tone(mtof(m),t+d,.28,{v:.08,type:"square",lp:3000}));AU.tone(mtof(84),t+.84,1.2,{v:.05,type:"triangle"})}};
+/* BGM：のどかな町のテーマ（ハ長調）。夏はすこし明るく、冬は静かに */
+const TPROG=[[48,52,55,60],[45,48,52,57],[41,45,48,53],[43,47,50,55]],TMEL=[0,2,4,2,5,4,2,0,3,2,0,2,4,null,2,null];
+SEQ.bpm=100;SEQ.play=(st,t)=>{const D=AU.bgmG,pos=st%16,bar=Math.floor(st/16)%4,c=TPROG[bar],mon=S.m%12,win=mon===11||mon<2,sum=mon>=5&&mon<=7;
+ if(pos===0||pos===8)AU.tone(mtof(c[0]-12),t,.4,{type:"triangle",v:.12,dest:D});if(pos===4||pos===12)AU.tone(mtof(c[2]-12),t,.3,{type:"triangle",v:.08,dest:D});
+ if(pos%4===2&&!win)c.slice(1).forEach(n=>AU.tone(mtof(n),t,.12,{type:"triangle",v:.025,dest:D}));
+ if(pos%2===0){const k=TMEL[(pos+bar*4)%16];if(k!==null)AU.tone(mtof(c[k%4]+12+(k>=4?12:0)),t,.22,{type:sum?"square":"sine",v:sum?.025:.04,lp:2600,dest:D})}
+ if(sum&&pos%4===0)AU.noise(t,.03,{v:.03,f:7000,type:"highpass",dest:D})};
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}
+function log(t,k){S.log.push({t,k,m:S.m});if(S.log.length>60)S.log.shift();renderLog()}
+function renderLog(){$("log").innerHTML=S.log.slice().reverse().map(l=>`<p class="${l.k||""}">${dateStr(l.m)}　${l.t}</p>`).join("")}
+const dateStr=m=>(1+Math.floor(m/12))+"年目"+(m%12+1)+"月";
+/* ---------- 道路のつながり（左はしの入口から） ---------- */
+let conn=new Set();
+function calcConn(){conn=new Set();const q=[[0,5]];const seen=new Set(["0,5"]);while(q.length){const[x,y]=q.shift();conn.add(x+","+y);for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,t=at(nx,ny),k=nx+","+ny;if(t&&(t.t==="road"||t.t==="bridge")&&!seen.has(k)){seen.add(k);q.push([nx,ny])}}}}
+const linked=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>conn.has((x+dx)+","+(y+dy)));
+function near(x,y,r,f){let n=0;for(let yy=y-r;yy<=y+r;yy++)for(let xx=x-r;xx<=x+r;xx++){const t=at(xx,yy);if(t&&Math.abs(xx-x)+Math.abs(yy-y)<=r&&f(t,xx,yy))n++}return n}
+/* ---------- 1か月の計算 ---------- */
+let stat={jobs:0,work:0,sj:0,ij:0,hap:50};
+function evalTown(){calcConn();let jobs=0,sj=0,ij=0;const pop=popOf();
+ S.grid.forEach((t,i)=>{if(!t)return;const x=i%GW,y=Math.floor(i/GW);t.ok=t.t==="road"||t.t==="water"||t.t==="bridge"||linked(x,y);
+  if(t.t==="shop"&&t.ok){const j=SJOB[t.lv||0];jobs+=j;sj+=j}if(t.t==="ind"&&t.ok){const j=IJOB[t.lv||0];jobs+=j;ij+=j}});
+ const work=Math.round(pop*.6);let hsum=0,hn=0;const tcap=60+150*S.grid.filter(t=>t&&t.t==="clean"&&t.ok).length,tpen=pop>tcap?Math.min(15,Math.ceil((pop-tcap)/10)):0;
+ S.grid.forEach((t,i)=>{if(!t||t.t!=="house")return;const x=i%GW,y=Math.floor(i/GW);let h=60;
+  h+=Math.min(15,6*near(x,y,2,u=>u.t==="park"&&u.ok))+Math.min(12,12*near(x,y,3,u=>u.t==="plaza"&&u.ok));
+  h+=near(x,y,4,u=>u.t==="school"&&u.ok)?8:-(pop>80?8:0);h+=near(x,y,5,u=>u.t==="hosp"&&u.ok)?8:-(pop>200?10:0);h+=near(x,y,4,u=>u.t==="police"&&u.ok)?5:-(pop>150?6:0);
+  h-=Math.min(16,8*near(x,y,2,u=>u.t==="ind"));h+=near(x,y,4,u=>u.t==="station"&&u.ok)?6:0;h+=near(x,y,3,u=>u.t==="shop"&&u.ok)?5:0;
+  h-=(S.tax-8)*4;h-=tpen;h+=near(x,y,5,u=>u.t==="fire"&&u.ok)?3:0;if(jobs<work*.8)h-=Math.min(20,Math.round((work*.8-jobs)/Math.max(1,work)*40));if(!t.ok)h=10;
+  t.h=Math.max(0,Math.min(100,Math.round(h)));hsum+=t.h*(t.pop||1);hn+=(t.pop||1)});
+ stat={jobs,work,sj,ij,hap:hn?Math.round(hsum/hn):50,pop,tcap,tpen}}
+function month(){evalTown();const pop=stat.pop;let grew=0;
+ S.grid.forEach((t,i)=>{if(!t)return;const x=i%GW,y=Math.floor(i/GW);
+  if(t.t==="house"){t.lv=t.lv||0;t.pop=t.pop||0;const cap=CAP[t.lv];
+   if(t.ok&&t.h>=45&&stat.jobs>=stat.work*.6){const d=Math.min(cap-t.pop,rnd(1,2+t.lv));t.pop+=d;grew+=d;if(t.pop===0&&d>0){}}
+   else if(t.h<35&&t.pop>0){t.pop-=Math.min(t.pop,rnd(1,2));grew-=1}
+   if(t.pop>=cap&&t.h>=(t.lv===0?62:74)&&t.lv<2){t.lv++;log(`${t.fam||"ある家"}の家が${t.lv===1?"アパート":"マンション"}に建てかわりました。`,"good");SE.grow()}
+   if(t.pop>0&&!t.fam){t.fam=pick(NAMES);if(Math.random()<.5)log(`${t.fam}さん一家が引っこしてきました。`)}}
+  if(t.t==="shop"&&t.ok){t.lv=t.lv||0;const cust=near(x,y,3,u=>u.t==="house")?S.grid.reduce((a,u,j)=>a+(u&&u.t==="house"&&Math.abs(j%GW-x)+Math.abs(Math.floor(j/GW)-y)<=4?u.pop||0:0),0):0;
+   const st=near(x,y,4,u=>u.t==="station"&&u.ok)?1.5:1;if(cust*st>[25,60,999][t.lv]&&t.lv<2){t.lv++;log("商店がにぎわって大きくなりました。","good")}}
+  if(t.t==="ind"&&t.ok){t.lv=t.lv||0;if(stat.work>stat.jobs*1.1&&Math.random()<.15&&t.lv<2){t.lv++;log("工場が大きくなり、働き口が増えました。","good")}}});
+ evalTown();
+ const filled=Math.min(stat.jobs,stat.work);const inc=Math.round(stat.pop*1.6*S.tax/10+filled*1.2*S.tax/10+stat.sj*.8);
+ const upk=S.grid.reduce((a,t)=>a+(t&&B[t.t]?B[t.t].up:0),0);S.bal=inc-upk;S.money+=S.bal;S.m++;S.hap=stat.hap;
+ /* 要望 */
+ S.reqs=S.reqs.filter(r=>{const t=at(r.x,r.y);if(!t||t.t!=="house"){return false}if(near(r.x,r.y,r.r,u=>u.t===r.want&&u.ok)){S.money+=r.rw;S.reqDone=(S.reqDone||0)+1;log(`${r.who}さん「${B[r.want].n}ができて、うれしいです！」（お礼 ${r.rw}円）`,"good");toast(`${r.who}さんの要望をかなえました！ ＋${r.rw}円`);SE.coin();return false}
+  if(S.m>=r.until){log(`${r.who}さんの要望は、かないませんでした。`,"bad");S.grid.forEach(u=>{if(u&&u.t==="house"&&u.fam===r.who)u.h=Math.max(0,(u.h||50)-10)});return false}return true});
+ if(S.reqs.length<2&&Math.random()<.25){const hs=S.grid.map((t,i)=>[t,i]).filter(([t])=>t&&t.t==="house"&&t.pop>0&&t.fam);if(hs.length){const[t,i]=pick(hs),x=i%GW,y=Math.floor(i/GW);
+  const opts=["park","shop"].concat(popOf()>=60?["school"]:[]).concat(popOf()>=100?["police"]:[]).concat(popOf()>=150?["hosp"]:[]).filter(w=>!near(x,y,w==="park"?2:4,u=>u.t===w));
+  if(opts.length){const w=pick(opts);const r={x,y,want:w,r:w==="park"?2:w==="shop"?3:w==="hosp"?5:4,who:t.fam,until:S.m+8,rw:w==="park"?150:w==="shop"?200:500};S.reqs.push(r);log(`${t.fam}さん「近くに${B[w].n}がほしいな」（8か月以内）`,"req");SE.req()}}}
+ /* 季節のできごと */
+ const mo=S.m%12;
+ if(mo===3){const n=S.grid.filter(t=>t&&(t.t==="park"||t.t==="plaza")&&t.ok).length;if(n){const g=n*40+Math.round(stat.pop*.5);S.money+=g;log(`お花見の季節。公園や広場がにぎわいました ＋${g}円`,"good")}}
+ if(mo===9){const n=S.grid.filter(t=>t&&t.t==="shop"&&t.ok).length;if(n){const g=n*30;S.money+=g;log(`秋の収穫祭で、商店が大にぎわい ＋${g}円`,"good")}}
+ if(mo===0){const n=S.grid.filter(t=>t&&(t.t==="road"||t.t==="bridge")).length;if(n>10){const c=n*2;S.money-=c;log(`雪がつもりました。雪かき代 −${c}円`,"bad")}}
+ if(stat.tpen&&S.m%3===0)log(`ゴミがあふれています。清掃工場が必要です（人口${stat.pop}人・処理できるのは${stat.tcap}人分）`,"bad");
+ {const ind=S.grid.filter(t=>t&&t.t==="ind").length;if(stat.pop>40&&Math.random()<.025+.008*ind){const bs=S.grid.map((t,i)=>[t,i]).filter(([t])=>t&&B[t.t]&&t.t!=="road"&&t.t!=="fire");if(bs.length){const[t,i]=pick(bs),x=i%GW,y=Math.floor(i/GW);
+  if(near(x,y,5,u=>u.t==="fire"&&u.ok)){log(`${B[t.t].n}で火事！ 消防署がすぐに消し止めました。`,"good")}else{S.grid[i]={t:"ash"};SE.bad();log(`${B[t.t].n}が火事で焼けてしまいました…（撤去すると片づきます）`,"bad");toast(B[t.t].n+"が火事で焼けてしまいました")}}}}
+ GOALS.forEach(g=>{S.goals=S.goals||{};if(!S.goals[g.id]&&g.f()){S.goals[g.id]=1;S.money+=g.r;SE.coin();log(`目標「${g.n}」を達成！ ごほうび ＋${g.r}円`,"good");toast(`目標達成：${g.n}（＋${g.r}円）`)}});
+ if(S.m%12===7&&Math.random()<.6){const g=Math.round(stat.pop*2);S.money+=g;log(`夏祭りがにぎわいました！ 観光客のおかげで ＋${g}円`,"good")}
+ if(Math.random()<.03&&stat.pop>50){const c=Math.round(stat.pop*1.5);S.money-=c;SE.bad();log(`台風で道路が傷みました。修理費 −${c}円`,"bad")}
+ const ti=TITLES.reduce((a,[p],i)=>stat.pop>=p?i:a,0);if(ti>S.title){S.title=ti;SE.fanfare();showOv(`<h2>${TITLES[ti][1]}になりました！</h2><p>人口が${TITLES[ti][0]}人をこえました。${ti===1?"学校と交番が建てられるようになりました。":ti===2?"駅と広場が建てられるようになりました。":"立派な大都市です！ おめでとうございます。"}</p><button class="btn">これからもがんばります</button>`)}
+ for(const[k,b] of Object.entries(B))if(b.need&&stat.pop>=b.need&&!(S.unl||{})[k]){S.unl=S.unl||{};S.unl[k]=1;log(`${b.n}が建てられるようになりました。`,"good");renderTools()}
+ if(S.money<-2000&&!S.warned){S.warned=1;showOv(`<h2>町の財政がピンチです</h2><p>借金が2,000円をこえました。税率を上げるか、使っていない建物を撤去して維持費を減らしましょう。</p><button class="btn">わかりました</button>`)}
+ if(S.money>=0)S.warned=0;
+ SE.month();save();hud();renderSide()}
+/* ---------- 画面 ---------- */
+const cv=$("cv"),cx=cv.getContext("2d");let VW,VH,TS,OX,OY,DPR;
+function resize(){const r=$("mapw").getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);VW=r.width;VH=r.height;cv.width=VW*DPR;cv.height=VH*DPR;TS=Math.floor(Math.min(VW/GW,VH/GH));OX=Math.floor((VW-TS*GW)/2);OY=Math.floor((VH-TS*GH)/2);draw()}
+new ResizeObserver(resize).observe($("mapw"));
+let hover=null;
+function draw(){if(!TS)return;cx.setTransform(DPR,0,0,DPR,0,0);cx.fillStyle="#7ab85a";cx.fillRect(0,0,VW,VH);const blink=(performance.now()/500|0)%2;
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const px=OX+x*TS,py=OY+y*TS,t=at(x,y);const se=SEASON(S.m),GC={春:["#8cc46a","#86be64"],夏:["#6fb050","#69aa4a"],秋:["#b8b45a","#b0ac52"],冬:["#e4ecf0","#dde6ec"]}[se];cx.fillStyle=GC[(x+y)%2];cx.fillRect(px,py,TS,TS);
+  if(!t){if(se==="春"&&(x*7+y*3)%11===0){cx.fillStyle="#f6b8cc";cx.fillRect(px+TS*.3,py+TS*.4,3,3)}if(se==="秋"&&(x*5+y*7)%9===0){cx.fillStyle="#e07a2e";cx.fillRect(px+TS*.6,py+TS*.3,3,3)}continue}
+  if(t.t==="ash"){cx.fillStyle="#4a4240";cx.fillRect(px+3,py+3,TS-6,TS-6);cx.fillStyle="#2a2422";cx.fillRect(px+TS*.2,py+TS*.5,TS*.6,TS*.2);continue}
+  if(t.t==="water"){cx.fillStyle="#4a9ad8";cx.fillRect(px,py,TS,TS);cx.fillStyle="#6ab4ec";cx.fillRect(px+TS*.2,py+TS*.4,TS*.3,2);continue}
+  if(t.t==="road"||t.t==="bridge"){cx.fillStyle=t.t==="bridge"?"#b08a5a":"#8a9096";cx.fillRect(px,py,TS,TS);cx.fillStyle="#e8e8e0";
+   const R=(dx,dy)=>{const u=at(x+dx,y+dy);return u&&(u.t==="road"||u.t==="bridge")};if(R(1,0)||R(-1,0))cx.fillRect(px+TS*.15,py+TS/2-1,TS*.7,2);if(R(0,1)||R(0,-1))cx.fillRect(px+TS/2-1,py+TS*.15,2,TS*.7);
+   if(!conn.has(x+","+y)){cx.fillStyle="#c84a3a88";cx.fillRect(px,py,TS,TS)}continue}
+  const b=B[t.t];const lv=t.lv||0,pad=TS*(.14-lv*.04);
+  cx.fillStyle="#0002";cx.fillRect(px+pad+2,py+pad+3,TS-pad*2,TS-pad*2);cx.fillStyle=b.c;cx.beginPath();cx.roundRect(px+pad,py+pad,TS-pad*2,TS-pad*2,TS*.12);cx.fill();
+  if(t.t==="house"){cx.fillStyle="#fff8";for(let k=0;k<1+lv*2;k++){cx.fillRect(px+pad+TS*.12+(k%3)*TS*.2,py+pad+TS*.14+Math.floor(k/3)*TS*.2,TS*.1,TS*.1)}}
+  if(t.t==="park"){cx.fillStyle="#2f8a3a";[[.3,.35],[.65,.3],[.45,.65]].forEach(([a,b2])=>{cx.beginPath();cx.arc(px+TS*a,py+TS*b2,TS*.12,0,7);cx.fill()})}
+  cx.fillStyle="#22301ccc";cx.font=`700 ${Math.round(TS*.36)}px 'Zen Maru Gothic',sans-serif`;cx.textAlign="center";cx.textBaseline="middle";if(t.t!=="park")cx.fillText(b.g,px+TS/2,py+TS*.58);
+  if(!t.ok&&blink){cx.strokeStyle="#c84a3a";cx.lineWidth=3;cx.strokeRect(px+3,py+3,TS-6,TS-6)}
+  if(t.t==="house"&&t.pop){cx.fillStyle=t.h>=60?"#3f8a4a":t.h>=40?"#d9a53a":"#c84a3a";cx.beginPath();cx.arc(px+TS-pad-4,py+pad+4,4,0,7);cx.fill()}}
+ S.reqs.forEach(r=>{const px=OX+r.x*TS,py=OY+r.y*TS;cx.fillStyle="#fff";cx.beginPath();cx.roundRect(px+TS*.45,py-TS*.28+(blink?-2:0),TS*.6,TS*.42,6);cx.fill();cx.fillStyle="#e07a2e";cx.font=`700 ${Math.round(TS*.3)}px 'Zen Maru Gothic',sans-serif`;cx.fillText(B[r.want].g,px+TS*.75,py-TS*.07+(blink?-2:0))});
+ if(sel){cx.strokeStyle="#fff";cx.lineWidth=3;cx.strokeRect(OX+sel[0]*TS+1,OY+sel[1]*TS+1,TS-2,TS-2)}
+ if(hover&&tool!=="info"){cx.strokeStyle=tool==="bulldoze"?"#c84a3a":"#e07a2e";cx.lineWidth=3;cx.setLineDash([5,4]);cx.strokeRect(OX+hover[0]*TS+2,OY+hover[1]*TS+2,TS-4,TS-4);cx.setLineDash([])}
+ cx.fillStyle="#fff";cx.font="12px 'Zen Maru Gothic',sans-serif";cx.textAlign="left";cx.fillText("◀ 町の入口",OX+4,OY+5*TS-6)}
+function hud(){$("date").textContent=dateStr(S.m)+"（"+SEASON(S.m)+"）";$("money").textContent=S.money.toLocaleString()+"円";$("money").style.color=S.money<0?"var(--bad)":"";$("pop").textContent=stat.pop+"人";$("hap").textContent=stat.hap+"%";
+ $("jobs").textContent=stat.jobs+" / 働く人"+stat.work;$("bal").textContent=(S.bal>=0?"＋":"")+S.bal+"円";$("bal").style.color=S.bal<0?"var(--bad)":"var(--ok)";$("ttl").textContent=TITLES[S.title][1];$("tax").textContent=S.tax+"%"}
+function renderTools(){$("tools").innerHTML=TOOLS.map(k=>{const b=B[k];const lock=b&&b.need&&!(S.unl||{})[k];
+ return `<button data-tool="${k}" class="${tool===k?"on":""}" ${lock?"disabled":""}>${k==="info"?"調べる":k==="bulldoze"?"撤去":`<i style="background:${b.c}"></i>${b.n}`}<small>${k==="info"?"マスの様子":k==="bulldoze"?"建物をこわす":lock?"人口"+b.need+"人で":b.cost+"円・維持"+b.up}</small></button>`}).join("")}
+function renderGoals(){S.goals=S.goals||{};const L=GOALS.filter(g=>!S.goals[g.id]).slice(0,3);$("goals").innerHTML=(L.map(g=>`・${g.n}<span class="k">（ごほうび ${g.r}円）</span>`).join("<br>")||"すべての目標を達成しました！")+`<br><span class="k">達成 ${Object.keys(S.goals).length} / ${GOALS.length}</span>`+(stat.tpen?`<br><span style="color:var(--bad)">ゴミがあふれています（${stat.pop}人 / ${stat.tcap}人分）</span>`:"")}
+function renderSide(){renderGoals();const d=(v,l)=>{const w=Math.max(-50,Math.min(50,v));return `<span>${l}</span><span class="b"><i style="${w>=0?`left:50%;width:${w}%;background:var(--ok)`:`left:${50+w}%;width:${-w}%;background:var(--bad)`}"></i></span>`};
+ const R=(stat.jobs-stat.work)/Math.max(10,stat.work)*60+(stat.hap-50)/2,C=(stat.pop*.3-stat.sj)/Math.max(8,stat.pop*.3)*50,I=(stat.pop*.35-stat.ij)/Math.max(8,stat.pop*.35)*50;
+ $("dem").innerHTML=d(R,"住宅")+d(C,"商店")+d(I,"工場");
+ if(sel){const[x,y]=sel,t=at(x,y);let h="";if(!t)h="空き地です。";else if(t.t==="water")h="川です。道路を置くと橋になります（費用3倍）。";else if(t.t==="road"||t.t==="bridge")h=`${t.t==="bridge"?"橋":"道路"}。${conn.has(x+","+y)?"町の入口につながっています。":"<b style='color:var(--bad)'>町の入口につながっていません。</b>"}`;
+  else if(t.t==="ash")h=`<b>焼け跡</b><br><span class="k">火事で焼けてしまいました。撤去すると片づきます。</span>`;else{const b=B[t.t];h=`<b>${b.n}</b>${t.lv?"（"+["","大きくなった","もっと大きくなった"][t.lv]+"）":""}<br>`+(t.ok?"":"<span style='color:var(--bad)'>道路につながっていません。建物は動きません。</span><br>");
+   if(t.t==="house")h+=`${t.fam?t.fam+"さんの家・":""}住人 ${t.pop||0} / ${CAP[t.lv||0]}人<br>幸福度 ${t.h??"−"}%<br><span class="k">公園・学校・病院・交番・お店が近いと幸福度が上がり、工場が近いと下がります。人がいっぱいで幸福度が高いと建てかわります。</span>`;
+   if(t.t==="shop")h+=`働き口 ${SJOB[t.lv||0]}人<br><span class="k">近くに住む人が多いと大きくなります。</span>`;
+   if(t.t==="ind")h+=`働き口 ${IJOB[t.lv||0]}人<br><span class="k">働く人が余っていると大きくなります。まわり2マスの家の幸福度を下げます。</span>`;
+   if(["park","school","hosp","police","fire","clean","plaza","station"].includes(t.t))h+=`<span class="k">${{park:"まわり2マスの家の幸福度を上げます。",school:"まわり4マスの家に、学校のある安心を届けます。",hosp:"まわり5マスの家に、病院のある安心を届けます。",police:"まわり4マスの家を守ります。",fire:"まわり5マスの火事をすぐに消し止め、家に安心を届けます。",clean:"町のゴミを処理します（1つで150人分）。人口がふえたら必要です。",plaza:"まわり3マスの家の幸福度を大きく上げます。",station:"まわりの家とお店をにぎやかにします。"}[t.t]}</span>`}
+  const r=S.reqs.find(r=>r.x===x&&r.y===y);if(r)h+=`<br><span style="color:var(--accent)">要望：近く（${r.r}マス以内）に${B[r.want].n}がほしい。あと${r.until-S.m}か月。</span>`;$("info").innerHTML=h}}
+function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.add("on");speedBefore=speed;speed=0;const b=$("ovBox").querySelector("button");if(b)b.focus()}
+let speedBefore=1;$("ov").addEventListener("click",e=>{if(e.target.closest("button")){$("ov").classList.remove("on");speed=speedBefore}});
+/* ---------- 操作 ---------- */
+function cellAt(e){const r=cv.getBoundingClientRect();const x=Math.floor((e.clientX-r.left-OX)/TS),y=Math.floor((e.clientY-r.top-OY)/TS);return x>=0&&y>=0&&x<GW&&y<GH?[x,y]:null}
+let dragging=false,lastCell=null;
+function apply(c){const[x,y]=c,i=y*GW+x,t=S.grid[i];
+ if(tool==="info"){sel=c;renderSide();return}
+ if(tool==="bulldoze"){if(t&&t.t!=="water"&&!(x===0&&y===5)){S.grid[i]=t.t==="bridge"?{t:"water"}:null;S.money-=5;SE.crush();evalTown();hud();renderSide()}return}
+ const b=B[tool];if(t&&!(t.t==="water"&&tool==="road"))return;const cost=t&&t.t==="water"?b.cost*3:b.cost;if(S.money<cost-1000){toast("お金が足りません（借金は1,000円まで）");return}
+ S.money-=cost;S.grid[i]=t&&t.t==="water"?{t:"bridge"}:{t:tool,lv:0,pop:0};tool==="road"?SE.road():SE.build();evalTown();hud();renderSide()}
+cv.addEventListener("pointerdown",e=>{const c=cellAt(e);if(!c)return;dragging=true;lastCell=c+"";apply(c);cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{const c=cellAt(e);hover=c;if(dragging&&c&&c+""!==lastCell&&(tool==="road"||tool==="bulldoze")){lastCell=c+"";apply(c)}});
+cv.addEventListener("pointerup",()=>{dragging=false;save()});cv.addEventListener("pointerleave",()=>{hover=null});
+$("tools").addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(!b)return;tool=b.dataset.tool;SE.click();renderTools()});
+$("taxD").onclick=()=>{S.tax=Math.max(3,S.tax-1);evalTown();hud();renderSide();save()};$("taxU").onclick=()=>{S.tax=Math.min(20,S.tax+1);evalTown();hud();renderSide();save()};
+$("spd").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;speed=+b.dataset.s;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x===b))});
+let preSpd=1;addEventListener("gm-resume",()=>{speed=preSpd;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",+x.dataset.s===preSpd))});addEventListener("gm-save-request",save);
+addEventListener("gm-memo-open",()=>{if(speed)preSpd=speed;speed=0;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x.dataset.s==="0"))});
+/* ---------- ループ ---------- */
+function audioStart(){AU.init();setTimeout(()=>{SEQ.start();AU.apply()},50)}
+addEventListener("pointerdown",audioStart);addEventListener("keydown",audioStart);
+try{if(JSON.parse(localStorage.getItem(KEY+"-snd"))===false)AU.on=false}catch(e){}
+$("sndBtn").classList.toggle("off",!AU.on);
+$("sndBtn").addEventListener("click",()=>{AU.init();AU.on=!AU.on;AU.apply();$("sndBtn").classList.toggle("off",!AU.on);try{localStorage.setItem(KEY+"-snd",JSON.stringify(AU.on))}catch(e){}});
+evalTown();hud();renderTools();renderSide();renderLog();if(!S.log.length)log("町長さん、ようこそ！ 左はしの入口から道路をのばして、家を建てましょう。","req");
+let acc=0,last=performance.now();
+function loop(now){const dt=Math.min(.2,(now-last)/1000);last=now;if(speed>0&&!$("ov").classList.contains("on")){acc+=dt*speed;if(acc>=3){acc=0;month()}}draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__town={get S(){return S},month,apply,setTool:t=>{tool=t},stat:()=>stat};
+}
+</script>
+<template id="gm-help-tpl"><h2>ちいさな町の町長さん</h2><p>小さな村の町長になって、道路を引き、家やお店を建てて、住みよい町に育てましょう。人口が増えると「町」「市」「大都市」へと成長し、建てられるものも増えます。</p>
+<h3>遊び方</h3><ul><li>右の「道具」で建てたいものを選び、地図のマスをタップします。道路と撤去は、なぞると続けて置けます。</li><li>建物は、町の入口（左はし）につながった道路のとなりにないと動きません。つながっていない道路は赤く、動かない建物は赤い枠で点滅します。</li><li>川には道路を置くと橋になります（費用3倍）。</li><li>時間は自動で進み、1か月ごとに税金が入って維持費が出ていきます。右上で一時停止や早送りができます。</li></ul>
+<h3>町の育ち方</h3><ul><li>家は、幸福度が高く働き口が足りていると人が増えます。人でいっぱいになり、幸福度が高いとアパート、マンションへ建てかわります。</li><li>幸福度は、公園・学校・病院・交番・広場・お店が近いと上がり、工場が近い・税率が高い・働き口が足りないと下がります。家の右上の点の色が幸福度です（緑・黄・赤）。</li><li>商店と工場が働き口になります。「町の需要」のバーで、何が足りないかがわかります。</li><li>住民からときどき要望が届きます（家の上の吹き出し）。期限内にかなえるとお礼がもらえます。</li></ul>
+<h3>季節と町の課題</h3><ul><li>季節がめぐります。春はお花見（公園と広場）、夏は夏祭り、秋は収穫祭（商店）でお金が入り、冬は雪かき代がかかります。</li><li>人口がふえるとゴミが出ます。清掃工場1つで150人分を処理できます。あふれると幸福度が下がります。</li><li>ときどき火事が起きます。消防署のまわり5マスなら、すぐに消し止めます。焼けた建物は撤去して片づけます。</li><li>右の「目標」を達成すると、ごほうびがもらえます。</li></ul>
+<h3>お金</h3><ul><li>税率を上げると収入が増えますが、幸福度が下がります。</li><li>借金は1,000円まで建てられます。借金がふくらんだら、税率を上げたり維持費を見直したりしましょう。</li></ul>
+</template>
+<!-- その場メモ・遊び方（どのページにも同じものを入れる。ボタンは #gm-tools に入る） -->
+<style>
+.gm-tb{min-height:40px;padding:4px 12px;border-radius:999px;border:2px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.gm-tb b{font-weight:400;background:#d9a53a;color:#231a05;border-radius:999px;min-width:20px;padding:0 6px;font-size:12px;line-height:18px}
+.gm-tb:focus-visible,#gm-panel button:focus-visible,#gm-panel textarea:focus-visible,#gm-help-box button:focus-visible{outline:3px solid #d9a53a;outline-offset:2px}
+#gm-panel{position:fixed;right:12px;top:58px;z-index:2147483001;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 80px);display:none;flex-direction:column;background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;box-shadow:0 20px 40px -12px #000c;font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden}
+#gm-panel.on{display:flex}
+#gm-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#26232e;border-bottom:1px solid #3a3644}
+#gm-panel header span{font-size:13px;color:#b8b2c4}
+#gm-panel .gm-in{padding:10px 12px;display:grid;gap:8px}
+#gm-panel textarea{width:100%;min-height:60px;resize:vertical;font-size:16px;font-family:inherit;border-radius:10px;border:2px solid #4a4656;background:#121117;color:#fff;padding:6px 8px}
+#gm-panel button,#gm-help-box button{font:inherit;min-height:40px;padding:4px 12px;border-radius:10px;border:2px solid #6a6478;background:transparent;color:inherit;cursor:pointer}
+#gm-panel .gm-main,#gm-help-box .gm-main{background:#d9a53a;border-color:#d9a53a;color:#231a05}
+#gm-list{list-style:none;margin:0;padding:0 12px 4px;overflow:auto;flex:1}
+#gm-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:start;padding:6px 0;border-top:1px dashed #3a3644;font-size:14px}
+#gm-list li small{display:block;color:#8f889c;font-size:12px}
+#gm-list li button{min-height:32px;padding:0 8px;border-color:#4a4656;font-size:13px}
+#gm-panel footer{padding:10px 12px;border-top:1px solid #3a3644;display:grid;gap:6px}
+#gm-panel .gm-ok{border-color:#5be39b;color:#5be39b}
+#gm-help{position:fixed;inset:0;z-index:2147483002;background:#000b;display:none;place-items:center;padding:14px}
+#gm-help.on{display:grid}
+#gm-help-box{background:#1c1a22;color:#f2eee6;border:2px solid #4a4656;border-radius:16px;width:min(620px,100%);max-height:calc(100dvh - 28px);overflow:auto;padding:18px 20px;font:15px/1.65 "DotGothic16",system-ui,sans-serif;box-shadow:0 20px 40px -12px #000c}
+#gm-help-box h2{font-weight:400;font-size:22px;margin:0 0 8px;color:#ffcf6a}
+#gm-help-box h3{font-weight:400;font-size:17px;margin:14px 0 4px;color:#ffcf6a}
+#gm-help-box p,#gm-help-box li{color:#ddd8e6}#gm-help-box p{margin:0 0 8px}#gm-help-box ul{margin:0 0 8px;padding-left:1.2em}
+</style>
+<section id="gm-panel" aria-label="直したいことのメモ">
+ <header><div>直したいことメモ<br><span id="gm-title"></span></div><button type="button" id="gm-close" aria-label="閉じる">×</button></header>
+ <div class="gm-in"><textarea id="gm-text" placeholder="気づいたことをその場で（例：ボスが強すぎる）"></textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="gm-main" id="gm-add">メモする</button><span style="font-size:12px;color:#8f889c;align-self:center">Ctrl＋Enterでも書けます</span></div></div>
+ <ul id="gm-list"></ul>
+ <footer><button type="button" class="gm-main" id="gm-copy">Claudeへの頼み方を写す</button><span style="font-size:12px;color:#8f889c">新しい会話に貼り付けて送ると、そのまま直してもらえます。メモはこのブラウザにだけ保存されます。</span></footer>
+</section>
+<div id="gm-help" role="dialog" aria-modal="true" aria-label="遊び方"><div id="gm-help-box"></div></div>
+<script>
+(()=>{const GAME="ちいさな町の町長さん",URL=location.href,KEY="gm-memo-v1:"+GAME;
+ const $=id=>document.getElementById(id);let list=[];try{list=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){}};
+ const tools=$("gm-tools")||document.body;const mk=(id,html,label)=>{const b=document.createElement("button");b.type="button";b.id=id;b.className="gm-tb";b.innerHTML=html;b.setAttribute("aria-label",label);tools.appendChild(b);return b};
+ const hb=$("gm-tools")&&$("gm-tools").dataset.nohelp?null:mk("gm-hbtn","？ 遊び方","遊び方を見る");const btn=mk("gm-btn",'✎ メモ <b id="gm-count" hidden>0</b>',"直したいことのメモ");
+ const panel=$("gm-panel");$("gm-title").textContent=GAME;
+ const tpl=$("gm-help-tpl");$("gm-help-box").innerHTML=(tpl?tpl.innerHTML:"<p>説明はまだありません。</p>")+'<div style="text-align:right;margin-top:8px"><button type="button" class="gm-main" id="gm-hclose">閉じる</button></div>';
+ function draw(){const ul=$("gm-list");ul.innerHTML="";list.forEach((m,i)=>{const li=document.createElement("li");const d=document.createElement("div");d.textContent=m.t;const sm=document.createElement("small");sm.textContent=m.d;d.appendChild(sm);
+  const del=document.createElement("button");del.type="button";del.textContent="消す";del.setAttribute("aria-label","このメモを消す");del.onclick=()=>{list.splice(i,1);save();draw()};li.append(d,del);ul.appendChild(li)});
+  if(!list.length){const li=document.createElement("li");li.style.gridTemplateColumns="1fr";li.textContent="まだメモはありません";li.style.color="#8f889c";ul.appendChild(li)}
+  $("gm-count").textContent=list.length;$("gm-count").hidden=!list.length}
+ function open(v){panel.classList.toggle("on",v);btn.setAttribute("aria-expanded",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-text").focus(),30)}else btn.focus()}
+ function help(v){$("gm-help").classList.toggle("on",v);if(v){dispatchEvent(new Event("gm-memo-open"));setTimeout(()=>$("gm-hclose").focus(),30)}else if(hb)hb.focus()}
+ function add(){const t=$("gm-text").value.trim();if(!t)return;const n=new Date();list.push({t,d:(n.getMonth()+1)+"/"+n.getDate()+" "+String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")});$("gm-text").value="";save();draw()}
+ btn.addEventListener("click",()=>open(!panel.classList.contains("on")));$("gm-close").onclick=()=>open(false);$("gm-add").onclick=add;
+ if(hb)hb.addEventListener("click",()=>help(true));$("gm-hclose").onclick=()=>help(false);$("gm-help").addEventListener("click",e=>{if(e.target.id==="gm-help")help(false)});
+ [panel,$("gm-help")].forEach(el=>["keydown","keyup","keypress"].forEach(ev=>el.addEventListener(ev,e=>{e.stopPropagation();if(ev==="keydown"){if(e.key==="Escape"){el===panel?open(false):help(false)}if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)&&e.target.id==="gm-text"){e.preventDefault();add()}}})));
+ [panel,$("gm-help"),btn,hb].filter(Boolean).forEach(el=>["pointerdown","mousedown","touchstart"].forEach(ev=>el.addEventListener(ev,e=>e.stopPropagation(),{passive:true})));
+ [btn,hb].filter(Boolean).forEach(b=>b.addEventListener("keydown",e=>{if(e.key===" "||e.key==="Enter")e.stopPropagation()}));
+ $("gm-copy").onclick=()=>{const pending=$("gm-text").value.trim();const items=list.map(m=>"・"+m.t);if(pending)items.push("・"+pending);
+  const text="「"+GAME+"」（"+URL+"）を直してください。\n"+(items.length?items.join("\n"):"直したいこと：");const b=$("gm-copy");
+  const ok=()=>{b.textContent="写しました！ 新しい会話に貼り付けてください";b.classList.add("gm-ok");setTimeout(()=>{b.textContent="Claudeへの頼み方を写す";b.classList.remove("gm-ok")},2600)};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(ok).catch(()=>{$("gm-text").value=text;$("gm-text").select();b.textContent="選択しました。コピーしてください"});else{$("gm-text").value=text;$("gm-text").select()}};
+ draw()})();
+</script>
+
+<!-- タイトル画面とセーブデータ管理（どのゲームにも同じものを入れる。["machi-chou-v1"] にそのゲームの保存キーが入る） -->
+<style>
+.gs-ov{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;padding:16px;background:#0b0a10e6;color:#f2eee6;font-family:inherit}
+.gs-ov.on{display:grid}
+.gs-box{width:min(460px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#1c1926;border:1px solid #3a3448;border-radius:18px;padding:20px;box-shadow:0 20px 60px -20px #000}
+.gs-title{text-align:center}.gs-title h2{font-size:clamp(24px,6vw,34px);margin:6px 0 4px;font-weight:700;letter-spacing:.04em}
+.gs-title p{color:#b8b0c8;margin:0 0 16px;font-size:14px}
+.gs-box button{font:inherit;color:inherit;cursor:pointer;min-height:46px;border-radius:12px;border:2px solid #4a4260;background:#2a2538;width:100%;margin:5px 0;padding:6px 14px;text-align:center}
+.gs-box button.main{background:#e08a3a;border-color:#e08a3a;color:#1b1206;font-weight:700}
+.gs-box button.warn{border-color:#c84a3a}
+.gs-box button:disabled{opacity:.4;cursor:not-allowed}
+.gs-box button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.gs-box h3{font-size:15px;margin:14px 0 4px;color:#b8b0c8;font-weight:400}
+.gs-slot{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;border:1px solid #3a3448;border-radius:12px;padding:6px 8px;margin:6px 0;font-size:14px}
+.gs-slot button{width:auto;min-height:38px;margin:0;padding:2px 10px;font-size:13px}
+.gs-slot small{display:block;color:#b8b0c8;font-size:12px}
+.gs-box textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #4a4260;background:#121018;color:#f2eee6;font:12px/1.4 monospace;padding:8px}
+.gs-note{font-size:13px;color:#b8b0c8;margin:6px 0}
+.gs-row{display:flex;gap:6px}.gs-row button{flex:1}
+.gs-msg{min-height:20px;font-size:13px;color:#ffd36b;text-align:center}
+</style>
+<div class="gs-ov" id="gs-ov" role="dialog" aria-modal="true" aria-label="セーブデータ"><div class="gs-box" id="gs-box"></div></div>
+<script>
+(()=>{const KEYS=["machi-chou-v1"];const SK="gm-slots:"+KEYS[0];const $=id=>document.getElementById(id);
+ const NAME=(document.querySelector(".topbar h1")||document.querySelector("h1")||{}).textContent||document.title;
+ const has=()=>KEYS.some(k=>{try{return localStorage.getItem(k)!=null}catch(e){return false}});
+ const snap=()=>{const o={};KEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o};
+ const restore=o=>{KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});Object.entries(o).forEach(([k,v])=>{if(KEYS.includes(k))try{localStorage.setItem(k,v)}catch(e){}})};
+ const slots=()=>{try{return JSON.parse(localStorage.getItem(SK))||[null,null,null]}catch(e){return[null,null,null]}};
+ const setSlots=a=>{try{localStorage.setItem(SK,JSON.stringify(a))}catch(e){}};
+ const fmt=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`};
+ const pause=()=>dispatchEvent(new Event("gm-memo-open"));const askSave=()=>dispatchEvent(new Event("gm-save-request"));
+ const reload=()=>{try{sessionStorage.setItem("gm-skiptitle","1")}catch(e){}location.reload()};
+ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify({g:KEYS[0],d:o}))));const dec=s=>{const j=JSON.parse(decodeURIComponent(escape(atob(s.trim()))));if(j.g!==KEYS[0])throw new Error("ちがうゲームのデータです");return j.d};
+ const PK="gm-play:"+KEYS[0];const pl=()=>{try{return Object.assign({sec:0,n:0,first:Date.now(),last:0},JSON.parse(localStorage.getItem(PK))||{})}catch(e){return{sec:0,n:0,first:Date.now(),last:0}}};
+ const setPl=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
+ {const o=pl();o.n++;o.last=Date.now();setPl(o)}
+ let lastIn=Date.now();["pointerdown","keydown","pointermove","wheel","touchstart"].forEach(ev=>addEventListener(ev,()=>{lastIn=Date.now()},{passive:true,capture:true}));
+ setInterval(()=>{if(document.visibilityState==="visible"&&Date.now()-lastIn<120000){const o=pl();o.sec+=15;o.last=Date.now();setPl(o)}},15000);
+ const fmtT=sec=>{const m=Math.floor(sec/60);return m<1?"1分未満":m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":"")};
+ const playLine=()=>{const o=pl();return `これまでのプレイ時間 <b>${fmtT(o.sec)}</b>・開いた回数 ${o.n}回`};
+ let mode="title",confirmNew=false,msg="";
+ function view(){const sl=slots();let h="";
+  if(mode==="title"){h=`<div class="gs-title"><p>― ゲームの棚 ―</p><h2>${NAME}</h2><p>${has()?"前回の続きから遊べます。":"はじめて遊びます。"}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   ${has()?`<button class="main" data-a="cont">つづきから</button>`:""}
+   <button class="${has()?"warn":"main"}" data-a="new">${has()?(confirmNew?"本当に最初から？（今のデータは消えます）":"はじめから"):"はじめる"}</button>
+   ${has()&&confirmNew?`<p class="gs-note">今のデータを残したいときは、先に「セーブデータ」からスロットに保存してください。プレイ時間の記録は消えません。</p>`:""}
+   <button data-a="menu">セーブデータ</button>`}
+  else{h=`<div class="gs-title"><h2 style="font-size:22px">セーブデータ</h2><p>${NAME}</p><p style="color:#ffd36b;margin-top:-8px">${playLine()}</p></div>
+   <p class="gs-note">ゲームは遊んでいる間も自動で保存されています。ここでは、今の状態をスロットに取っておいたり、取っておいた状態に戻したりできます。</p>
+   ${sl.map((x,i)=>`<div class="gs-slot"><span>スロット${i+1}<small>${x?fmt(x.t)+" に保存":"空き"}</small></span><button data-a="save" data-i="${i}" ${has()?"":"disabled"}>ここに保存</button><button data-a="load" data-i="${i}" ${x?"":"disabled"}>${confirmNew===("l"+i)?"本当に読みこむ？":"読みこむ"}</button></div>`).join("")}
+   <h3>ほかの端末へ移す</h3><div class="gs-row"><button data-a="exp" ${has()?"":"disabled"}>書き出す</button><button data-a="imp">読みこむ</button></div>
+   <textarea id="gs-txt" aria-label="セーブデータの文字列" placeholder="書き出した文字列がここに出ます。読みこむときは、ここに貼りつけてから「読みこむ」を押してください。"></textarea>
+   <div class="gs-msg" id="gs-msg" aria-live="polite">${msg}</div>
+   <button class="warn" data-a="new">${confirmNew===true?"本当に最初から？（今のデータは消えます）":"はじめから遊ぶ"}</button>
+   <button class="main" data-a="close">${opened==="title"?"もどる":"ゲームにもどる"}</button>`}
+  $("gs-box").innerHTML=h;msg="";const f=$("gs-box").querySelector("button.main")||$("gs-box").querySelector("button");if(f)f.focus()}
+ let opened="title";
+ function open(m){mode=m;opened=m;confirmNew=false;pause();$("gs-ov").classList.add("on");view()}
+ function close(){$("gs-ov").classList.remove("on");dispatchEvent(new Event("gm-resume"))}
+ $("gs-box").addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b||b.disabled)return;const a=b.dataset.a,i=+b.dataset.i;
+  if(a==="cont"){close();return}
+  if(a==="new"){if(has()&&confirmNew!==true){confirmNew=true;view();return}KEYS.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});reload();return}
+  if(a==="menu"){mode="menu";confirmNew=false;view();return}
+  if(a==="close"){if(opened==="title"){mode="title";confirmNew=false;view()}else close();return}
+  if(a==="save"){askSave();setTimeout(()=>{const sl=slots();sl[i]={t:Date.now(),d:snap()};setSlots(sl);msg=`スロット${i+1}に保存しました。`;confirmNew=false;view()},60);return}
+  if(a==="load"){if(confirmNew!==("l"+i)){confirmNew="l"+i;view();return}const x=slots()[i];if(x){restore(x.d);reload()}return}
+  if(a==="exp"){askSave();setTimeout(()=>{$("gs-txt").value=enc(snap());$("gs-txt").select();try{navigator.clipboard.writeText($("gs-txt").value);$("gs-msg").textContent="書き出してコピーしました。メモ帳などに貼って取っておけます。"}catch(err){$("gs-msg").textContent="書き出しました。文字列をコピーして取っておいてください。"}},60);return}
+  if(a==="imp"){try{const d=dec($("gs-txt").value);restore(d);reload()}catch(err){$("gs-msg").textContent="読みこめませんでした："+(err.message||"文字列を確かめてください")}return}});
+ $("gs-ov").addEventListener("keydown",e=>e.stopPropagation());$("gs-ov").addEventListener("keyup",e=>e.stopPropagation());
+ const tools=$("gm-tools");if(tools){const b=document.createElement("button");b.type="button";b.className="gm-tb";b.id="gs-btn";b.textContent="セーブ";b.setAttribute("aria-label","セーブデータの管理");b.addEventListener("click",()=>open("menu"));tools.insertBefore(b,tools.firstChild)}
+ let skip=false;try{skip=sessionStorage.getItem("gm-skiptitle")==="1";sessionStorage.removeItem("gm-skiptitle")}catch(e){}
+ if(!skip)open("title");
+})();
+</script>
+
+<script>(()=>{const t=document.getElementById("gm-tools");if(!t)return;const a=document.createElement("a");a.href="../";a.className="gm-tb";a.textContent="棚へ";a.style.textDecoration="none";t.insertBefore(a,t.firstChild)})();</script>
+</body>
+</html>
