@@ -78,7 +78,7 @@ h2{font-size:16px;font-weight:400;margin:8px 0 4px;color:var(--mute)}
 .q.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .rankb{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font-size:15px;color:#fff;flex:none}
 /* 冒険者カード */
-.adv{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px;display:grid;grid-template-columns:80px minmax(0,1fr);gap:2px 10px;align-items:start;position:relative}
+.adv{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px;display:grid;grid-template-columns:80px minmax(0,1fr);gap:2px 10px;align-items:start;align-content:start;position:relative}
 .adv.pick{cursor:pointer}.adv.on{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}.adv.busy{opacity:.5;cursor:not-allowed}
 .por{width:80px;height:80px;image-rendering:pixelated;background:light-dark(#f2e8d4,#2e261a);border-radius:10px;grid-row:span 2}
 .adv b{font-weight:400;font-size:16px}.adv small{display:block;color:var(--mute);font-size:12px}
@@ -104,6 +104,10 @@ h2{font-size:16px;font-weight:400;margin:8px 0 4px;color:var(--mute)}
 img[src^="sprites/"]{object-fit:contain;object-position:50% 100%;image-rendering:pixelated}
 img[src^="faces/"]:not(.face){object-fit:cover;border-radius:50%;background:#1d1b2b;box-shadow:0 0 0 2px var(--line);image-rendering:auto}
 .sil{overflow:hidden}
+.hearts{color:#d0406a;letter-spacing:2px}
+.aff{font-size:12px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px}
+.chd-hd{display:flex;gap:12px;align-items:flex-start}.chd-hd .face{float:none;margin:0;flex:none}.chd-hd b{font-weight:400;font-size:20px}
+.chd h3{font-size:15px;font-weight:400;color:var(--accent);margin:12px 0 4px}.chd ul{margin:0;padding-left:1.2em}.chd-sc{display:flex;gap:6px;flex-wrap:wrap}
 img.por[src^="data:"]{object-fit:none;object-position:50% 100%}
 .promoimg{display:block;margin:0 auto;height:228px;width:auto}.sil img{display:block;width:100%;height:100%;filter:brightness(0);opacity:.35}
 .face{width:112px;height:112px;float:left;margin:0 14px 6px 0;border-radius:12px;border:2px solid var(--line,#5a4a3a);background:#1d1b2b}
@@ -128,7 +132,7 @@ img.por[src^="data:"]{object-fit:none;object-position:50% 100%}
 <script>
 {
 /* ---------- 音（Web Audioで合成。外部ファイルなし） ---------- */
-const AU={ctx:null,master:null,bgmG:null,seG:null,nb:null,vol:{bgm:.5,se:.7},on:true,last:{},
+const AU={ctx:null,master:null,bgmG:null,seG:null,nb:null,vol:{bgm:.33,se:.7},on:true,last:{},
  init(){if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();return}
   try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;this.ctx=new C();const c=this.ctx;
    this.master=c.createGain();this.master.gain.value=2.4;const lim=c.createDynamicsCompressor();lim.threshold.value=-10;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.2;this.master.connect(lim);lim.connect(c.destination);this.bgmG=c.createGain();this.seG=c.createGain();this.bgmG.connect(this.master);this.seG.connect(this.master);
@@ -348,15 +352,37 @@ const SE={click(){if(!AU.ok())return;AU.tone(700,AU.now(),.04,{v:.04,type:"trian
  treasure(){if(!AU.ok())return;const t=AU.now();[84,88,91,96].forEach((m,i)=>AU.tone(mtof(m),t+i*.07,.4,{v:.05,type:"sine"}))},
  fanfare(){if(!AU.ok())return;const t=AU.now();[[67,0],[67,.12],[67,.24],[72,.36],[76,.6],[79,.72],[84,.84]].forEach(([m,d])=>AU.tone(mtof(m),t+d,.28,{v:.08,type:"square",lp:3000}));AU.tone(mtof(84),t+.84,1.2,{v:.05,type:"triangle"})},
  night(){if(!AU.ok())return;const t=AU.now();[74,71,67,62].forEach((m,i)=>AU.tone(mtof(m),t+i*.18,.6,{v:.05,type:"sine"}))}};
-/* BGM：酒場のジグ（8分の6拍子、ニ長調） */
-const PROG=[[50,54,57],[55,59,62],[57,61,64],[50,54,57],[47,50,54],[55,59,62],[57,61,64],[50,54,57]];
-const MEL=[[2,1,0,1,2,2],[1,2,1,0,2,1],[2,0,1,2,1,0],[0,1,2,2,1,0]];
-SEQ.bpm=104;
-SEQ.play=(st,t)=>{const D=AU.bgmG,pos=st%6,bar=Math.floor(st/6)%8,c=PROG[bar];
- if(pos===0)AU.tone(mtof(c[0]-12),t,.36,{type:"triangle",v:.12,dest:D});if(pos===3)AU.tone(mtof(c[2]-12),t,.3,{type:"triangle",v:.08,dest:D});
- if(pos===1||pos===4)c.forEach(n=>AU.tone(mtof(n),t,.12,{type:"triangle",v:.02,dest:D}));
- const m=MEL[(bar+Math.floor(st/48))%4][pos];AU.tone(mtof(c[m]+12+(bar%4===3&&pos===5?2:0)),t,.16,{type:"square",v:.022,lp:2400,dest:D});
- if(pos===0)AU.noise(t,.03,{v:.025,f:5000,type:"highpass",dest:D})};
+/* BGM：酒場のジグ（8分の6拍子、ニ長調）。A・A'・B（ロ短調から）・A' の32小節でひとめぐり。
+   2周目以降は、旋律の音色と伴奏を少しずつ変える */
+const _=null;
+const CHD={D:[50,54,57],G:[55,59,62],A:[57,61,64],Bm:[47,50,54],Em:[52,55,59],Fm:[54,57,61]};
+const SONG=[
+ /* A */ ["D",[74,76,78,81,78,76]],["G",[79,78,76,74,76,78]],["A",[76,74,73,76,_,81]],["D",[78,_,74,74,_,_]],
+        ["Bm",[71,73,74,78,76,74]],["G",[79,_,83,81,79,78]],["A",[76,78,76,73,71,69]],["D",[74,_,_,74,_,_]],
+ /* A' */["D",[74,76,78,81,78,76]],["G",[79,78,76,74,76,78]],["A",[76,74,73,76,_,81]],["D",[78,_,74,74,_,_]],
+        ["Bm",[71,73,74,78,76,74]],["G",[79,_,83,81,79,78]],["A",[76,73,76,79,78,76]],["D",[74,78,81,86,_,_]],
+ /* B */ ["Bm",[83,_,81,78,_,74]],["Fm",[73,_,76,78,_,81]],["G",[79,81,83,86,83,79]],["D",[78,_,_,74,76,78]],
+        ["Em",[79,_,76,71,_,76]],["A",[73,76,79,76,73,69]],["D",[74,78,81,78,74,78]],["A",[76,_,_,73,_,_]],
+ /* A' */["D",[74,76,78,81,78,76]],["G",[79,78,76,74,76,78]],["A",[76,74,73,76,_,81]],["D",[78,_,74,74,_,_]],
+        ["Bm",[71,73,74,78,76,74]],["G",[79,_,83,81,79,78]],["A",[76,73,76,79,78,76]],["D",[74,78,81,86,_,_]]];
+/* 音の長さ（次の音までの歩数） */
+const SONGLEN=SONG.map((bar,bi)=>bar[1].map((n,i)=>{if(n===null)return 0;let k=1;for(;k<12;k++){const j=i+k,b2=SONG[(bi+Math.floor(j/6))%SONG.length][1][j%6];if(b2!==null)break}return k}));
+SEQ.bpm=100;
+SEQ.play=(st,t)=>{const D=AU.bgmG,pos=st%6,bi=Math.floor(st/6)%SONG.length,lap=Math.floor(st/6/SONG.length),[cn,mel]=SONG[bi],c=CHD[cn],inB=bi>=16&&bi<24,sd=60/SEQ.bpm/4;
+ /* ベース：A は1拍目と4拍目、B は歩くように */
+ if(inB){const w=[c[0],null,c[1],c[2],null,c[1]][pos];if(w!==null)AU.tone(mtof(w-12),t,.22,{type:"triangle",v:.09,dest:D})}
+ else{if(pos===0)AU.tone(mtof(c[0]-12),t,.36,{type:"triangle",v:.1,dest:D});if(pos===3)AU.tone(mtof(c[2]-12),t,.3,{type:"triangle",v:.07,dest:D})}
+ /* 和音のきざみ（2周目以降は B で休む） */
+ if((pos===1||pos===4)&&!(inB&&lap%2===1))c.forEach(n=>AU.tone(mtof(n),t,.12,{type:"triangle",v:.016,dest:D}));
+ /* 旋律：1周目は笛（三角波）、2周目以降は交互にリード（矩形波）。最後の A' は3度下を重ねる */
+ const n=mel[pos];
+ if(n!==null){const d=Math.max(.12,SONGLEN[bi][pos]*sd*.92),flute=lap%2===0;
+  AU.tone(mtof(n),t,d,flute?{type:"triangle",v:.06,a:.02,dest:D}:{type:"square",v:.018,lp:2200,dest:D});
+  if(bi>=24&&lap>0){const below=[...c,c[0]+12,c[1]+12,c[2]+12,c[0]+24,c[1]+24,c[2]+24].filter(x=>x<n&&n-x<=5).pop();if(below)AU.tone(mtof(below),t,d,{type:"triangle",v:.025,a:.02,dest:D})}}
+ /* 打楽器：シェイカーと、B では太鼓 */
+ if(pos===0||(pos===3&&lap>0))AU.noise(t,.03,{v:pos===0?.022:.014,f:5000,type:"highpass",dest:D});
+ if(inB&&(pos===0||pos===3))AU.noise(t,.09,{v:.05,f:180,type:"lowpass",dest:D})};
+
 function audioStart(){AU.init();setTimeout(()=>{SEQ.start();AU.apply()},50)}
 addEventListener("pointerdown",audioStart);addEventListener("keydown",audioStart);
 try{if(JSON.parse(localStorage.getItem(KEY+"-snd"))===false)AU.on=false}catch(e){}
@@ -400,13 +426,35 @@ function render(){$("day").textContent=S.day+"日目";$("gold").textContent=S.go
  if(tab==="tavern"){const chs=["pro","c1","c2","c3","c4","c5","c6","end"];
   M.innerHTML=`<h2>これまでの物語</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chs.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
   <h2>仲間たち</h2><div class="grid">${CH.map(c=>{const a=S.advs.find(x=>x.ck===c.k);if(!a)return `<div class="adv"><div class="por sil"><img src="${advURL({cls:c.cls,look:c.look},4)}" alt=""></div><div><b>？？？</b><small>${RANKS[c.join][0]}ランクに上がると出会える</small></div></div>`;
-   return `<div class="adv">${por(a)}<div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><small>${c.bio}</small></div><div class="row" style="display:block;font-size:13px">${c.lines.slice(0,a.story||0).map(l=>`<div>${esc(l)}</div>`).join("")||`<span class="note">まだ多くを語らない。（いっしょに依頼を成功させると、少しずつ話してくれる）</span>`}${a.pq===2?`<div style="color:var(--gold)">${esc(c.pq.name)}：${esc(c.pq.end)}</div>`:""}</div></div>`}).join("")}</div>`}
+   return `<div class="adv">${por(a)}<div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><small>${c.bio}</small></div><div class="aff"><span class="hearts" title="親密度">${hearts(affLv(a),4)}</span><span>${AFF[affLv(a)]}</span><button class="sm" data-ch="${c.k}">くわしく ▶</button></div><div class="row" style="display:block;font-size:13px">${c.lines.slice(0,a.story||0).map(l=>`<div>${esc(l)}</div>`).join("")||`<span class="note">まだ多くを語らない。（いっしょに依頼を成功させると、少しずつ話してくれる）</span>`}${a.pq===2?`<div style="color:var(--gold)">${esc(c.pq.name)}：${esc(c.pq.end)}</div>`:""}</div></div>`}).join("")}</div>`}
  if(tab==="fac")M.innerHTML=`<p class="note">施設が増えると、1日の支出も少し増えます。</p><div class="grid">${Object.entries(FAC).map(([k,f])=>{const l=S.fac[k],max=l>=3;return `<div class="fac"><b>${f.n}</b><span class="pips">${[0,1,2].map(i=>`<i class="${i<l?"on":""}"></i>`).join("")}</span><p class="note">${f.d}</p><button class="sm" data-fac="${k}" ${max||S.gold<facCost(k)?"disabled":""}>${max?"最大":"増築する "+facCost(k)+"G"}</button></div>`}).join("")}</div>`;
  if(tab==="log")M.innerHTML=`<p class="note">成功 ${S.stats.ok}回・失敗 ${S.stats.ng}回・見つけたお宝 ${S.stats.treasure}個</p><div class="log">${S.log.slice(-120).reverse().map(l=>`<p class="${l.k||""}">${esc(l.t)}</p>`).join("")||"<p>まだ記録はありません。</p>"}</div>`}
 function addLog(t,k){S.log.push({t,k});if(S.log.length>300)S.log.splice(0,S.log.length-300)}
 let scene=null;
 /* 物語の依頼で転職したキャラは、その日の結果を閉じたあとにお祝いの画面を出す（保存はしない） */
 let promoQ=[];
+/* 仲間の親密度：いっしょに成功した依頼の数と物語の進み方から決める（保存データは増やさない） */
+const AFF=["出会ったばかり","打ち解けてきた","信頼している","物語の依頼が届いた","物語が完結した"];
+function affLv(a){return a.pq===2?4:a.pq===1?3:Math.min(2,a.story||0)}
+const hearts=(n,max)=>"♥".repeat(n)+"♡".repeat(max-n);
+function affNext(a,c){const q=a.quests||0,s=affLv(a);
+ if(s===0)return `あと${Math.max(1,3-q)}回いっしょに依頼を成功させると、自分のことを話してくれる。`;
+ if(s===1)return `あと${Math.max(1,6-q)}回いっしょに依頼を成功させると、もっと話してくれる。`;
+ if(s===2)return a.lv>=8?"もうすぐ、物語の依頼が届く。":`Lv8になると、物語の依頼が届く（いま Lv${a.lv}）。`;
+ if(s===3)return `掲示板の「${esc(c.pq.name)}」に${esc(a.name)}を連れていき、成功させよう。`;
+ return ""}
+function charHTML(k){const c=CH[CHK[k]],a=S.advs.find(x=>x.ck===k);if(!c||!a)return "";
+ const s=affLv(a),st=a.story||0;
+ const lines=c.lines.map((l,i)=>i<st?`<li>${esc(l)}</li>`:`<li class="d">？？？（いっしょに${[3,6][i]}回成功すると聞ける）</li>`).join("");
+ const pals=S.advs.filter(b=>b!==a).map(b=>[b,S.bond[bkey(a.id,b.id)]||0]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]);
+ const sc=Object.keys(SCENES).filter(id=>SCENES[id].l.some(l=>l[0]===k));
+ return `<div class="chd"><div class="chd-hd"><img class="face" src="faces/${k}_${s>=2?"smile":"normal"}.png" alt="${esc(a.name)}"><div><b>${esc(a.name)}</b> <span class="ctag" style="background:${CLS[a.cls].c}">${clsName(a)}</span><div class="d">Lv${a.lv}・いっしょに成功した依頼 ${a.quests||0}回</div><p>${c.bio}</p></div></div>
+ <h3>親密度</h3><p><span class="hearts">${hearts(s,4)}</span>　${AFF[s]}</p>${s<4?`<p class="d">${affNext(a,c)}</p>`:""}
+ <h3>打ち明け話</h3><ul>${lines}</ul>
+ <h3>${esc(c.pq.name)}</h3><p${a.pq===2?' style="color:var(--gold)"':' class="d"'}>${a.pq===2?esc(c.pq.end):a.pq===1?"依頼が掲示板に届いている。":"まだ届いていない。"}</p>
+ <h3>仲間との仲</h3>${pals.length?`<div class="bonds">${pals.map(([b,v])=>`<span>${v>=3?"♥ "+esc(b.name)+"（なかよし）":esc(b.name)+"（"+v+"/3）"}</span>`).join("")}</div>`:`<p class="d">まだ、いっしょに依頼をこなした仲間はいない。</p>`}
+ <h3>登場する物語</h3><div class="chd-sc">${sc.map(id=>S.story.seen.includes(id)?`<button class="sm" data-replay="${id}">${SCENES[id].t}</button>`:`<button class="sm" disabled>？？？</button>`).join("")}</div>
+ <div style="text-align:right;margin-top:12px"><button class="btn main">とじる</button></div></div>`}
 function promoHTML(a){const c=CH[CHK[a.ck]];return `<div style="text-align:center"><img class="promoimg" src="${advURL(a,7)}" alt="${esc(a.name)}（${CLS[a.cls].p}）"><h2 style="color:var(--ink);font-size:20px">${esc(a.name)}が${CLS[a.cls].p}になった！</h2><p>${c&&c.pq?esc(c.pq.end):"力が大きく上がりました。"}</p><button class="btn main">やったね</button></div>`}
 /* 会話の表情。SCENES の行を ["kai","せりふ","smile"] のように書くと、faces/kai_smile.png が出る（省略すると normal） */
 const FACE={normal:"ふつう",smile:"笑顔",sad:"かなしい",surprise:"おどろき",worry:"こまり",shy:"てれ"};
@@ -418,6 +466,7 @@ function sceneStep(){const sc=SCENES[scene.id],ln=sc.l[scene.i];const[who,t,ex]=
 function nextPending(){const id=S.story.pending.shift();save();if(id)playScene(id)}
 function showOv(h){$("ovBox").innerHTML=h;$("ov").classList.add("on");const b=$("ovBox").querySelector("button:last-of-type");if(b)b.focus()}
 $("ov").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.replay){playScene(b.dataset.replay);return}
  if(b.dataset.next!==undefined&&scene){scene.i++;if(scene.i<SCENES[scene.id].l.length){SE.page();sceneStep();return}scene=null;$("ov").classList.remove("on");render();if(S.story.pending.length)nextPending();return}
  if(b.id==="restart"){init();tab="board";selQ=null;party=[];promoQ=[]}
  if(promoQ.length){const a=S.advs.find(x=>x.id===promoQ.shift());if(a){render();SE.fanfare();showOv(promoHTML(a));return}}
@@ -465,7 +514,7 @@ $("nextBtn").addEventListener("click",()=>{if(S.over)return;SE.night();const out
  else extra=`<button class="btn main">${S.day}日目の朝へ${S.story.pending.length?"（物語がすすむ）":""}</button>`;
  save();showOv(rets.join("")+out.join("")+extra);
  setTimeout(()=>{if(ending||rankUp)SE.fanfare();else if(anyOk)SE.ok();else if(anyNg)SE.ng();if(anyT)setTimeout(()=>SE.treasure(),500);if(anyUp)setTimeout(()=>SE.lvup(),900);if(anyOk)setTimeout(()=>SE.coin(),300)},500)});
-$("main").addEventListener("click",e=>{const rp=e.target.closest("[data-replay]");if(rp){playScene(rp.dataset.replay);return}const pk=e.target.closest("[data-pk]");if(pk){const id=+pk.dataset.pk;if(party.includes(id))party=party.filter(x=>x!==id);else if(party.length<4)party.push(id);SE.pick();const st=$("main").scrollTop;render();$("main").scrollTop=st;return}
+$("main").addEventListener("click",e=>{const rp=e.target.closest("[data-replay]");if(rp){playScene(rp.dataset.replay);return}const chb=e.target.closest("[data-ch]");if(chb){SE.pick();showOv(charHTML(chb.dataset.ch));return}const pk=e.target.closest("[data-pk]");if(pk){const id=+pk.dataset.pk;if(party.includes(id))party=party.filter(x=>x!==id);else if(party.length<4)party.push(id);SE.pick();const st=$("main").scrollTop;render();$("main").scrollTop=st;return}
  const b=e.target.closest("button");if(!b||b.disabled)return;
  if(b.dataset.q){selQ=+b.dataset.q;party=[];SE.page();render();$("main").scrollTop=0}
  if(b.id==="cancel"){selQ=null;party=[];render()}
@@ -486,7 +535,7 @@ addEventListener("gm-save-request",()=>{try{save()}catch(e){}});
 <template id="gm-help-tpl"><h2>冒険者ギルド「暁の灯」</h2><p>姿を消した先代マスター・オルドに代わって、小さなギルド「暁の灯」を立て直しましょう。仲間たちと依頼をこなして評判を集め、昇格試験に合格するたびに物語が進み、新しい仲間と出会います。オルドの行方を追い、最後の大仕事へ。</p>
 <h3>遊び方</h3><ul><li>「依頼掲示板」でパーティを組み（最大4人）、冒険者を送り出します。成功の目安が％で出ます。</li><li>「次の日へ」で日が進みます。遠征中のパーティは、掲示板の上の道を進んでいきます。帰ってくると、夜の報告で結果が出ます。</li><li>毎日、給料と施設の維持費がかかります。3日続けて赤字になるとギルドはつぶれます。</li></ul>
 <h3>パーティの力</h3><ul><li>依頼ごとのおすすめの職業を入れると、力が上がります。職業がばらけているほど少し上がります。</li><li>いっしょに3回以上依頼を成功させた2人は「なかよし」になり、同じパーティだと力が5%上がります。</li><li>依頼から戻ると疲れがたまります。疲れていると力が落ちるので、休ませて回復させましょう（宿屋で回復が早くなります）。</li><li>「冒険者」タブで装備を強化できます。</li></ul>
-<h3>仲間と物語</h3><ul><li>仲間は8人です。最初の3人のほかは、ランクが上がるごとに物語の中で出会います。</li><li>いっしょに依頼を成功させるうちに、仲間は少しずつ自分のことを話してくれます。</li><li>Lv8になって依頼を6回成功させると、その仲間の「物語の依頼」が届きます。本人を連れて成功すると、上級職（騎士・賢者・司祭・忍者・狩人）になれます。</li><li>「仲間と物語」タブで、これまでの物語を読み返せます。</li></ul>
+<h3>仲間と物語</h3><ul><li>仲間は8人です。最初の3人のほかは、ランクが上がるごとに物語の中で出会います。</li><li>いっしょに依頼を成功させるうちに、仲間は少しずつ自分のことを話してくれます。</li><li>Lv8になって依頼を6回成功させると、その仲間の「物語の依頼」が届きます。本人を連れて成功すると、上級職（騎士・賢者・司祭・忍者・狩人）になれます。</li><li>「仲間と物語」タブで、これまでの物語を読み返せます。仲間の「くわしく」からは、親密度・打ち明け話・物語の依頼の進み具合・仲間どうしの仲と、その仲間が出てくる物語を見られます。</li></ul>
 <h3>ランクと昇格試験</h3><ul><li>評判が次のランクの基準に届くと、昇格試験の依頼が届きます。合格するとランクが上がり、より難しくて報酬の多い依頼が来るようになります。</li><li>試験に失敗しても、評判は下がらず、また受けられます。</li><li>依頼の成功時に、お宝や伝説の装備が見つかることがあります。</li></ul>
 <h3>施設</h3><ul><li>訓練場：待機中の冒険者が経験を積む。医務室：けがが早く治る。宿屋：疲れがよく取れる。</li><li>鍛冶屋：装備の強化が安くなり、上限も上がる。酒場：報酬の多い緊急の依頼が届きやすくなる。掲示板：依頼が増え、報酬も上がる。</li></ul>
 </template>
