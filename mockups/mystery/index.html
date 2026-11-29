@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>霧笛村の七日間（モックアップ）</title>
+<style id="gm-fit-css">
+:root{--gm-vw:1vw;--gm-vh:1dvh}
+html.gm-fit{height:100%;overflow:hidden;background:#111}
+html.gm-fit body{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;--gm-vw:12.8px;--gm-vh:7.2px}
+</style>
+<script id="gm-fit">
+(()=>{const W=1280,H=720,d=document.documentElement;if(!matchMedia("(pointer:fine)").matches)return;d.classList.add("gm-fit");
+const fit=()=>{const b=document.body;if(!b)return;const vw=innerWidth,vh=innerHeight,s=Math.min(vw/W,vh/H);b.style.transform="translate("+(vw-W*s)/2+"px,"+(vh-H*s)/2+"px) scale("+s+")"};
+addEventListener("resize",fit);document.addEventListener("DOMContentLoaded",fit)})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* 霧の灰青、紙の手帳、灯台の琥珀 */
+:root{--bg:#141a1f;--panel:#1d252c;--line:#33414b;--ink:#ebe6da;--mute:#9aa3a8;--amber:#f2b552;--paper:#efe6d2;--pink:#ff8a8a;--teal:#7fd1c4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "DotGothic16",system-ui,sans-serif;overflow:hidden;height:calc(100*var(--gm-vh));display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+#top{flex:none;display:flex;align-items:center;gap:14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#0e1317}
+#top h1{margin:0;font-size:18px;font-weight:400;color:var(--amber)}
+#top .tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 8px}
+#top .st{margin-left:auto;display:flex;gap:14px;align-items:center}
+#trust{color:var(--pink);letter-spacing:2px}
+#nbBtn{display:none}
+#wrap{flex:1;min-height:0;display:grid;grid-template-columns:1fr 380px}
+#stage{display:flex;flex-direction:column;min-height:0;padding:10px 12px;gap:8px}
+#places{flex:none;display:flex;gap:8px;flex-wrap:wrap}
+.pl{min-height:40px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--panel)}
+.pl.on{border-color:var(--amber);color:var(--amber)}
+#scene{flex:1;min-height:0;position:relative;border-radius:14px;overflow:hidden;border:2px solid var(--line);background:#222}
+#scene svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.hs{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;border-radius:50%;border:2px dashed #fff8;background:#fff1;font-size:18px;display:flex;align-items:center;justify-content:center}
+.hs:hover{background:#fff3;border-color:var(--amber)}
+.hs.found{border-style:solid;border-color:var(--teal);color:var(--teal);font-size:15px}
+.ppl{position:absolute;bottom:6%;display:flex;flex-direction:column;align-items:center;background:none;border:0;padding:0}
+.ppl svg{width:90px;height:150px;filter:drop-shadow(0 6px 6px #0008)}
+.ppl span{font-size:13px;background:#000a;border-radius:8px;padding:0 8px;margin-top:-4px}
+.ppl:hover svg{filter:drop-shadow(0 0 6px var(--amber))}
+#fog{position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 40%,#c9d4da22),radial-gradient(ellipse at 30% 80%,#c9d4da18,transparent 60%)}
+#dlg{flex:none;min-height:120px;border-radius:14px;border:2px solid var(--line);background:#0e1317ee;padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+#dlg .who{color:var(--amber);font-size:14px}
+#dlg .txt{flex:1}
+#dlg .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.b{min-height:40px;padding:4px 14px;border-radius:10px;border:2px solid var(--line);background:var(--panel)}
+.b:hover{border-color:var(--amber)}
+.b.main{background:var(--amber);color:#2a1a02;border-color:var(--amber)}
+.b:disabled{opacity:.4;cursor:default}
+/* 手帳 */
+#nb{display:flex;flex-direction:column;min-height:0;background:var(--paper);color:#2b2418;border-left:2px solid var(--line)}
+#tabs{flex:none;display:flex;border-bottom:2px solid #c9bc9e}
+#tabs button{flex:1;min-height:42px;border:0;background:none;color:#7a6c52;font-size:14px;position:relative}
+#tabs button.on{color:#2b2418;background:#fff6}
+#tabs button b{position:absolute;top:2px;right:4px;font-weight:400;font-size:12px;background:#c0392b;color:#fff;border-radius:999px;min-width:18px;line-height:18px}
+#page{flex:1;min-height:0;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.it{border-bottom:1px dashed #c9bc9e;padding-bottom:8px}
+.it .h{font-size:13px;color:#7a6c52}
+.it.new{background:#fff3c4;border-radius:6px;padding:6px}
+.it.solved{opacity:.55;text-decoration:line-through}
+.it .b{background:#2b2418;color:var(--paper);border-color:#2b2418;min-height:36px;font-size:13px;margin-top:4px}
+.empty{color:#7a6c52;font-size:13px}
+#nbfoot{flex:none;padding:8px 12px;border-top:2px solid #c9bc9e}
+#nbfoot .b{width:100%;background:#2b2418;color:var(--paper);border-color:#2b2418}
+/* 重ね画面 */
+.ov{position:fixed;inset:0;z-index:9;background:#000a;display:none;align-items:center;justify-content:center;padding:16px}
+html.gm-fit .ov{position:absolute}
+.ov.on{display:flex}
+.box{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px 18px;max-width:640px;width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.box h3{margin:0;font-weight:400;color:var(--amber);font-size:19px}
+.box p{margin:0}
+.opt{display:flex;flex-direction:column;gap:8px}
+.opt .b{text-align:left}
+.q{font-size:13px;color:var(--mute)}
+@media(max-width:760px) and (pointer:coarse),(max-width:760px) and (pointer:none){
+  #top{padding:6px 10px;gap:8px}#top .tag{display:none}
+  #top h1{font-size:15px;white-space:nowrap}#top .st{gap:8px;font-size:13px;white-space:nowrap}#top .st .b{min-height:36px;padding:2px 10px}
+  #nbBtn{display:inline-flex}
+  #wrap{grid-template-columns:1fr;position:relative}
+  #nb{position:absolute;inset:0;z-index:5;display:none;border-left:0}
+  #nb.open{display:flex}
+  .ppl svg{width:60px;height:100px}
+  #dlg{min-height:140px}
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>霧笛村の七日間</h1><span class="tag">モックアップ：第1話「灯台守の失踪」の入口</span>
+  <div class="st"><span id="timeT"></span><span>信用 <span id="trust"></span></span><button class="b" id="nbBtn">手帳</button></div>
+</div>
+<div id="wrap">
+  <section id="stage">
+    <div id="places"></div>
+    <div id="scene"></div>
+    <div id="dlg"><div class="who" id="who"></div><div class="txt" id="txt"></div><div class="acts" id="acts"></div></div>
+  </section>
+  <aside id="nb">
+    <div id="tabs"></div>
+    <div id="page"></div>
+    <div id="nbfoot"><button class="b" id="solveB" disabled>推理の場へ（わからないことを全部解く）</button></div>
+  </aside>
+</div>
+<div class="ov" id="ov"><div class="box" id="box"></div></div>
+
+<script>
+"use strict";
+let AC=null;
+function snd(f,d=.08,type="triangle",v=.05){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+const $=id=>document.getElementById(id);
+const TIMES=["朝","昼","夕","夜"];
+
+// ---- 人物（顔は描かず、姿の影だけ）----
+const PEOPLE={
+  go:{n:"漁師 ゴウ",col:"#5a7a96",hat:"#3b4f61",at:{harbor:[0,1],tavern:[2,3]}},
+  mina:{n:"酒場の女将 ミナ",col:"#9a5a6e",hat:"#5e3040",at:{tavern:[0,1,2,3]}},
+};
+function personSVG(p){return`<svg viewBox="0 0 90 150"><circle cx="45" cy="30" r="18" fill="#d9c3a3"/><path d="M27 24 Q45 2 63 24 Q54 16 45 16 Q36 16 27 24Z" fill="${p.hat}"/><path d="M16 150 L22 66 Q45 50 68 66 L74 150Z" fill="${p.col}"/></svg>`}
+
+// ---- 場所 ----
+const PLACES={
+  light:{n:"灯台",bg:`<rect width="100" height="60" fill="#2a3540"/><rect y="60" width="100" height="40" fill="#3a3027"/><rect x="8" y="10" width="40" height="34" fill="#5d7f93" opacity=".5"/><path d="M8 27 H48 M28 10 V44" stroke="#3a3027" stroke-width="1.5"/><ellipse cx="34" cy="38" rx="10" ry="2" fill="#c9d4da" opacity=".5"/><rect x="58" y="50" width="30" height="14" fill="#5a4330"/><rect x="60" y="64" width="3" height="18" fill="#5a4330"/><rect x="83" y="64" width="3" height="18" fill="#5a4330"/><rect x="66" y="34" width="10" height="16" fill="#8a7a5a"/><path d="M66 34 Q71 26 76 34" fill="#c9b27a"/><rect x="0" y="0" width="6" height="100" fill="#1d252c"/>`,
+    spots:[{id:"desk",x:76,y:50,t:"机の上",ev:"bill"},{id:"lamp",x:71,y:30,t:"灯台のランプ",ev:"lamp"},{id:"win",x:28,y:26,t:"窓",ev:"island"}]},
+  harbor:{n:"港",bg:`<rect width="100" height="55" fill="#4a5a66"/><rect y="55" width="100" height="45" fill="#2b4150"/><path d="M0 62 Q25 58 50 62 T100 62" stroke="#6d8796" fill="none"/><rect x="0" y="50" width="45" height="8" fill="#5a4330"/><rect x="10" y="58" width="2" height="20" fill="#5a4330"/><rect x="30" y="58" width="2" height="20" fill="#5a4330"/><path d="M58 70 Q68 76 80 70 L78 66 H60Z" fill="#6b4a2f"/><rect x="44" y="44" width="2" height="10" fill="#8a7a5a"/><ellipse cx="80" cy="20" rx="6" ry="3" fill="#c9d4da" opacity=".3"/>`,
+    spots:[{id:"boots",x:20,y:46,t:"桟橋のすみ",ev:"boots"},{id:"post",x:45,y:42,t:"船をつなぐ杭",ev:"rope"}]},
+  tavern:{n:"酒場「潮騒」",bg:`<rect width="100" height="100" fill="#3b2a20"/><rect y="66" width="100" height="34" fill="#2a1d16"/><rect x="0" y="58" width="100" height="8" fill="#6b4a2f"/><rect x="66" y="14" width="22" height="26" fill="#d9c9a3" opacity=".8"/><path d="M69 20 H85 M69 25 H85 M69 30 H80" stroke="#6b4a2f" stroke-width="1"/><circle cx="20" cy="18" r="6" fill="#f2b552" opacity=".7"/><circle cx="20" cy="18" r="14" fill="#f2b552" opacity=".12"/>`,
+    spots:[{id:"notice",x:77,y:27,t:"壁の張り紙",ev:"legend"}]},
+};
+
+// ---- 証拠・証言・わからないこと ----
+const EV={
+  bill:{n:"酒場のつけ",d:"酒場「潮騒」のつけの紙。昨日の日付で「ハル様」と書いてある。"},
+  lamp:{n:"燃料の残ったランプ",d:"灯台のランプの燃料は満タンだった。燃料切れで消えたのではない。"},
+  island:{n:"窓から見える島",d:"窓の正面に、沖の「霧の島」が見える。この窓は島を見るためにあるようだ。"},
+  boots:{n:"濡れた長靴",d:"「ゴウ」と名前の入った長靴。灯台へ続く坂の赤土がこびりついている。"},
+  rope:{n:"ほどかれた綱",d:"小舟が1艘たりない。綱は切られておらず、きちんとほどかれていた。"},
+  legend:{n:"霧の島の言い伝え",d:"張り紙「霧笛が三度鳴る夜、霧の島に灯がともる。見た者は島に呼ばれる」"},
+};
+const TS={
+  go1:{who:"go",t:"昨夜は日が暮れる前に家へ帰った。朝まで一歩も外へ出ちゃいねえ。",lie:"boots",
+    ok:"……わかったよ。夜中に灯台の明かりが消えてたんだ。気になって坂を上ったら、ハルがひとりで港の方へ下りていくのが見えた。",gives:"go3",solves:"q2"},
+  go2:{who:"go",t:"ハルは真面目な男だ。灯台の明かりを消すなんて、ありえねえ。"},
+  go3:{who:"go",t:"夜中、ハルはひとりで港へ下りていった。誰かに連れられていたわけじゃない。"},
+  mina1:{who:"mina",t:"ハルさん？　昨日は店に来なかったわよ。",lie:"bill",
+    ok:"……口止めされてたの。ハルさん、昨日ここで言ってた。「霧の島に毎晩、灯がともってる。誰がともしてるのか確かめに行く」って。",gives:"mina3",solves:"q3"},
+  mina2:{who:"mina",t:"張り紙の言い伝え？　村の年寄りしか信じてないわ。",need:"legend"},
+  mina3:{who:"mina",t:"ハルさんは「霧の島の灯を確かめに行く」と言っていた。"},
+};
+const QS={
+  q1:{t:"ハルさんは、どこへ消えた？",auto:["q2","q3"]},
+  q2:{t:"ゴウさんは、昨夜なにを見た？"},
+  q3:{t:"ハルさんは、昨日だれかと話していた？"},
+};
+const TALK={
+  go:{first:["……新しい判事さんか。ハルのことだろ。","go1"],next:["go2"]},
+  mina:{first:["いらっしゃい。灯台のハルさんを探してるんですって？","mina1"],next:["mina2"]},
+};
+
+// ---- 状態 ----
+let G={day:1,time:0,trust:3,place:"light",found:[],ts:[],qs:["q1","q2","q3"],solved:[],talked:{},newT:{},tab:"q"};
+function addEv(id){if(!G.found.includes(id)){G.found.push(id);G.newT.e=1}}
+function addTs(id){if(!G.ts.includes(id)){G.ts.push(id);G.newT.t=1}}
+
+function say(who,txt,acts=[]){$("who").textContent=who;$("txt").textContent=txt;$("acts").innerHTML="";acts.forEach(([l,f,main])=>{const b=document.createElement("button");b.className="b"+(main?" main":"");b.textContent=l;b.onclick=f;$("acts").appendChild(b)})}
+function here(){return Object.entries(PEOPLE).filter(([k,p])=>(p.at[G.place]||[]).includes(G.time)).map(([k])=>k)}
+
+function render(){
+  $("timeT").textContent=`${G.day}日目・${TIMES[G.time]}`;
+  $("trust").textContent="◆".repeat(G.trust)+"◇".repeat(3-G.trust);
+  $("places").innerHTML=Object.entries(PLACES).map(([k,p])=>`<button class="pl ${k===G.place?"on":""}" data-k="${k}">${p.n}</button>`).join("")+`<span class="q" style="align-self:center">移動すると時間が進みます</span>`;
+  document.querySelectorAll(".pl").forEach(b=>b.onclick=()=>move(b.dataset.k));
+  const P=PLACES[G.place],dark=G.time>=2;
+  let h=`<svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none">${P.bg}${dark?`<rect width="100" height="100" fill="#0a1020" opacity="${G.time===3?.5:.3}"/>`:""}</svg><div id="fog"></div>`;
+  P.spots.forEach(s=>{const f=G.found.includes(s.ev);h+=`<button class="hs ${f?"found":""}" style="left:${s.x}%;top:${s.y}%" data-s="${s.id}" title="${s.t}">${f?"✓":"？"}</button>`});
+  here().forEach((k,i,a)=>{h+=`<button class="ppl" data-p="${k}" style="left:${a.length===1?40:25+i*30}%">${personSVG(PEOPLE[k])}<span>${PEOPLE[k].n}</span></button>`});
+  $("scene").innerHTML=h;
+  document.querySelectorAll(".hs").forEach(b=>b.onclick=()=>inspect(P.spots.find(s=>s.id===b.dataset.s)));
+  document.querySelectorAll(".ppl").forEach(b=>b.onclick=()=>talk(b.dataset.p));
+  renderNB();
+}
+function renderNB(){
+  const tabs=[["q","わからないこと"],["t","証言"],["e","証拠"]];
+  $("tabs").innerHTML=tabs.map(([k,l])=>`<button class="${G.tab===k?"on":""}" data-k="${k}">${l}${G.newT[k]?"<b>!</b>":""}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{G.tab=b.dataset.k;delete G.newT[G.tab];renderNB()});
+  let h="";
+  if(G.tab==="q")h=G.qs.map(q=>`<div class="it ${G.solved.includes(q)?"solved":""}">${QS[q].t}</div>`).join("")+`<p class="empty">証言と食いちがう証拠を見つけたら、証言のページで「つきつける」。</p>`;
+  if(G.tab==="t")h=G.ts.length?G.ts.slice().reverse().map(id=>{const T=TS[id],done=G.solved.includes(T.solves);return`<div class="it"><div class="h">${PEOPLE[T.who].n}</div>「${T.t}」${T.lie&&!done?`<br><button class="b" data-t="${id}">証拠をつきつける</button>`:done?`<div class="h">→ 本当のことを話してくれた</div>`:""}</div>`}).join(""):`<p class="empty">まだ証言がない。村の人と話してみよう。</p>`;
+  if(G.tab==="e")h=G.found.length?G.found.slice().reverse().map(id=>`<div class="it"><div class="h">${EV[id].n}</div>${EV[id].d}</div>`).join(""):`<p class="empty">まだ証拠がない。場所の「？」を調べてみよう。</p>`;
+  $("page").innerHTML=h;
+  document.querySelectorAll("#page [data-t]").forEach(b=>b.onclick=()=>present(b.dataset.t));
+  const q1=QS.q1.auto.every(q=>G.solved.includes(q));
+  $("solveB").disabled=!q1;
+  $("nbBtn").textContent="手帳"+(Object.keys(G.newT).length?" !":"");
+}
+function move(k){if(k===G.place)return;G.place=k;G.time++;snd(330);
+  if(G.time>3){G.time=0;G.day++;G.trust=3;say("",`${G.day}日目の朝になった。霧はまだ晴れない。（信用が元にもどった）`)}
+  else say("",`${PLACES[k].n}へ来た。${here().length?"":"今はだれもいないようだ。"}`);render()}
+function inspect(s){
+  if(G.found.includes(s.ev)){say(s.t,EV[s.ev].d);return}
+  addEv(s.ev);snd(880,.12);say(s.t,EV[s.ev].d+"　（手帳の「証拠」に書きこんだ）");render()}
+function talk(k){
+  snd(520,.05);const tk=TALK[k];
+  if(!G.talked[k]){G.talked[k]=1;addTs(tk.first[1]);say(PEOPLE[k].n,"「"+tk.first[0]+"」「"+TS[tk.first[1]].t+"」　（手帳の「証言」に書きこんだ）");render();return}
+  const extra=tk.next.filter(id=>!TS[id].need||G.found.includes(TS[id].need));
+  const id=extra.find(i=>!G.ts.includes(i))||extra[0];
+  if(id){addTs(id);say(PEOPLE[k].n,"「"+TS[id].t+"」");render()}
+}
+function present(tid){
+  const T=TS[tid];
+  if(!G.found.length){modal(`<h3>つきつける</h3><p>まだ証拠を持っていない。</p><button class="b" onclick="closeM()">もどる</button>`);return}
+  modal(`<h3>どの証拠をつきつける？</h3><p class="q">${PEOPLE[T.who].n}「${T.t}」</p><div class="opt">${G.found.map(e=>`<button class="b" data-e="${e}">${EV[e].n}　<span class="q">${EV[e].d}</span></button>`).join("")}</div><button class="b" onclick="closeM()">やめる</button>`);
+  document.querySelectorAll("#box [data-e]").forEach(b=>b.onclick=()=>{closeM();
+    if(b.dataset.e===T.lie){snd(660,.1);setTimeout(()=>snd(990,.2),100);G.solved.push(T.solves);addTs(T.gives);G.newT.q=1;
+      if(!PEOPLE[T.who].at[G.place]?.includes(G.time)){}
+      say(PEOPLE[T.who].n,"「"+T.ok+"」")}
+    else{G.trust--;snd(150,.25,"sawtooth");
+      if(G.trust<=0){G.trust=3;G.time=0;G.day++;say("",`「……もう話すことはないよ」　信用をなくし、今日の聞きこみは打ち切りになった。${G.day}日目の朝からやり直す。`)}
+      else say(PEOPLE[T.who].n,"「それがどうしたっていうんだ？」　（食いちがいではなかった。信用が1つ減った）")}
+    render()});
+}
+// ---- 推理の場 ----
+const FINAL=[
+  {q:"ハルさんは、どうやって村を出た？",o:["誰かに連れ去られた","自分で小舟の綱をほどいて、ひとりで海へ出た","歩いて山を越えた"],a:1,why:"ゴウさんの証言（ひとりで港へ）と、ほどかれた綱"},
+  {q:"ハルさんは、どこへ向かった？",o:["となりの港町","灯台の地下","沖の霧の島"],a:2,why:"ミナさんの証言と、島を見るための窓"},
+  {q:"ハルさんは、なぜ灯台の明かりを消した？",o:["燃料が切れたから","島の灯を見るため。灯台が明るいと、遠くの小さな灯が見えない","誰かにおどされたから"],a:1,why:"燃料は満タンだった"},
+];
+function finalScene(i=0){
+  if(i>=FINAL.length){snd(784,.3);modal(`<h3>第1話「灯台守の失踪」　解決</h3>
+    <p>ハルは自分で灯台の明かりを消した。霧の島にともる小さな灯を、はっきり見るために。そして夜明け前、ひとりで小舟を出した。</p>
+    <p>翌朝、村の霧笛が三度鳴った。——言い伝えでは、島に灯がともる夜のしるしだ。</p>
+    <p class="q">本番では、このあと第2話「祭りの夜の盗難」へ。第3話で、霧の島の灯の正体がわかります。</p>
+    <p class="q">評価：見つけた証拠 ${G.found.length}/6、残った信用 ${G.trust}/3、かかった日数 ${G.day}日</p>
+    <button class="b main" onclick="location.reload()">はじめから</button>`);return}
+  const F=FINAL[i];
+  modal(`<h3>推理の場　${i+1}/${FINAL.length}</h3><p>${F.q}</p><div class="opt">${F.o.map((o,j)=>`<button class="b" data-j="${j}">${o}</button>`).join("")}</div><p class="q" id="fb"></p>`);
+  document.querySelectorAll("#box [data-j]").forEach(b=>b.onclick=()=>{
+    if(+b.dataset.j===F.a){snd(880,.15);finalScene(i+1)}
+    else{G.trust=Math.max(0,G.trust-1);render();snd(150,.25,"sawtooth");$("fb").textContent=`ちがうようだ。手がかり：${F.why}（信用が1つ減った）`}});
+}
+$("solveB").onclick=()=>{$("nb").classList.remove("open");finalScene()};
+$("nbBtn").onclick=()=>$("nb").classList.toggle("open");
+function modal(h){$("box").innerHTML=h;$("ov").classList.add("on")}
+function closeM(){$("ov").classList.remove("on")}
+window.closeM=closeM;
+
+render();
+say("巡回判事（あなた）","霧笛村に着いた夜、灯台の明かりが消え、灯台守のハルが姿を消した。まずは灯台を調べ、港や酒場で話を聞こう。　（画面の「？」を押すと調べられる。人を押すと話せる）");
+</script>
+</body>
+</html>

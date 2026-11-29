@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星降りの巡礼（モックアップ）</title>
+<style id="gm-fit-css">
+:root{--gm-vw:1vw;--gm-vh:1dvh}
+html.gm-fit{height:100%;overflow:hidden;background:#111}
+html.gm-fit body{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;--gm-vw:12.8px;--gm-vh:7.2px}
+</style>
+<script id="gm-fit">
+(()=>{const W=1280,H=720,d=document.documentElement;if(!matchMedia("(pointer:fine)").matches)return;d.classList.add("gm-fit");
+const fit=()=>{const b=document.body;if(!b)return;const vw=innerWidth,vh=innerHeight,s=Math.min(vw/W,vh/H);b.style.transform="translate("+(vw-W*s)/2+"px,"+(vh-H*s)/2+"px) scale("+s+")"};
+addEventListener("resize",fit);document.addEventListener("DOMContentLoaded",fit)})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* 夜空の藍、星の金、攻撃の紅、守りの青、技の緑 */
+:root{--bg:#0d1020;--panel:#161a2e;--line:#2c3252;--ink:#ece8dc;--mute:#9a98a8;--gold:#ffd36b;--red:#ff6b6b;--blue:#6bb8ff;--green:#7be0a0;--hp:#ff5d73}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1d2447 0%,var(--bg) 70%);color:var(--ink);font:15px/1.5 "DotGothic16",system-ui,sans-serif;overflow:hidden;height:calc(100*var(--gm-vh));display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#top{display:flex;align-items:center;gap:16px;padding:8px 16px;background:#0a0d1acc;border-bottom:1px solid var(--line);flex:none}
+#top h1{font-size:18px;font-weight:400;margin:0;color:var(--gold)}
+#top .tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 8px}
+#top .st{margin-left:auto;display:flex;gap:16px;font-size:15px}
+#top .st b{font-weight:400}
+#main{flex:1;min-height:0;position:relative;overflow:hidden}
+.scr{position:absolute;inset:0;display:none;flex-direction:column}
+.scr.on{display:flex}
+.btn{min-height:44px;padding:6px 18px;border-radius:12px;border:2px solid var(--line);background:var(--panel)}
+.btn:hover{border-color:var(--gold)}
+.btn.main{background:var(--gold);color:#231a05;border-color:var(--gold)}
+.btn:disabled{opacity:.4;cursor:default}
+/* タイトル */
+#title{align-items:center;justify-content:center;gap:16px;text-align:center;padding:16px}
+#title h2{font-size:44px;font-weight:400;margin:0;color:var(--gold);letter-spacing:.1em}
+#title p{margin:0;color:var(--mute);max-width:560px}
+.stars{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.stars i{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;opacity:.6}
+/* 地図 */
+#map{padding:12px 16px;gap:8px}
+#map .head{display:flex;justify-content:space-between;align-items:baseline;flex:none}
+#map .head h2{margin:0;font-size:20px;font-weight:400}
+#map .head span{color:var(--mute);font-size:13px}
+#mapwrap{flex:1;min-height:0;position:relative}
+#mapsvg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;border:2px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;gap:0;line-height:1.2}
+.node .ic{font-size:24px}
+.node.can{border-color:var(--gold);box-shadow:0 0 0 4px #ffd36b33;animation:pulse 1.4s infinite}
+.node.done{opacity:.45}
+.node.cur{border-color:#fff}
+.node:disabled{cursor:default}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #ffd36b11}}
+#legend{flex:none;font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap}
+/* 戦い */
+#battle{padding:8px 16px 10px}
+#field{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.4fr;align-items:center;gap:16px}
+.unit{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.foes{display:flex;justify-content:center;gap:28px;align-items:flex-end}
+.foe{cursor:default}
+.foe.target{cursor:pointer}
+.foe.target .body{outline:3px dashed var(--red);outline-offset:6px;border-radius:16px}
+.foe.dead{opacity:.15;pointer-events:none}
+.intent{min-height:26px;font-size:15px;padding:0 10px;border-radius:999px;background:#0008;border:1px solid var(--line);white-space:nowrap}
+.intent.atk{color:var(--red)}.intent.def{color:var(--blue)}.intent.buf{color:var(--gold)}
+.body{width:160px;height:160px;display:flex;align-items:center;justify-content:center}
+.body svg{width:100%;height:100%}
+.bar{width:130px;height:12px;background:#0008;border-radius:6px;overflow:hidden;border:1px solid var(--line);position:relative}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--hp);transition:width .25s}
+.nums{font-size:13px;display:flex;gap:8px;align-items:center}
+.blk{color:var(--blue)}
+.nm{font-size:14px}
+.hit{animation:hit .3s}
+@keyframes hit{30%{transform:translateX(-6px);filter:brightness(2)}60%{transform:translateX(6px)}}
+.pop{position:absolute;top:30px;font-size:22px;color:var(--red);pointer-events:none;animation:pop .8s forwards;text-shadow:0 2px 0 #000}
+.pop.b{color:var(--blue)}
+@keyframes pop{to{transform:translateY(-40px);opacity:0}}
+#me{flex-direction:row;gap:14px;justify-content:center}
+#me .body{width:150px;height:150px}
+#bottom{flex:none;display:flex;gap:12px;align-items:flex-end}
+#energy{flex:none;width:76px;height:76px;border-radius:50%;background:radial-gradient(#ffe7a3,#e4a72c);color:#231a05;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;box-shadow:0 0 18px #ffd36b66}
+#energy small{font-size:12px}
+#hand{flex:1;display:flex;justify-content:center;gap:8px;min-height:176px;align-items:flex-end}
+.card{width:118px;height:168px;border-radius:12px;border:2px solid var(--c,#666);background:linear-gradient(#1f2440,#141830);padding:6px 7px;display:flex;flex-direction:column;gap:4px;text-align:left;transition:transform .12s;position:relative;flex:none}
+.card:hover:not(:disabled){transform:translateY(-10px)}
+.card.sel{transform:translateY(-18px);box-shadow:0 0 0 3px var(--gold)}
+.card:disabled{opacity:.45;cursor:default}
+.card .cost{position:absolute;left:-8px;top:-8px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:#231a05;display:flex;align-items:center;justify-content:center;font-size:15px}
+.card .cn{font-size:15px;padding-left:16px;line-height:1.25}
+.card .art{height:44px;border-radius:6px;background:var(--c);opacity:.25}
+.card .ct{font-size:12px;color:var(--mute)}
+.card .cd{font-size:13px;line-height:1.4}
+.card.red{--c:var(--red)}.card.blue{--c:var(--blue)}.card.green{--c:var(--green)}
+#side{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch;width:130px}
+#side .pile{font-size:13px;color:var(--mute);text-align:center}
+#log{position:absolute;left:16px;top:8px;font-size:13px;color:var(--mute);max-width:320px}
+#hint{text-align:center;font-size:13px;color:var(--gold);min-height:20px;flex:none}
+/* 重ね画面 */
+.ov{position:absolute;inset:0;background:#05071299;display:none;align-items:center;justify-content:center;z-index:5;padding:16px}
+.ov.on{display:flex}
+.box{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px 22px;max-width:760px;width:100%;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+.box h3{margin:0;font-size:20px;font-weight:400;color:var(--gold)}
+.box p{margin:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.talk{display:flex;gap:12px;align-items:flex-start;background:#0006;border-radius:12px;padding:10px 12px}
+.talk .who{flex:none;width:52px;height:52px}
+.talk .who svg{width:100%;height:100%}
+.talk b{font-weight:400;color:var(--gold);display:block;font-size:13px}
+.lock{opacity:.5}
+@media(max-width:700px) and (pointer:coarse),(max-width:700px) and (pointer:none){
+  #top{gap:8px;padding:6px 10px;flex-wrap:wrap}
+  #top .tag{display:none}
+  #top .st{gap:10px;font-size:13px}
+  #field{grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:6px}
+  #me{order:2}
+  .foes{gap:10px}
+  .body{width:76px;height:76px}#me .body{width:64px;height:64px}
+  .bar{width:90px}
+  #battle{padding:6px 8px}
+  #bottom{flex-wrap:wrap}
+  #hand{order:3;width:100%;flex:none;justify-content:flex-start;overflow-x:auto;min-height:150px;padding-top:20px;gap:6px}
+  .card{width:96px;height:132px}
+  .card .art{display:none}
+  #energy{width:56px;height:56px;font-size:20px}
+  #side{flex-direction:row;width:auto;flex:1;align-items:center}
+  #log{display:none}
+  .node{width:58px;height:58px;font-size:12px}.node .ic{font-size:18px}
+  #title h2{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>星降りの巡礼</h1><span class="tag">モックアップ：第1章 ふもとの森</span>
+  <div class="st"><span>体力 <b id="hpT" style="color:var(--hp)"></b></span><span>山札 <b id="deckT"></b>枚</span><span>星のかけら <b id="shardT" style="color:var(--gold)"></b></span></div>
+</div>
+<div id="main">
+  <div class="stars" id="stars"></div>
+
+  <section class="scr on" id="title">
+    <h2>星降りの巡礼</h2>
+    <p>夜空から星が消えはじめた。星読みの見習いは、落ちた星のかけらを拾いながら、空にいちばん近い山「天頂」をめざす。</p>
+    <p style="font-size:13px">このモックアップでは、第1章（地図・戦い・カード選び・休憩所・できごと・ボス）を最後まで遊べます。</p>
+    <button class="btn main" id="startB">旅に出る</button>
+  </section>
+
+  <section class="scr" id="map">
+    <div class="head"><h2>第1章　ふもとの森</h2><span>光っているマスを選んで進みます（下から上へ）</span></div>
+    <div id="mapwrap"><svg id="mapsvg"></svg></div>
+    <div id="legend"><span>⚔ 戦い</span><span>☠ 強敵</span><span>✧ できごと</span><span>🔥 休憩所</span><span>♛ ボス</span></div>
+  </section>
+
+  <section class="scr" id="battle">
+    <div id="log"></div>
+    <div id="field">
+      <div class="unit" id="me"></div>
+      <div class="foes" id="foes"></div>
+    </div>
+    <div id="hint"></div>
+    <div id="bottom">
+      <div id="energy"><span id="enT">3</span><small>灯</small></div>
+      <div id="hand"></div>
+      <div id="side">
+        <div class="pile" id="pileT"></div>
+        <button class="btn main" id="endB">ターン終了</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="ov" id="ov"><div class="box" id="box"></div></div>
+</div>
+
+<script>
+"use strict";
+// ---- 音（Web Audio で合成。最初の操作で鳴り始める）----
+let AC=null;
+function snd(f,d=.08,type="square",v=.05){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+// ---- 星空 ----
+(()=>{const s=document.getElementById("stars");for(let i=0;i<60;i++){const e=document.createElement("i");e.style.left=Math.random()*100+"%";e.style.top=Math.random()*100+"%";e.style.opacity=.2+Math.random()*.6;s.appendChild(e)}})();
+
+// ---- カード ----
+const CARDS={
+  slash:{n:"斬る",c:1,col:"red",t:"攻撃",d:u=>`敵1体に ${6+u*3} ダメージ`,tg:1,f:(u,s,tg)=>hitFoe(tg,6+u*3)},
+  guard:{n:"守る",c:1,col:"blue",t:"守り",d:u=>`守り ${5+u*3}`,f:u=>addBlock(5+u*3)},
+  star:{n:"流れ星",c:2,col:"red",t:"攻撃",d:u=>`敵全体に ${7+u*3} ダメージ`,f:u=>foes.forEach((e,i)=>e.hp>0&&hitFoe(i,7+u*3))},
+  kindle:{n:"灯をともす",c:0,col:"green",t:"技",d:u=>`灯 +1、カードを ${1+u} 枚引く`,f:u=>{energy++;draw(1+u)}},
+  bash:{n:"盾うち",c:1,col:"blue",t:"守り",d:u=>`守り ${4+u*2}、敵1体に ${4+u*2} ダメージ`,tg:1,f:(u,s,tg)=>{addBlock(4+u*2);hitFoe(tg,4+u*2)}},
+  twin:{n:"重ね斬り",c:1,col:"red",t:"攻撃",d:u=>`敵1体に ${4+u*2} ダメージを2回`,tg:1,f:(u,s,tg)=>{hitFoe(tg,4+u*2);hitFoe(tg,4+u*2)}},
+  insight:{n:"見切り",c:1,col:"green",t:"技",d:u=>`カードを ${2+u} 枚引く`,f:u=>draw(2+u)},
+  wall:{n:"星の帳",c:2,col:"blue",t:"守り",d:u=>`守り ${12+u*4}`,f:u=>addBlock(12+u*4)},
+};
+const REWARD_POOL=["star","kindle","bash","twin","insight","wall"];
+
+// ---- 敵（「次にすること」を順にくり返す）----
+const FOES={
+  fox:{n:"影ぎつね",hp:22,col:"#9b7bff",shape:"fox",acts:[{k:"atk",v:7},{k:"def",v:6,a:3},{k:"atk",v:5,x:2}]},
+  moss:{n:"苔むし",hp:15,col:"#6fbf73",shape:"moss",acts:[{k:"atk",v:5},{k:"def",v:8},{k:"atk",v:6}]},
+  owl:{n:"夜ふくろう",hp:26,col:"#c9a26b",shape:"owl",acts:[{k:"buf",v:2},{k:"atk",v:6},{k:"atk",v:4,x:2}]},
+  boss:{n:"古木のぬし",hp:70,col:"#b07a4a",shape:"tree",acts:[{k:"atk",v:12},{k:"def",v:10},{k:"buf",v:3},{k:"atk",v:7,x:2}]},
+};
+function foeSVG(shape,col){
+  const s={
+    fox:`<path d="M20 90 Q30 40 50 50 L40 18 L62 44 Q80 40 92 58 L106 30 L102 70 Q110 96 70 104 Q30 108 20 90Z" fill="${col}"/><path d="M14 92 Q-2 70 10 56 Q16 80 30 88Z" fill="${col}" opacity=".7"/>`,
+    moss:`<ellipse cx="60" cy="82" rx="46" ry="26" fill="${col}"/><circle cx="36" cy="64" r="18" fill="${col}"/><circle cx="64" cy="56" r="22" fill="${col}"/><circle cx="88" cy="68" r="16" fill="${col}"/>`,
+    owl:`<ellipse cx="60" cy="70" rx="34" ry="40" fill="${col}"/><path d="M30 38 L38 18 L50 34Z M90 38 L82 18 L70 34Z" fill="${col}"/><path d="M60 64 L54 76 L66 76Z" fill="#0006"/>`,
+    tree:`<rect x="44" y="40" width="34" height="74" rx="8" fill="${col}"/><circle cx="40" cy="36" r="26" fill="#4d7a3a"/><circle cx="82" cy="34" r="28" fill="#4d7a3a"/><circle cx="60" cy="18" r="22" fill="#5c8c45"/><path d="M44 110 L26 118 M78 110 L96 118" stroke="${col}" stroke-width="8"/>`,
+    hero:`<circle cx="60" cy="30" r="17" fill="#e9d3b4"/><path d="M38 116 L44 58 Q60 46 76 58 L82 116Z" fill="#3e5aa8"/><path d="M42 24 Q60 0 78 24 Q70 14 60 14 Q50 14 42 24Z" fill="#2b2b44"/><path d="M84 60 L98 40" stroke="${"#ffd36b"}" stroke-width="5"/><circle cx="99" cy="38" r="6" fill="#ffd36b"/>`,
+    ally:`<circle cx="60" cy="30" r="17" fill="#e2c19a"/><path d="M38 116 L44 58 Q60 46 76 58 L82 116Z" fill="#8a3e3e"/><path d="M42 26 Q48 6 72 10 Q80 16 78 28 Q66 18 42 26Z" fill="#c26a2a"/>`,
+  }[shape];
+  return `<svg viewBox="0 0 120 120">${s}</svg>`;
+}
+
+// ---- 状態 ----
+let S={hp:50,max:50,shards:0,deck:[],node:null,done:[]};
+let foes=[],hand=[],drawP=[],discP=[],energy=3,block=0,sel=-1,turn=0,busy=false,nodeKind="";
+const $=id=>document.getElementById(id);
+function newDeck(){S.deck=[];for(let i=0;i<5;i++)S.deck.push({id:"slash",u:0});for(let i=0;i<4;i++)S.deck.push({id:"guard",u:0});S.deck.push({id:"kindle",u:0})}
+function topBar(){$("hpT").textContent=S.hp+"/"+S.max;$("deckT").textContent=S.deck.length;$("shardT").textContent=S.shards}
+function show(id){document.querySelectorAll(".scr").forEach(e=>e.classList.toggle("on",e.id===id))}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function cname(c){return CARDS[c.id].n+(c.u?"+":"")}
+
+// ---- 地図 ----
+const MAP=[
+  {id:"a",r:0,x:.5,k:"fight",foes:["fox"],to:["b","c"]},
+  {id:"b",r:1,x:.3,k:"fight",foes:["moss","moss"],to:["d","e"]},
+  {id:"c",r:1,x:.7,k:"event",to:["e","f"]},
+  {id:"d",r:2,x:.18,k:"rest",to:["g"]},
+  {id:"e",r:2,x:.5,k:"fight",foes:["owl"],to:["g","h"]},
+  {id:"f",r:2,x:.82,k:"elite",foes:["fox","owl"],to:["h"]},
+  {id:"g",r:3,x:.32,k:"rest",to:["z"]},
+  {id:"h",r:3,x:.68,k:"event",to:["z"]},
+  {id:"z",r:4,x:.5,k:"boss",foes:["boss"],to:[]},
+];
+const KIND={fight:["⚔","戦い"],elite:["☠","強敵"],event:["✧","できごと"],rest:["🔥","休憩所"],boss:["♛","ボス"]};
+function reachable(){if(!S.node)return["a"];return MAP.find(m=>m.id===S.node).to}
+function drawMap(){
+  show("map");topBar();
+  const w=$("mapwrap"),svg=$("mapsvg");w.querySelectorAll(".node").forEach(n=>n.remove());
+  const R=w.clientHeight,W=w.clientWidth,pos=m=>[m.x*W,R-30-m.r*((R-70)/4)];
+  let lines="";MAP.forEach(m=>m.to.forEach(t=>{const n=MAP.find(q=>q.id===t),[x1,y1]=pos(m),[x2,y2]=pos(n);lines+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2c3252" stroke-width="3" stroke-dasharray="6 6"/>`}));
+  svg.innerHTML=lines;
+  const can=reachable();
+  MAP.forEach(m=>{const b=document.createElement("button"),[x,y]=pos(m);b.className="node";b.style.left=x+"px";b.style.top=y+"px";
+    b.innerHTML=`<span class="ic">${KIND[m.k][0]}</span>${KIND[m.k][1]}`;
+    if(S.done.includes(m.id))b.classList.add("done");if(m.id===S.node)b.classList.add("cur");
+    if(can.includes(m.id)){b.classList.add("can");b.onclick=()=>{snd(660);enterNode(m)}}else b.disabled=true;
+    w.appendChild(b)});
+}
+addEventListener("resize",()=>{if($("map").classList.contains("on"))drawMap()});
+function enterNode(m){S.node=m.id;S.done.push(m.id);nodeKind=m.k;
+  if(m.k==="fight"||m.k==="elite"||m.k==="boss")startBattle(m.foes);
+  else if(m.k==="rest")restScreen();else eventScreen();}
+
+// ---- 戦い ----
+function startBattle(list){
+  show("battle");turn=0;block=0;
+  foes=list.map(k=>{const f=FOES[k];return{...f,key:k,hp:f.hp,max:f.hp,blk:0,str:0,ai:Math.random()*f.acts.length|0}});
+  drawP=shuffle(S.deck.map(c=>({...c})));discP=[];hand=[];
+  $("log").textContent=nodeKind==="boss"?"ボス戦：古木のぬし。力をためる「次にすること」に注意。":nodeKind==="elite"?"強敵：2体同時。全体攻撃の「流れ星」が役立ちます。":"";
+  startTurn();
+}
+function startTurn(){turn++;energy=3;block=0;sel=-1;draw(5);foes.forEach(f=>f.blk=0);render();hint(turn===1&&S.done.length===1?"カードを押すと使えます。攻撃カードは、押したあとに敵を選びます。":"")}
+function draw(n){for(let i=0;i<n;i++){if(!drawP.length){if(!discP.length)break;drawP=shuffle(discP);discP=[]}hand.push(drawP.pop())}}
+function hint(t){$("hint").textContent=t}
+function addBlock(v){block+=v;popAt($("me"),"+"+v,"b")}
+function hitFoe(i,v){const f=foes[i];if(!f||f.hp<=0)return;const d=Math.max(0,v-f.blk);f.blk=Math.max(0,f.blk-v);f.hp=Math.max(0,f.hp-d);snd(180,.1,"sawtooth");
+  const el=document.querySelectorAll(".foe")[i];if(el){el.classList.remove("hit");void el.offsetWidth;el.classList.add("hit");popAt(el,d?"-"+d:"防")}}
+function popAt(el,t,c=""){const p=document.createElement("div");p.className="pop "+c;p.textContent=t;el.appendChild(p);setTimeout(()=>p.remove(),800)}
+function intentText(f){const a=f.acts[f.ai];if(a.k==="atk")return[`⚔ ${a.v+f.str}${a.x?"×"+a.x:""}`,"atk"];if(a.k==="def")return[`🛡 守り${a.v}${a.a?" ⚔"+(a.a+f.str):""}`,"def"];return[`▲ 力をためる +${a.v}`,"buf"]}
+function render(){
+  topBar();
+  $("me").innerHTML=`<div class="unit"><div class="body">${foeSVG("hero")}</div><div class="nm">星読みの見習い</div><div class="bar"><i style="width:${S.hp/S.max*100}%"></i></div><div class="nums"><span>${S.hp}/${S.max}</span>${block?`<span class="blk">🛡${block}</span>`:""}</div></div>`;
+  $("foes").innerHTML=foes.map((f,i)=>{const[t,c]=intentText(f);return`<div class="unit foe ${f.hp<=0?"dead":""} ${sel>=0&&CARDS[hand[sel].id].tg&&f.hp>0?"target":""}" data-i="${i}">
+    <div class="intent ${c}">${f.hp>0?t:"たおした"}</div><div class="body">${foeSVG(f.shape,f.col)}</div><div class="nm">${f.n}${f.str?` <span style="color:var(--gold)">力+${f.str}</span>`:""}</div>
+    <div class="bar"><i style="width:${f.hp/f.max*100}%"></i></div><div class="nums"><span>${f.hp}/${f.max}</span>${f.blk?`<span class="blk">🛡${f.blk}</span>`:""}</div></div>`}).join("");
+  document.querySelectorAll(".foe").forEach(e=>e.onclick=()=>{if(sel<0||busy)return;const i=+e.dataset.i;if(foes[i].hp>0&&CARDS[hand[sel].id].tg)play(sel,i)});
+  $("enT").textContent=energy;
+  $("hand").innerHTML=hand.map((c,i)=>{const C=CARDS[c.id];return`<button class="card ${C.col} ${i===sel?"sel":""}" data-i="${i}" ${C.c>energy||busy?"disabled":""}><span class="cost">${C.c}</span><span class="cn">${cname(c)}</span><span class="art"></span><span class="ct">${C.t}</span><span class="cd">${C.d(c.u)}</span></button>`}).join("");
+  document.querySelectorAll("#hand .card").forEach(b=>b.onclick=()=>{const i=+b.dataset.i,C=CARDS[hand[i].id];if(busy)return;
+    if(C.tg){const alive=foes.map((f,j)=>f.hp>0?j:-1).filter(j=>j>=0);if(alive.length===1){play(i,alive[0]);return}sel=sel===i?-1:i;snd(520,.05);hint(sel>=0?"攻撃する敵を選んでください":"");render()}else play(i)});
+  $("pileT").textContent=`山札 ${drawP.length} ／ 捨て札 ${discP.length}`;
+  $("endB").disabled=busy;
+}
+function play(i,tg){const c=hand[i],C=CARDS[c.id];if(C.c>energy)return;energy-=C.c;hand.splice(i,1);discP.push(c);sel=-1;hint("");snd(440+C.c*110,.06);
+  C.f(c.u,null,tg);if(foes.every(f=>f.hp<=0)){busy=true;render();setTimeout(()=>{busy=false;win()},500)}else render()}
+$("endB").onclick=()=>{if(busy)return;busy=true;discP.push(...hand);hand=[];sel=-1;render();enemyTurn(0)};
+function enemyTurn(i){
+  if(i>=foes.length){busy=false;if(S.hp<=0)return lose();startTurn();return}
+  const f=foes[i];if(f.hp<=0)return enemyTurn(i+1);
+  const a=f.acts[f.ai];f.ai=(f.ai+1)%f.acts.length;
+  const hurt=v=>{const d=Math.max(0,v-block);block=Math.max(0,block-v);S.hp=Math.max(0,S.hp-d);snd(120,.12,"sawtooth",.06);const me=$("me");me.classList.remove("hit");void me.offsetWidth;me.classList.add("hit");popAt(me,d?"-"+d:"防")};
+  if(a.k==="atk")for(let k=0;k<(a.x||1);k++)hurt(a.v+f.str);
+  else if(a.k==="def"){f.blk+=a.v;if(a.a)hurt(a.a+f.str)}else f.str+=a.v;
+  render();setTimeout(()=>{if(S.hp<=0){busy=false;return lose()}enemyTurn(i+1)},450);
+}
+function win(){
+  const gain=nodeKind==="boss"?30:nodeKind==="elite"?15:6;S.shards+=gain;topBar();snd(880,.15,"triangle");
+  if(nodeKind==="boss")return chapterEnd();
+  const opts=shuffle(REWARD_POOL.slice()).slice(0,3);
+  modal(`<h3>勝利！</h3><p>星のかけらを ${gain} 個ひろった。山札に加えるカードを1枚選ぶ（選ばなくてもよい）。</p>
+    <div class="row">${opts.map(k=>cardHTML({id:k,u:0},`data-k="${k}"`)).join("")}</div><div class="row"><button class="btn" id="skipB">加えずに進む</button></div>`);
+  document.querySelectorAll("#box .card").forEach(b=>b.onclick=()=>{S.deck.push({id:b.dataset.k,u:0});snd(990,.1,"triangle");closeModal();drawMap()});
+  $("skipB").onclick=()=>{closeModal();drawMap()};
+}
+function cardHTML(c,attr=""){const C=CARDS[c.id];return`<button class="card ${C.col}" ${attr}><span class="cost">${C.c}</span><span class="cn">${cname(c)}</span><span class="art"></span><span class="ct">${C.t}</span><span class="cd">${C.d(c.u)}</span></button>`}
+function lose(){modal(`<h3>力つきた……</h3><p>ここまでに拾った星のかけら ${S.shards} 個は、天文台に持ち帰れる（本番では永続強化に使う予定）。</p><div class="row"><button class="btn main" id="againB">もう一度旅に出る</button></div>`);$("againB").onclick=()=>{closeModal();startRun()}}
+
+// ---- 休憩所・できごと（仲間との会話もここで）----
+function talk(who,name,t){return`<div class="talk"><div class="who">${foeSVG(who)}</div><div><b>${name}</b>${t}</div></div>`}
+function restScreen(){
+  const first=!S.metAlly;S.metAlly=true;
+  modal(`<h3>🔥 休憩所</h3>${first?talk("ally","剣士 カイネ","「その星読みの杖……あんたも天頂へ？　だったら道連れだ。次の章からは、あたしのカードも使ってくれていい」")+'<p style="font-size:13px;color:var(--mute)">（本番では、ここで仲間が加わり、専用カードが報酬に混ざるようになります）</p>':talk("ally","剣士 カイネ","「星が消えるとさ、夜の魔物が増えるんだって。急ごう」")}
+    <p>どちらか1つを選ぶ。</p><div class="row"><button class="btn main" id="healB">休む（体力 +15）</button><button class="btn" id="upB">鍛える（カード1枚を＋にする）</button></div>`);
+  $("healB").onclick=()=>{S.hp=Math.min(S.max,S.hp+15);snd(700,.2,"triangle");closeModal();drawMap()};
+  $("upB").onclick=()=>{const list=S.deck.map((c,i)=>[c,i]).filter(([c])=>!c.u);
+    modal(`<h3>鍛えるカードを選ぶ</h3><div class="row">${list.map(([c,i])=>cardHTML(c,`data-i="${i}"`)).join("")}</div>`);
+    document.querySelectorAll("#box .card").forEach(b=>b.onclick=()=>{S.deck[+b.dataset.i].u=1;snd(990,.12,"triangle");closeModal();drawMap()})};
+}
+function eventScreen(){
+  const ev=Math.random()<.5;
+  if(ev){modal(`<h3>✧ 星の泉</h3><p>森の奥に、底で光がゆれる泉がある。星のかけらを投げ入れれば、何かが返ってくるかもしれない。</p>
+    <div class="row"><button class="btn main" id="e1">かけらを5個投げ入れる → カードを1枚＋にする</button><button class="btn" id="e2">水を飲む → 体力 +8</button></div>`);
+    $("e1").disabled=S.shards<5;
+    $("e1").onclick=()=>{S.shards-=5;const c=S.deck.filter(c=>!c.u);if(c.length)c[Math.random()*c.length|0].u=1;closeModal();modal(`<h3>✧ 星の泉</h3><p>泉が一度だけ強く光った。山札のカードが1枚、＋になった。</p><div class="row"><button class="btn main" id="ok">進む</button></div>`);$("ok").onclick=()=>{closeModal();drawMap()}};
+    $("e2").onclick=()=>{S.hp=Math.min(S.max,S.hp+8);closeModal();drawMap()};}
+  else{modal(`<h3>✧ 迷子の灯虫</h3><p>小さな灯虫が、帰り道がわからずに飛び回っている。</p>
+    <div class="row"><button class="btn main" id="e1">巣まで送る（体力 −5、星のかけら +12）</button><button class="btn" id="e2">そっとしておく</button></div>`);
+    $("e1").onclick=()=>{S.hp=Math.max(1,S.hp-5);S.shards+=12;closeModal();drawMap()};$("e2").onclick=()=>{closeModal();drawMap()};}
+}
+function chapterEnd(){
+  modal(`<h3>第1章　おわり</h3>${talk("ally","剣士 カイネ","「古木のぬし、根っこに星のかけらを抱えこんでた。……星が勝手に落ちてるんじゃない。誰かが落としてるんだ」")}
+    <p>集めた星のかけら：${S.shards} 個</p>
+    <p style="font-size:13px;color:var(--mute)">本番では、ここから拠点「天文台」でかけらを使い、次の章「霧の湿原」へ進みます。</p>
+    <div class="row"><button class="btn lock" disabled>天文台（準備中）</button><button class="btn main" id="againB">はじめからもう一度</button></div>`);
+  $("againB").onclick=()=>{closeModal();startRun()};
+}
+function modal(h){$("box").innerHTML=h;$("ov").classList.add("on")}
+function closeModal(){$("ov").classList.remove("on")}
+
+function startRun(){S={hp:50,max:50,shards:0,deck:[],node:null,done:[],metAlly:false};newDeck();drawMap()}
+$("startB").onclick=()=>{snd(660,.1,"triangle");startRun()};
+newDeck();topBar();
+</script>
+</body>
+</html>
